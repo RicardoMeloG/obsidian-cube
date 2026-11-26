@@ -1,6 +1,6 @@
 # 016: Layered Security, Shown With Evidence
 
-**Status:** analysis (2026-11-19), partly built. The owner asked for it on 2026-11-14 (pending item dp-18): not to answer an attack, but to show command of the subject with redundant controls, where each layer still holds when the one before it fails. The owner asked for a deeper analysis before building; this is that analysis. Decisions D-1 to D-6 taken by the owner on 2026-11-21 (section 6); built: P-1 (with a per-IP brake added by the owner) and P-2, both in `main`. P-5's settings were found on (2026-11-26). P-4 is built on a branch and waits for the owner (section 9); P-3 is the owner's to run.
+**Status:** analysis (2026-11-19), partly built. The owner asked for it on 2026-11-14 (pending item dp-18): not to answer an attack, but to show command of the subject with redundant controls, where each layer still holds when the one before it fails. The owner asked for a deeper analysis before building; this is that analysis. Decisions D-1 to D-6 taken by the owner on 2026-11-21 (section 6); built: P-1 (with a per-IP brake added by the owner) and P-2, both in `main`. P-5's settings were found on (2026-11-26). P-4 is built on a branch, with D-7 to D-9 decided on 2026-11-26, and waits for the `security@` alias and the push (section 9); P-3 is the owner's to run.
 **Builds on:** spec 014 (Free plan, web ACL, kill switch), spec 015 (the match log receiver), the security review of 2026-11-12 (OWASP Top 10:2025, ZAP), ADR 004 (the Cognito admin, later).
 
 ## 1. What there is to protect
@@ -78,6 +78,12 @@ Taken on 2026-11-21, one question at a time:
 - **D-5** The settings applied through the GitHub API with the owner's yes to each; the protection of `main` must not require pull requests.
 - **D-6** Yes: SECURITY.md is the SECURITY face's inspectable artifact, linked from the admin.
 
+Taken on 2026-11-26, after audit 1 (section 9):
+
+- **D-7** Yes: `check:privacy` allows the `security@` alias only in `SECURITY.md` and `public/.well-known/security.txt`.
+- **D-8** Yes: both files also list GitHub's private vulnerability reporting, after the alias.
+- **D-9** As built: every report read and answered, with no promised time; English or Spanish; the rules for testing; no safe harbour and no bounty; the implementation constants in this spec, not in the policy.
+
 The questions as they were put:
 
 - **D-1** P-1, and its rate (5 writes a second per instance is about 20 times what one player sends).
@@ -102,7 +108,7 @@ The questions as they were put:
 
 ## 9. P-4 and P-5: read back, planned and built (2026-11-26)
 
-Planned on 2026-11-26 and audited before the build by two agents without prior context (`audit-1.md`, round 1); built on a branch after the revision that audit asked for; the built diff audited by two more (round 2), and revised again. Nothing is published until the owner decides D-7 to D-9 and approves the push.
+Planned on 2026-11-26 and audited before the build by two agents without prior context (`audit-1.md`, round 1); built on a branch after the revision that audit asked for; the built diff audited by two more (round 2), and revised again. The owner decided D-7 to D-9 the same day (section 6); nothing is published before the alias exists and the owner approves the push.
 
 ### P-5: the settings, read back
 
@@ -119,21 +125,21 @@ Read through the GitHub API on 2026-11-26 (the repository, `vulnerability-alerts
 
 Files touched: `SECURITY.md`, `public/.well-known/security.txt`, `scripts/lib/privacy.mjs` with `scripts/checks/privacy.test.ts`, `scripts/check-privacy.mjs`, `scripts/checks/securityTxt.test.ts`, `.github/workflows/deploy.yml` with `scripts/checks/deployWorkflow.test.ts`, `scripts/check-live.mjs` and `docs/live-use-cases.md` (CU-16), `scripts/check-docs.mjs` (`SECURITY.md` is a living document), `docs/deploy-aws.md` (P-3), `docs/architecture.md` (the privacy rule), `README.md` (sixteen use cases), `AGENTS.md` (the web ACL rule), the methodology text in both languages with `scripts/checks/methodology.test.ts`, this spec, `specs/README.md` and `audit-1.md`. A large change (checks, their library and tests, a workflow, `AGENTS.md`): the definition of done applies whole, the visual walkthrough included, and the code diff carries its audit record.
 
-### D-7, proposed: how `check:privacy` lets the address through
+### D-7, decided: how `check:privacy` lets the address through
 
-`check:privacy` refuses every e-mail outside the RFC 2606 domains and the noreply addresses. Proposed: the exact `security@` alias of D-4 is allowed only in `SECURITY.md` and `public/.well-known/security.txt`, in the file scan and in `--history` alike (D-4: written where it is published). The address is written in those two files and in the pattern of `scripts/lib/privacy.mjs`, nowhere else; this spec does not write it. Publishing it agrees with the privacy rules of `AGENTS.md`: a professional e-mail may be published, and the rule against committing the owner's e-mail is about the personal address and the admin user, which stay out.
+`check:privacy` refuses every e-mail outside the RFC 2606 domains and the noreply addresses. The exact `security@` alias of D-4 is allowed only in `SECURITY.md` and `public/.well-known/security.txt`, in the file scan and in `--history` alike (D-4: written where it is published). The address is written in those two files and in the pattern of `scripts/lib/privacy.mjs`, nowhere else; this spec does not write it. Publishing it agrees with the privacy rules of `AGENTS.md`: a professional e-mail may be published, and the rule against committing the owner's e-mail is about the personal address and the admin user, which stay out.
 
 The comparison is on the whole matched address, so a longer address that contains it (another local part, a subdomain, a longer domain) is not allowed, and the file is the path git gives, matched exactly. The history scan now reads each commit's patch by file: a removed line belongs to the old path and an added line to the new one, and a line inside a hunk that starts with `--- ` or `+++ ` is content, which the old filter skipped. The patterns and the allowance live in `scripts/lib/privacy.mjs` so `scripts/checks/privacy.test.ts` proves them: allowed in the two files in any case, refused in any other file, in near names and in text of no file; no other address of the domain allowed; renames and deletions attributed as above.
 
 Anywhere else the address is still a finding. The commit that wrote it in this spec (ec768ec) and the one that took it out (68f62fa) therefore stay reported by `--history` (dt-48), with the test addresses of the identity gate: that scan is expected to report those five until the history is rewritten or the panel item is closed. Rejected: allowing the domain (a personal address of the domain would pass) and allowing the address everywhere (D-4 names two places). If the owner refuses D-7, neither file can carry the address, `check:privacy` refuses them, and the contact goes back to the owner.
 
-### D-8, proposed: a second channel
+### D-8, decided: a second channel
 
 Private vulnerability reporting is on (P-5). Both files also list it, after the alias that D-4 chose: a reporter keeps a channel that does not depend on the mailbox, and the report stays inside GitHub's advisory workflow. If the owner refuses D-8, the second `Contact:` line and the GitHub line of `SECURITY.md` go, and nothing else changes.
 
-### D-9, proposed: what the policy promises
+### D-9, decided: what the policy promises
 
-The reporting part of `SECURITY.md` is a public commitment that no decision covered (round 2, F3), and the policy's figures are also a map for whoever wants to cost the owner money (round 2, F4). Proposed, as built: (a) every report is read and answered through the channel it came by, with no promised time; (b) reports in English or Spanish (`Preferred-Languages: en, es`): D-4's English only is about the files, not the reports; (c) in scope the site, the receiver and this repository's code and workflows, with rules for testing (no volumetric tests or scanning near the rate limit, no reading or changing data that is not the reporter's, no social engineering, no attacks on the owner's accounts or the providers); (d) no safe-harbour statement and no bounty; (e) `SECURITY.md` keeps the bounds and their costs, while the implementation constants and the caveats an attacker could use (the size of the brakes' address map, the effect of removing the reserved concurrency, the unmeasured cost of refused requests) stay in this spec, which is public too but is the analysis rather than the policy. Alternatives: a time to answer (for example 7 days), English only, a safe-harbour sentence, or every figure in both documents. If the owner changes any of (a) to (d), `SECURITY.md` changes before the push.
+The reporting part of `SECURITY.md` is a public commitment that no decision covered (round 2, F3), and the policy's figures are also a map for whoever wants to cost the owner money (round 2, F4). Decided as built: (a) every report is read and answered through the channel it came by, with no promised time; (b) reports in English or Spanish (`Preferred-Languages: en, es`): D-4's English only is about the files, not the reports; (c) in scope the site, the receiver and this repository's code and workflows, with rules for testing (no volumetric tests or scanning near the rate limit, no reading or changing data that is not the reporter's, no social engineering, no attacks on the owner's accounts or the providers); (d) no safe-harbour statement and no bounty; (e) `SECURITY.md` keeps the bounds and their costs, while the implementation constants and the caveats an attacker could use (the size of the brakes' address map, the effect of removing the reserved concurrency, the unmeasured cost of refused requests) stay in this spec, which is public too but is the analysis rather than the policy. Alternatives: a time to answer (for example 7 days), English only, a safe-harbour sentence, or every figure in both documents. If the owner changes any of (a) to (d), `SECURITY.md` changes before the push.
 
 ### Found while writing this
 
@@ -143,8 +149,9 @@ The reporting part of `SECURITY.md` is a public commitment that no decision cove
 ### What waits for the owner
 
 1. The `security@` alias in the mail provider, before the push: neither file is published with an address that bounces.
-2. D-7, D-8 and D-9.
+2. The push and the deploy's approval; then `check:live` and the ZAP baseline of the acceptance (section 7).
 3. P-3 from CloudShell.
-4. The push and the deploy's approval; then `check:live` and the ZAP baseline of the acceptance (section 7).
-5. D-6: the link on the SECURITY face, from the admin.
-6. A reminder in the pending-work panel to renew `Expires` before it lapses (2027-10-31).
+4. D-6: the link on the SECURITY face, from the admin.
+5. The account setting of P-5, confirmed in the browser.
+
+D-7 to D-9 were decided on 2026-11-26, and the renewal of `Expires` is a reminder in the owner's pending-work panel (test failing from 2027-10-17).
