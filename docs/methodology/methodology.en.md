@@ -39,7 +39,7 @@ The method does not prevent mistakes. It leaves a record of how each one was fou
 1. **A brake that trusted the visitor.** The match-log receiver limited writes per IP by reading a header the client can forge. A trip test after the deploy showed it: the header arrived as the client sent it, so each write could claim another address. Now the edge writes the address, and a client cannot replace it: in the same test after the fix, the eleventh write was refused ([fix](https://github.com/RicardoMeloG/obsidian-cube/commit/a916c24)).
 2. **The root as a bucket listing.** An audit suspected a listing permission. Checking it showed the real gap was elsewhere: a `//` path reached the origin as `/`, which is a listing. The edge function now fixes it ([fix](https://github.com/RicardoMeloG/obsidian-cube/commit/871542f)).
 3. **A token within reach of the build.** A re-audit noticed the build job kept the permission to ask GitHub for an AWS access token, so a build plugin could have obtained one. Building and deploying are now separate jobs, and the first lacks that permission ([fix](https://github.com/RicardoMeloG/obsidian-cube/commit/f5777fa)).
-4. **An e-mail address in a spec.** The privacy check refuses any e-mail address in the repository, and a spec had one. It now names the contact without writing it ([fix](https://github.com/RicardoMeloG/obsidian-cube/commit/68f62fa)).
+4. **An e-mail address in a spec.** The privacy check refuses e-mail addresses outside a short allow-list, and a spec had one. It now names the contact without writing it ([fix](https://github.com/RicardoMeloG/obsidian-cube/commit/68f62fa)).
 5. **A tone that could not be read.** Measuring the live site found a grey at 4.2:1 contrast on small text, under the AA minimum. It is now 5.2:1 ([fix](https://github.com/RicardoMeloG/obsidian-cube/commit/cf1151f)).
 
 ## What this does not prove
@@ -47,7 +47,7 @@ The method does not prevent mistakes. It leaves a record of how each one was fou
 - The audits are done by AI models without prior context, not by an outside firm.
 - Green checks say the written rules hold, not that the rules are enough.
 - Pending work and its priorities live in a private panel, not in the repository.
-- The record is not perfect: two specs (009 and 016) have no audit on file, and I can skip the pre-push gate, with the reason in the next commit.
+- The record is not perfect: one spec (009) has no audit on file, and I can skip the pre-push gate, with the reason in the next commit.
 - The production approval is configured in GitHub, not in the repository.
 - It is one person's method with agents, not a large team's.
 

@@ -68,6 +68,13 @@ describe('deploy workflow', () => {
     expect(syncCommands.length).toBeGreaterThan(0)
   })
 
+  it('hands the upload job the hidden .well-known folder (security.txt, spec 016 P-4)', () => {
+    // upload-artifact leaves hidden files out unless told otherwise, and the
+    // deploy would still pass while the live security.txt answered 404.
+    const step = (job('build').split('uses: actions/upload-artifact@')[1] ?? '').split('\n      - ')[0]
+    expect(step).toMatch(/\n\s+include-hidden-files: true\n/)
+  })
+
   it('never deletes or uploads content/ in a sync that deletes', () => {
     for (const command of syncCommands.filter((line) => line.includes('--delete'))) {
       expect(command).toContain('--exclude "content/*"')

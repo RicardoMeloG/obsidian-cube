@@ -8,7 +8,7 @@
 
 import { readFileSync, readdirSync } from 'node:fs'
 
-const LIVING = ['AGENTS.md', 'CLAUDE.md', 'README.md', ...readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)]
+const LIVING = ['AGENTS.md', 'CLAUDE.md', 'README.md', 'SECURITY.md', ...readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)]
 const FIGURE = /\b\d[\d,.]*\s?(KB|kB|MB|GB|lines|líneas)\b/
 const DATED = /\b20\d\d-\d\d-\d\d\b/
 const COMMAND = /`[^`]*\b(npm|npx|node|wc|ls|du|grep|git)\b[^`]*`/

@@ -177,6 +177,38 @@ subscribing.
    P-2): `npm run check:waf` compares them with the live web ACL, read-only,
    under the SSO profile; run it after any console change, and after a change
    that is meant to stay, `npm run check:waf -- --update` and commit the diff.
+
+   **Trip test** (spec 016, P-3 and D-3): once, and after any change to the
+   rule, from AWS CloudShell, so the address the rule blocks is CloudShell's
+   and not the owner's. It asks for a harmless static file for up to five
+   minutes, stops at the first 403, then checks every 30 seconds until the
+   block lifts. The user agent carries the checks' mark, so the visits view
+   files it with the owner's checks (spec 020, D-6):
+   ```bash
+   URL=https://ricardomelog.com/robots.txt; UA='curl obsidian-cube-check'
+   n=0; c=; t0=$(date -u +%s)
+   while [ $(( $(date -u +%s) - t0 )) -lt 300 ] && [ "$c" != 403 ]; do
+     n=$((n+1)); c=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$URL")
+   done
+   t1=$(date -u +%s)
+   if [ "$c" = 403 ] && [ $n -eq 1 ]; then
+     echo "refused at request 1: not the rate rule (an earlier block, or the IP reputation group); see the sampled requests"
+   elif [ "$c" = 403 ]; then
+     echo "first 403 at request $n, $((t1 - t0)) s after the first, $(date -u +%FT%TZ)"
+     p=0
+     while [ $p -lt 40 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$URL")" = 403 ]; do p=$((p+1)); sleep 30; done
+     if [ $p -lt 40 ]; then echo "lifted $(( $(date -u +%s) - t1 )) s after the first 403, $(date -u +%FT%TZ)"
+     else echo "still blocked 20 minutes after the first 403: check the rule in the console"; fi
+   else
+     echo "no 403 after $n requests in $((t1 - t0)) s: the rule did not trip"
+   fi
+   ```
+   The count is approximate: AWS evaluates a rate rule with a delay, so the
+   first 403 comes after more than 300 requests. Confirm in the web ACL's
+   sampled requests that the rule that answered is `ip-rate-limit-300-5min`:
+   CloudShell's addresses are shared AWS addresses, and the IP reputation group
+   could refuse one first (the script says so when the first request is refused). Write the date, the
+   count, the rule and both times in `SECURITY.md` (*Not verified yet*).
 3. **Kill switch** (`ObsidianCubeCostGuard`): a 20 USD monthly budget publishes
    to SNS and a function disables the distribution. Deploy it with
    `npx cdk deploy ObsidianCubeCostGuard -c alertEmail=<owner email> --profile <profile>`

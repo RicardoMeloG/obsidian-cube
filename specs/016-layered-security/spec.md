@@ -20,7 +20,7 @@
 | Edge | CloudFront flat-rate Free plan: no overage charges | console (spec 014) | 2026-11-14 | — |
 | Edge | IP rate rule, 300 requests in 5 minutes, block | console | 2026-11-14, by hand | Not checked automatically (dt-09 a); one rule for every path, since a path-scoped rule needs the Pro plan (dt-09 b) |
 | Edge | Managed rule groups (IP reputation, known bad inputs, common rule set) blocking, `SizeRestrictions_BODY` in Count | console | 2026-11-14 (`/.env.bak` blocked, 20 KB POST passes) | Same as above |
-| Edge | Security headers: CSP enforced (`'self'` only, no inline), HSTS 2 years, `frame-ancestors 'none'`, Permissions-Policy | `infra/security-headers.json`, `edgeHeaders.test.ts` | Observatory A+ (2026-11-12) | Not on error responses: the viewer-response function does not run when the origin answers 400 or more, so the S3 404 and the WAF 403 go out without these headers (dt-31). Accepted: both pages are static with no script, HSTS is already stored from the 200 responses, and `404.html` carries its own policy in a meta tag |
+| Edge | Security headers: CSP enforced (`'self'` only, no inline), HSTS 2 years, `frame-ancestors 'none'`, Permissions-Policy | `infra/security-headers.json`, `edgeHeaders.test.ts` | Observatory A+ (2026-11-12, and again 2026-11-14) | Not on error responses: the viewer-response function does not run when the origin answers 400 or more, so the S3 404 and the WAF 403 go out without these headers (dt-31). Accepted: both pages are static with no script, HSTS is already stored from the 200 responses, and `404.html` carries its own policy in a meta tag |
 | Receiver | Only CloudFront can call the function (function URL `AWS_IAM` + OAC SigV4) | `infra/lib/match-log-receiver.ts` | by design and synth; the function URL called directly answered 403 on 2026-11-14 (`specs/015-match-log-receiver/audit-2.md`) | — |
 | Receiver | Origin allow-list, JSON only, 512 KB cap, schema check, key is a UUID, nothing from the client in the path | `infra/lambda/match-log/logic.mjs`, `matchLog.test.ts` | unit tests | — |
 | Receiver | Reserved concurrency 3: a flood cannot take the account's pool from the cost guard | same stack (dt-10) | deployed 2026-11-15 | It caps parallelism, not the rate |
@@ -102,7 +102,7 @@ The questions as they were put:
 
 ## 9. P-4 and P-5: read back, planned and built (2026-11-26)
 
-Planned on 2026-11-26 and audited before the build by two agents without prior context (`audit-1.md`, round 1); built on a branch after the revision that audit asked for, and the built diff audited again (round 2). Nothing is published until the owner decides D-7 and D-8 and approves the push.
+Planned on 2026-11-26 and audited before the build by two agents without prior context (`audit-1.md`, round 1); built on a branch after the revision that audit asked for; the built diff audited by two more (round 2), and revised again. Nothing is published until the owner decides D-7 to D-9 and approves the push.
 
 ### P-5: the settings, read back
 
@@ -125,11 +125,15 @@ Files touched: `SECURITY.md`, `public/.well-known/security.txt`, `scripts/lib/pr
 
 The comparison is on the whole matched address, so a longer address that contains it (another local part, a subdomain, a longer domain) is not allowed, and the file is the path git gives, matched exactly. The history scan now reads each commit's patch by file: a removed line belongs to the old path and an added line to the new one, and a line inside a hunk that starts with `--- ` or `+++ ` is content, which the old filter skipped. The patterns and the allowance live in `scripts/lib/privacy.mjs` so `scripts/checks/privacy.test.ts` proves them: allowed in the two files in any case, refused in any other file, in near names and in text of no file; no other address of the domain allowed; renames and deletions attributed as above.
 
-Anywhere else the address is still a finding. The copy in ec768ec (dt-48) therefore stays reported by `--history`, which is expected to keep reporting it, and the two test addresses of the identity gate, until the history is rewritten or the panel item is closed. Rejected: allowing the domain (a personal address of the domain would pass) and allowing the address everywhere (D-4 names two places). If the owner refuses D-7, neither file can carry the address, `check:privacy` refuses them, and the contact goes back to the owner.
+Anywhere else the address is still a finding. The commit that wrote it in this spec (ec768ec) and the one that took it out (68f62fa) therefore stay reported by `--history` (dt-48), with the test addresses of the identity gate: that scan is expected to report those five until the history is rewritten or the panel item is closed. Rejected: allowing the domain (a personal address of the domain would pass) and allowing the address everywhere (D-4 names two places). If the owner refuses D-7, neither file can carry the address, `check:privacy` refuses them, and the contact goes back to the owner.
 
 ### D-8, proposed: a second channel
 
 Private vulnerability reporting is on (P-5). Both files also list it, after the alias that D-4 chose: a reporter keeps a channel that does not depend on the mailbox, and the report stays inside GitHub's advisory workflow. If the owner refuses D-8, the second `Contact:` line and the GitHub line of `SECURITY.md` go, and nothing else changes.
+
+### D-9, proposed: what the policy promises
+
+The reporting part of `SECURITY.md` is a public commitment that no decision covered (round 2, F3), and the policy's figures are also a map for whoever wants to cost the owner money (round 2, F4). Proposed, as built: (a) every report is read and answered through the channel it came by, with no promised time; (b) reports in English or Spanish (`Preferred-Languages: en, es`): D-4's English only is about the files, not the reports; (c) in scope the site, the receiver and this repository's code and workflows, with rules for testing (no volumetric tests or scanning near the rate limit, no reading or changing data that is not the reporter's, no social engineering, no attacks on the owner's accounts or the providers); (d) no safe-harbour statement and no bounty; (e) `SECURITY.md` keeps the bounds and their costs, while the implementation constants and the caveats an attacker could use (the size of the brakes' address map, the effect of removing the reserved concurrency, the unmeasured cost of refused requests) stay in this spec, which is public too but is the analysis rather than the policy. Alternatives: a time to answer (for example 7 days), English only, a safe-harbour sentence, or every figure in both documents. If the owner changes any of (a) to (d), `SECURITY.md` changes before the push.
 
 ### Found while writing this
 
@@ -139,7 +143,7 @@ Private vulnerability reporting is on (P-5). Both files also list it, after the 
 ### What waits for the owner
 
 1. The `security@` alias in the mail provider, before the push: neither file is published with an address that bounces.
-2. D-7 and D-8.
+2. D-7, D-8 and D-9.
 3. P-3 from CloudShell.
 4. The push and the deploy's approval; then `check:live` and the ZAP baseline of the acceptance (section 7).
 5. D-6: the link on the SECURITY face, from the admin.

@@ -1,6 +1,6 @@
 # Use Cases on the Published Site
 
-**Status:** living document, 2026-11-12; CU-13 and CU-14 added on 2026-11-21, CU-15 on 2026-11-24. Run by `npm run check:live` (`scripts/check-live.mjs`).
+**Status:** living document, 2026-11-12; CU-13 and CU-14 added on 2026-11-21, CU-15 on 2026-11-24, CU-16 on 2026-11-26. Run by `npm run check:live` (`scripts/check-live.mjs`).
 
 The layout check proves the build before it ships; these use cases prove the published site, in a real browser, the way each kind of visitor meets it. The console is watched in every case: a reviewer may open the developer tools, so any error, warning, failed request or CSP violation fails the run. The script is read-only.
 
@@ -30,6 +30,7 @@ npm run check:live -- --force                      # skip the five-minute pause
 | CU-13 | Crawlers and browsers | Read `robots.txt` and `sitemap.xml`; load a page and its assets | `robots.txt` as text, naming the sitemap and allowing the AI crawlers; the sitemap lists the 16 pages; on the live site, hashed assets cached a year and immutable, pages, content and the sitemap revalidated (spec 018) |
 | CU-14 | Desktop visitor, 1600×900 | Double-clicks the world, then presses Esc | The art mode covers the page, signed with the owner's name; Esc brings the stage back (spec 017) |
 | CU-15 | Technical reviewer, small phone (320 px) | Opens `/methodology` and `/es/metodologia` | Both answer 200 as HTML with the security headers, in their language, the text in the raw HTML and no executable script; they link each other, are styled and do not scroll sideways (spec 022) |
+| CU-16 | Security researcher | Opens `/.well-known/security.txt` | 200 as `text/plain` (with `charset=utf-8` on the live site) and with the security headers; a contact, an `Expires` still ahead, and canonical at its own address on the live site (spec 016, P-4) |
 
 ## Notes
 

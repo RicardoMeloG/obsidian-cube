@@ -14,19 +14,11 @@
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { changedLinesByFile, findings } from './lib/privacy.mjs'
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
-// Domains reserved for examples and tests (RFC 2606): example.com, .org and
-// .net with their subdomains, and anything under .test, .example, .invalid or
-// .localhost. Then GitHub's noreply addresses (a user's, and GitHub's own for
-// web merges) and Claude's co-author.
-const ALLOWED_EMAIL = [
-  /@([a-z0-9-]+\.)*example\.(com|org|net)$/i,
-  /@([a-z0-9-]+\.)+(test|example|invalid|localhost)$/i,
-  /@users\.noreply\.github\.com$/i,
-  /^noreply@github\.com$/i,
-  /^noreply@anthropic\.com$/i,
-]
+// The e-mail patterns and the allow-lists, including the security contact
+// allowed only where it is published (spec 016, D-7), are in
+// scripts/lib/privacy.mjs, with their test in scripts/checks/privacy.test.ts.
 const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|glb|hdr|exr|mp3|ogg|wav|mp4)$/i
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -41,26 +33,13 @@ function denylist() {
     .filter((line) => line && !line.startsWith('#'))
 }
 
-function findings(text, values) {
-  const found = []
-  for (const email of text.match(EMAIL) ?? []) {
-    if (!ALLOWED_EMAIL.some((pattern) => pattern.test(email))) found.push(`e-mail ${email}`)
-  }
-  const lower = text.toLowerCase()
-  // Private values are reported by position only, so the log does not repeat them.
-  values.forEach((value, index) => {
-    if (lower.includes(value.toLowerCase())) found.push(`private value #${index + 1} of the denylist`)
-  })
-  return found
-}
-
 const values = denylist()
 const problems = []
 
 const files = git('ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter(Boolean)
 for (const file of files) {
   if (BINARY.test(file) || !existsSync(file)) continue
-  for (const finding of findings(readFileSync(file, 'utf8'), values)) problems.push(`${file}: ${finding}`)
+  for (const finding of findings(readFileSync(file, 'utf8'), values, file)) problems.push(`${file}: ${finding}`)
 }
 
 if (process.argv.includes('--history')) {
@@ -72,13 +51,20 @@ if (process.argv.includes('--history')) {
     for (const finding of new Set(findings(fields.join('\n'), values))) problems.push(`commit ${hash.slice(0, 7)}: ${finding}`)
   }
   // The content of every past version: each line a commit added or removed
-  // (audit-2 B-07). Binary files show no lines.
-  const patches = git('log', '--all', '-p', '--no-color', '--format=%x01%H')
+  // (audit-2 B-07), judged by the file it belongs to, so the security contact
+  // passes only in the files it is published in (spec 016, D-7). Fixed
+  // prefixes, no external diff and no textconv filter, so no local setting
+  // changes the file names or the text judged; paths unquoted. Binary files
+  // show no lines.
+  const patches = git('-c', 'core.quotepath=false', 'log', '--all', '-p', '--no-color', '--no-ext-diff', '--no-textconv', '--src-prefix=a/', '--dst-prefix=b/', '--format=%x01%H')
   for (const patch of patches.split('\x01')) {
     const [hash, ...lines] = patch.split('\n')
     if (!hash) continue
-    const changed = lines.filter((line) => /^[+-](?![+-]{2} )/.test(line)).join('\n')
-    for (const finding of new Set(findings(changed, values))) problems.push(`commit ${hash.slice(0, 7)} content: ${finding}`)
+    const found = new Set()
+    for (const [file, changed] of changedLinesByFile(lines.join('\n'))) {
+      for (const finding of findings(changed.join('\n'), values, file)) found.add(finding)
+    }
+    for (const finding of found) problems.push(`commit ${hash.slice(0, 7)} content: ${finding}`)
   }
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { markdownLinks, renderMarkdown, repositoryPath } from '../../src/kernel/seo/methodologyMarkdown'
 
@@ -43,12 +43,15 @@ describe('the two languages', () => {
 })
 
 describe('the gap the page admits', () => {
-  it('is the two specs without an audit on file', () => {
-    for (const folder of ['009-cube-intro', '016-layered-security']) {
-      expect(readdirSync(`specs/${folder}`).filter((name) => name.startsWith('audit-'))).toEqual([])
-      expect(text('en')).toContain('(009 and 016)')
-      expect(text('es')).toContain('(009 y 016)')
-    }
+  // The page names the specs without an audit on file: exactly those, read
+  // from what git tracks, so a new spec without one makes the page's claim
+  // fail here instead of going live untrue (spec 016 added its audit).
+  it('is the one spec without an audit on file, and only that one', () => {
+    const specs = [...new Set(tracked.filter((file) => /^specs\/\d{3}-[^/]+\//.test(file)).map((file) => file.split('/')[1]))]
+    const withoutAudit = specs.filter((folder) => !tracked.some((file) => file.startsWith(`specs/${folder}/audit-`)))
+    expect(withoutAudit).toEqual(['009-cube-intro'])
+    expect(text('en')).toContain('one spec (009) has no audit on file')
+    expect(text('es')).toContain('una spec (009) no tiene auditoría archivada')
   })
 })
 

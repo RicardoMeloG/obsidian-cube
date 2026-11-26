@@ -55,13 +55,16 @@ jobs:
       - run: npm run report:objective -- --links=warn
 
       # Only the files the upload syncs: dist/content/ never goes to the
-      # bucket, so it does not travel either.
+      # bucket, so it does not travel either. Hidden folders travel:
+      # upload-artifact leaves them out by default, and dist/.well-known/
+      # carries security.txt (spec 016, P-4).
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: site
           path: |
             dist/
             !dist/content/**
+          include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
 

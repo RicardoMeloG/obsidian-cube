@@ -513,6 +513,24 @@ try {
     }
     await close()
   })
+
+  // CU-16: a security researcher looks for where to report (spec 016, P-4).
+  await useCase('CU-16', 'Security contact: security.txt names a contact, is current and canonical', async (problems) => {
+    const response = await fetch(`${BASE}/.well-known/security.txt`)
+    const text = await response.text()
+    const header = (name) => response.headers.get(name) ?? ''
+    expect(problems, response.status === 200 && /^text\/plain/.test(header('content-type')), `security.txt answered ${response.status} ${header('content-type')}`)
+    expect(problems, /default-src 'self'/.test(header('content-security-policy')) && header('x-content-type-options') === 'nosniff', 'security.txt lacks the security headers')
+    expect(problems, /^Contact: (mailto:\S+@\S+|https:\/\/\S+)\r?$/m.test(text), 'security.txt names no contact')
+    const expires = Date.parse(/^Expires: (\S+)\r?$/m.exec(text)?.[1] ?? '')
+    expect(problems, expires > Date.now(), 'security.txt has expired or has no Expires')
+    if (expires - Date.now() < 45 * 86_400_000) console.log(`       note: security.txt expires on ${new Date(expires).toISOString().slice(0, 10)}; renew it`)
+    // The edge names UTF-8 on text S3 serves without a charset (ADR 009); vite preview does not.
+    if (LIVE) {
+      expect(problems, /charset=utf-8/i.test(header('content-type')), `security.txt is not served as UTF-8 (${header('content-type')})`)
+      expect(problems, text.includes(`Canonical: ${new URL(BASE).origin}/.well-known/security.txt`), 'security.txt is not canonical at this address')
+    }
+  })
 } finally {
   await softwareBrowser.close()
   await noWebglBrowser.close()

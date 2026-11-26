@@ -39,7 +39,7 @@ El método no evita los errores. Deja escrito cómo se encontró cada uno y cóm
 1. **Un freno que confiaba en el visitante.** El receptor de partidas limitaba los envíos por IP leyendo una cabecera que el cliente puede falsificar. Una prueba de disparo después del despliegue lo mostró: la cabecera llegaba como la mandaba el cliente, así que cada envío podía declarar otra IP. Ahora la IP la escribe el borde de la red y el cliente no puede reemplazarla: en la misma prueba, después de corregirlo, el undécimo envío fue rechazado ([corrección](https://github.com/RicardoMeloG/obsidian-cube/commit/a916c24)).
 2. **La raíz como listado del bucket.** Una auditoría sospechó de un permiso de listado. Al verificarlo, el problema real era otro: una ruta `//` llegaba al origen como `/`, que es un listado. Se corrigió en la función del borde ([corrección](https://github.com/RicardoMeloG/obsidian-cube/commit/871542f)).
 3. **Un token disponible al compilar.** Una reauditoría notó que el paso de compilación conservaba el permiso para pedir a GitHub un token de acceso a AWS, así que un complemento de la compilación podía obtenerlo. Ahora compilar y desplegar son trabajos separados, y el primero no tiene ese permiso ([corrección](https://github.com/RicardoMeloG/obsidian-cube/commit/f5777fa)).
-4. **Una dirección de correo en una spec.** La prueba de privacidad rechaza cualquier dirección de correo en el repositorio, y una spec la tenía. Ahora nombra el contacto sin escribirlo ([corrección](https://github.com/RicardoMeloG/obsidian-cube/commit/68f62fa)).
+4. **Una dirección de correo en una spec.** La prueba de privacidad rechaza las direcciones de correo fuera de una lista corta de permitidas, y una spec tenía una. Ahora nombra el contacto sin escribirlo ([corrección](https://github.com/RicardoMeloG/obsidian-cube/commit/68f62fa)).
 5. **Un tono que no se leía.** La medición del sitio en producción encontró un gris con contraste 4,2:1 en textos pequeños, bajo el mínimo AA. Pasó a 5,2:1 ([corrección](https://github.com/RicardoMeloG/obsidian-cube/commit/cf1151f)).
 
 ## Lo que esto no prueba
@@ -47,7 +47,7 @@ El método no evita los errores. Deja escrito cómo se encontró cada uno y cóm
 - Las auditorías las hacen modelos de IA sin contexto previo, no una firma externa.
 - Las pruebas en verde dicen que se cumplen las reglas escritas, no que esas reglas basten.
 - El trabajo pendiente y sus prioridades viven en un panel privado, no en el repositorio.
-- El registro no es perfecto: dos specs (009 y 016) no tienen auditoría archivada, y yo puedo saltar la prueba de antes del push, con el motivo en el commit siguiente.
+- El registro no es perfecto: una spec (009) no tiene auditoría archivada, y yo puedo saltar la prueba de antes del push, con el motivo en el commit siguiente.
 - La aprobación de producción se configura en GitHub, no en el repositorio.
 - Es el método de una persona con agentes, no el de un equipo grande.
 

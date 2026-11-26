@@ -1,0 +1,8 @@
+# Security contact for ricardomelog.com (RFC 9116). Scope and policy: see Policy.
+# Unsigned: served over HTTPS only, from the site's own domain.
+Contact: mailto:security@ricardomelog.com
+Contact: https://github.com/RicardoMeloG/obsidian-cube/security/advisories/new
+Expires: 2027-10-31T23:59:59Z
+Preferred-Languages: en, es
+Canonical: https://ricardomelog.com/.well-known/security.txt
+Policy: https://github.com/RicardoMeloG/obsidian-cube/blob/main/SECURITY.md
