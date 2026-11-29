@@ -17,7 +17,7 @@
 Six faces at 1366×768, 2000×675 and 390×844, Spanish, private content, every stage text element, the 5th percentile of the pixels behind it:
 
 - The first run found three elements under 4.5:1, all on SISTEMAS at 1366×768: the second column of the before/after ("Hoy", 4.0:1; two items, 4.2:1 and 4.4:1) over the city's bright lines. The case template's head is not a panel and had no veil; it has one now. After: 6.2:1, 6.6:1 and 6.8:1.
-- The lowest after the fix: 5.4:1 (INVESTIGACIÓN, a distinction's text over the world's rings, 1366×768); the language switch's inactive label 5.9:1, raised from 64 % to 82 % of its ink. Every other text is above 6:1, most at 7.8:1 to 8.3:1.
+- The lowest after the fix: 5.4:1 (INVESTIGACIÓN, a distinction's text over the world's rings, 1366×768); the language switch's inactive label measured 5.9:1 at 64 % of its ink and was raised to 82 %; in the run after, on AGENTIC and SISTEMAS, it is no longer among the three lowest (all 7.7:1 or more). Every other text is above 6:1, most at 7.8:1 to 8.3:1.
 
 ## External design audit of the six faces
 
