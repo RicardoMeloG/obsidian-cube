@@ -13,6 +13,7 @@ import type { CubeIntroConfig, CubeSceneHandle } from './CubeScene'
 import { readDiagnosticFx } from './diagnosticFx'
 import { useSceneBusy, useSceneIdle } from './idleCadence'
 import { IdleTicker } from './IdleTicker'
+import { keepClockMonotonic } from './sceneClock'
 import type { IntroPhase } from './intro/introTimeline'
 
 type SceneLayerProps = {
@@ -146,7 +147,11 @@ export function SceneLayer({ sections, plan, webglAvailable }: SceneLayerProps) 
         frameloop={ready && !artPaused ? (idle ? 'demand' : 'always') : 'never'}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', stencil: true }}
         shadows={effects.shadows}
-        onCreated={() => store.dispatch({ type: 'sceneMounted' })}
+        onCreated={(state) => {
+          // The frame loop changes at rest; the clock must not restart with it (dt-53).
+          keepClockMonotonic(state.clock)
+          store.dispatch({ type: 'sceneMounted' })
+        }}
       >
         <PerformanceMonitor
           flipflops={3}
