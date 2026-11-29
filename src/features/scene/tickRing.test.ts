@@ -55,8 +55,8 @@ describe('buildTickSectors', () => {
   it('bakes colour times opacity, which additive blending adds as before', () => {
     const [first] = buildTickSectors({ radius: 2.5, count: 120, faint: true })
     const colors = first!.geometry.getAttribute('color')
-    const major = new Color('#dcd6ff').multiplyScalar(0.55 * 0.5)
-    const minor = new Color('#8d82ff').multiplyScalar(0.22 * 0.5)
+    const major = new Color('#d9caee').multiplyScalar(0.55 * 0.5)
+    const minor = new Color('#a685d6').multiplyScalar(0.22 * 0.5)
     expect(colors.getX(0)).toBeCloseTo(major.r, 6)
     expect(colors.getZ(0)).toBeCloseTo(major.b, 6)
     expect(colors.getY(4)).toBeCloseTo(minor.g, 6)

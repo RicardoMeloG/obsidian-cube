@@ -6,7 +6,7 @@ import type { CanvasTexture as FaceTexture, Mesh, MeshBasicMaterial, WebGLProgra
 import type { FaceId } from '@/kernel/faces'
 import type { ResolvedFace } from '@/kernel/visualContent'
 
-const FACE_ACCENT_SOFT = 'rgba(170, 160, 255, 0.6)'
+const FACE_ACCENT_SOFT = 'rgba(201, 179, 230, 0.6)'
 
 // Per-face glyph (ADR 003) — recovered from an earlier iteration. Every face
 // keeps the shared "double-diamond" frame (the cube grammar) but carries its own
@@ -211,7 +211,7 @@ function createFaceTexture(section: ResolvedFace) {
   ctx.restore()
 
   const innerGlow = ctx.createRadialGradient(size * 0.5, size * 0.42, 0, size * 0.5, size * 0.5, size * 0.46)
-  innerGlow.addColorStop(0, 'rgba(140, 130, 255, 0.24)')
+  innerGlow.addColorStop(0, 'rgba(122, 82, 184, 0.24)')
   innerGlow.addColorStop(0.46, 'rgba(60, 50, 140, 0.08)')
   innerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
   ctx.fillStyle = innerGlow
@@ -270,7 +270,7 @@ function createShineTexture() {
   const gradient = ctx.createRadialGradient(size * 0.5, size * 0.5, 0, size * 0.5, size * 0.5, size * 0.5)
   gradient.addColorStop(0, 'rgba(255,255,255,1)')
   gradient.addColorStop(0.12, 'rgba(214,214,255,0.95)')
-  gradient.addColorStop(0.3, 'rgba(132,123,255,0.38)')
+  gradient.addColorStop(0.3, 'rgba(122,82,184,0.38)')
   gradient.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, size, size)

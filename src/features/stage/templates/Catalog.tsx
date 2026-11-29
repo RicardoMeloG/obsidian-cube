@@ -48,10 +48,7 @@ export function Catalog({ composition, face, counter, onOpenDetail }: TemplatePr
       <article className="st-panel st-panel--glass ca-detail" style={rise(1)} key={item.id}>
         <header className="ca-detail__head">
           <div>
-            <p className="st-eyebrow">
-              <span aria-hidden className="st-eyebrow__mark" />
-              {item.meta}
-            </p>
+            <p className="st-eyebrow">{item.meta}</p>
             <h3>{item.name}</h3>
           </div>
           <span className="ca-status">

@@ -1,6 +1,6 @@
 # 023: Visual Direction, an Authored Look
 
-**Status:** draft (2026-11-29), revised after its audit (`audit-1.md`), awaiting the owner's decisions in §8. It is a large change: it amends ADR 006 (typography), raises the first-view budget, changes the kernel's eyebrow fallback and a gate (`check-layout.mjs`), and touches every stage template.
+**Status:** accepted (2026-11-29): revised after its audit (`audit-1.md`); the owner took D-1 to D-3 as recommended the same day. It is a large change: it amends ADR 006 (typography), raises the first-view budget, changes the kernel's eyebrow fallback and a gate (`check-layout.mjs`), and touches every stage template.
 **Builds on:** ADR 001 (spectacle as retention), ADR 003 (per-face accent and glyph), ADR 006 (frontend architecture: tokens, Inter), spec 011 (stage compositions), spec 022 (the methodology page), `docs/visual-direction.md`. Pending-work panel, item dt-51.
 **Evidence:** the style lab the owner used (a local clone, not in the repository), its captures, and four rounds of an external design audit (§9).
 **Units:** KiB (1,024 bytes) throughout, as `check:budget` prints them.
@@ -92,7 +92,7 @@ Kept, as non-goals (§5): the baked environment reflection (`obsidian-hall.cubeu
     | Name | 1.95 em, Newsreader 500 |
 
   - The **rem roles in `tokens.css`** (`text-label`, `text-eyebrow`, `text-cta`, `text-badge`, `text-hint`, `text-strip`, `text-rail-title`…) used by `DetailDialog`, `PillButton`, `SegmentedControl`, `RotateHint`, `ui/Eyebrow.tsx`, the nudge and the art mode keep their sizes where they are at least 12 px and rise to 0.75 rem (12 px) where they are smaller; all lose `letter-spacing` above 0.02 em and the uppercase. The comment "Labels are uppercase and tracked" goes. `check-tokens.mjs` keeps forbidding arbitrary sizes in components.
-- **Phones.** Today's stacked floors (`stage.css`, `max(11px, 0.68em)` for labels, 16 px for body) rise to the same 12 px label floor; the body floors stay. So the 12 px floor holds on every layout.
+- **Phones.** Today's stacked floors (`stage.css`, `max(11px, 0.68em)` for labels, 16 px for body) rise to the same 12 px label floor; the body floors stay. So the 12 px floor holds on every layout. The dock's labels are 12 px on phones; at 320 px the dock hides its icons so «Investigación» still fits in full (dp-08).
 - **ADR 006 is amended** in its Typography line: Instrument Sans and Newsreader, self-hosted, Latin subset, weight axis only, all four files preloaded. `docs/architecture.md`'s font row follows.
 
 ### 3.3 Structure
@@ -144,7 +144,7 @@ Content is the owner's (ADR 005); this spec changes the committed examples to ma
 4. Role: "Ingeniero de productos agénticos" / "Agentic product engineer".
 5. Eyebrows and calls to action in sentence case where they are not proper names (GitHub stays).
 
-The cube faces' `label` stays uppercase.
+The cube faces' `label` stays uppercase. In the committed Spanish example the AGENTIC eyebrow becomes «Posicionamiento», as the English one («Positioning»), so the example keeps an eyebrow on every face for the faces the owner has not written.
 
 ## 5. Non-goals
 
@@ -162,8 +162,8 @@ The cube faces' `label` stays uppercase.
 2. **The layout check grows** (`scripts/check-layout.mjs`, a gate):
    - `FULL_VIEWPORTS` adds 2000×675 and 2560×864, the wide and short screens the owner uses;
    - `font-not-loaded` checks each family and style it needs (Instrument Sans upright, Newsreader upright and italic) after the face is shown, with `document.fonts` faces whose `status` is `loaded`, not `fonts.check`, which passes for a family no face declares; a test with a missing file makes it fail;
-   - a new failure, `stage-overflow`, when a stage column scrolls internally (its `scrollHeight` above its `clientHeight` by more than 2 px), for every face and viewport of the matrix.
-3. **Contrast over the scene.** The layout check runs without WebGL, so it cannot see the scene behind the text. A local script (`scripts/check-stage-contrast.mjs`, run with WebGL by the builder before the merge, not in CI) renders each face at 1366×768, 2000×675 and 390×844, samples the pixels behind every stage text element with the text hidden, and reports the worst contrast per element. Pass: labels and body at least 7:1 where the external audit measured them, nothing under 4.5:1. The result goes into `audit-2.md`.
+   - internal scroll in a stage column is already a failure (`block-N-overflows`, a block whose `scrollHeight` passes its `clientHeight` by more than 1 px), so the two new viewports put the short screens under it.
+3. **Contrast over the scene.** The layout check runs without WebGL, so it cannot see the scene behind the text. A local script (`scripts/check-stage-contrast.mjs`, run with WebGL by the builder before the merge, not in CI) renders each face at 1366×768, 2000×675 and 390×844, samples the pixels behind every stage text element with the text hidden, and reports the worst contrast per element. Per element it reports the worst pixel and the 5th percentile, so one anti-aliased line of a world crossing a glyph does not decide alone. Pass: the 5th percentile at 4.5:1 or more for every element (the 7:1 of the audit is the flat-background value of the tokens, §3.5). The result goes into `audit-2.md`.
 4. No text below 12 px on any layout.
 5. axe (WCAG AA) clean on the six faces at 1366×768 and 390×844, and on the methodology page.
 6. The art mode controls and the detail dialog keep AA contrast and use the new type.
@@ -189,7 +189,7 @@ Taken by the owner:
 
 Superseded by T-2: the owner's decision of 2026-10-14 on panels ("one level of nesting", black glass surfaces as the card language) in `docs/visual-direction.md`.
 
-For the owner:
+Taken by the owner on 2026-11-29, each as recommended (a):
 
 - **D-1. Scope.** (a) All six faces in this change, the five templates the lab did not cover designed by the same rules and reviewed face by face before the merge; (b) the global part (palette, type, icons, legibility) on all faces and the open structure on AGENTIC only, the other templates later. Recommended: (a). The fonts and the palette change every face anyway, and two surface vocabularies side by side contradict "same system" (`docs/visual-direction.md`).
 - **D-2. The eyebrow fallback.** (a) A published face with no eyebrow shows none (§3.5); (b) keep the fallback and add a "hide eyebrow" switch to the schema. Recommended: (a): the field is already optional and the admin already drops it when blank; the fallback exists for faces the owner has not written at all, which keep it.

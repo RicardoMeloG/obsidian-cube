@@ -1,12 +1,16 @@
 /* Stage template `showcase` (spec 011, AD-01): its placement on the
    desktop stage's 12-column grid, and the blocks particular to it. Stacked
-   screens read its blocks in order, one column (stage.css). */
+   screens read its blocks in order, one column (stage.css). Open structure
+   (spec 023): the featured case marked by a rule, steps and proofs as rows
+   with hairlines, icons without tiles, numbers as text. */
 @reference "../../../index.css";
 
 @layer components {
+  /* The columns stop widening on ultra-wide screens, so lines stay readable. */
   .sh-left {
-    gap: 0.65em;
-    padding-block: 1em;
+    gap: var(--gap-group);
+    padding-block: 0.8em;
+    background: radial-gradient(ellipse 85% 75% at 35% 50%, var(--veil), transparent 78%);
 
     @variant desktop {
       grid-column: 1 / span 5;
@@ -17,7 +21,8 @@
   .sh-right {
     display: flex;
     flex-direction: column;
-    gap: 0.9em;
+    gap: clamp(12px, 2.2vh, 28px);
+    background: radial-gradient(ellipse 85% 75% at 65% 50%, var(--veil), transparent 78%);
 
     @variant desktop {
       grid-column: 8 / span 5;
@@ -32,22 +37,23 @@
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 1em;
-    padding: 0.7em 1.1em;
-    border: 1px solid var(--hair-accent);
+    padding: 0.15em 0 0.15em 1.1em;
     border-left: 2px solid var(--accent);
-    border-radius: 0.8em;
-    background: color-mix(in srgb, var(--accent) 6%, transparent);
   }
 
   .sh-featured__glyph {
     display: grid;
-    place-items: center;
-    width: 3.3em;
-    height: 3.3em;
-    border: 1px solid var(--hair-accent);
-    border-radius: 0.9em;
+    align-self: start;
+    padding-top: 0.2em;
     color: var(--accent);
-    rotate: 0deg;
+  }
+
+  .stage .sh-featured__glyph svg,
+  .stage .sh-featured__go,
+  .stage .sh-proofs__icon svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
   }
 
   .sh-featured > div {
@@ -56,19 +62,17 @@
   }
 
   .sh-featured__label {
-    font-size: 0.62em;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--accent);
   }
 
   .sh-featured strong {
-    font-size: 0.98em;
+    font-size: var(--fs-row);
   }
 
   .sh-featured p {
-    font-size: 0.8em;
+    font-size: var(--fs-body);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -91,11 +95,26 @@
 
   .sh-steps > li {
     display: grid;
-    grid-template-columns: auto 7em 1fr;
+    grid-template-columns: 1.5em 7em 1fr;
     align-items: center;
     gap: 0.9em;
-    padding: 0.22em 0;
+    min-height: var(--row-min);
+    padding: 0.08em 0;
     border-bottom: 1px solid var(--hair);
+
+    /* Phones: the description under the step's name, not in a narrow third
+       column. */
+    @variant phone {
+      grid-template-columns: 1.5em minmax(0, 1fr);
+      row-gap: 0.15em;
+      padding: 0.5em 0;
+    }
+  }
+
+  .sh-steps p {
+    @variant phone {
+      grid-column: 2;
+    }
   }
 
   .sh-steps > li:last-child {
@@ -103,52 +122,43 @@
   }
 
   .sh-steps .st-tile {
-    width: 2em;
-    height: 2em;
+    width: 1.5em;
   }
 
   .sh-steps strong {
-    font-size: 0.9em;
+    font-size: var(--fs-row);
   }
 
   .sh-steps p {
-    font-size: 0.78em;
+    font-size: var(--fs-body);
     line-height: 1.4;
     color: var(--ink-2);
   }
 
   .sh-proofs {
     display: grid;
-    gap: 0.7em;
   }
 
   .sh-proof {
     color: inherit;
     text-decoration: none;
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 2.4em 1fr auto;
     gap: 0.9em;
-    padding: 0.85em 0.95em;
-    border: 1px solid var(--hair);
-    border-radius: 0.8em;
-    background: color-mix(in srgb, var(--color-ink-50) 2%, transparent);
+    padding: var(--row-pad) 0.1em;
+    border-top: 1px solid var(--hair);
     transition: border-color 180ms;
   }
 
   a.sh-proof:hover {
-    border-color: var(--hair-accent);
+    border-top-color: var(--hair-accent);
   }
 
   .sh-proofs__number {
-    display: grid;
-    place-items: center;
-    width: 2.3em;
-    height: 2.3em;
-    border: 1px solid var(--hair-accent);
-    border-radius: 999px;
-    font-size: 0.86em;
-    font-weight: 600;
-    color: var(--ink);
+    font-size: var(--fs-control);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
   }
 
   .sh-proof > div {
@@ -157,20 +167,23 @@
     gap: 0.25em;
   }
 
+  /* The proof's kind repeats what its title names: kept for screen readers
+     only, so the slot and its test stay (spec 023, §3.5). */
   .sh-proofs small {
-    font-size: 0.6em;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--accent);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .sh-proofs strong {
-    font-size: 0.95em;
+    font-size: var(--fs-row);
   }
 
   .sh-proofs p {
-    font-size: 0.78em;
+    font-size: var(--fs-body);
     line-height: 1.4;
     color: var(--ink-2);
   }
@@ -180,6 +193,7 @@
   }
 
   .sh-proofs__icon {
-    color: var(--ink-3);
+    color: var(--accent);
+    opacity: 0.8;
   }
 }

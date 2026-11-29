@@ -135,7 +135,7 @@ The runtime content contracts use `zod/mini`; the admin server uses Zod's full J
 | Colours only from tokens (no default palette, no literals, no unused token); base type only from type roles | In force | `npm run check:tokens` (H-08b) |
 | Module boundaries; no locale comparisons or lazy loading in interface code | In force | `npm run lint`, rules tested by `scripts/checks/boundaries.test.ts` (H-04) |
 | DOM-layer TypeScript and JavaScript files ≤ 250 lines (stylesheets and the admin's HTML page are not measured) | In force | `scripts/checks/fileSize.test.ts` (H-16) |
-| The served font is the one measured (Inter) | In force | `font-not-loaded` in `npm run check:layout` (AD-10) |
+| The served fonts are the ones measured (Instrument Sans, Newsreader upright and italic; spec 023) | In force | `font-not-loaded` in `npm run check:layout`, reading the loaded faces (AD-10; `scripts/checks/fonts.test.ts`) |
 | Living docs carry no undated measurements | In force | `npm run check:docs` (H-11) |
 | Architecture doc updated with boundary changes | Unchecked | PR template |
 

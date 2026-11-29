@@ -55,10 +55,9 @@
     z-index: 2;
     margin: 0;
     color: color-mix(in srgb, var(--ink) 50%, transparent);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
+
     pointer-events: none;
     user-select: none;
   }
@@ -89,10 +88,9 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-night-950) 50%, transparent);
     color: var(--ink-2);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+
     cursor: pointer;
     backdrop-filter: blur(8px);
     transition: color 180ms, border-color 180ms;
@@ -106,10 +104,9 @@
   .art-mode__title {
     margin: 0;
     color: color-mix(in srgb, var(--color-violet-300) 92%, transparent);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.34em;
-    text-transform: uppercase;
+
     white-space: nowrap;
   }
 
@@ -125,11 +122,10 @@
     border: 1px solid color-mix(in srgb, var(--color-violet-500) 22%, transparent);
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-night-950) 65%, transparent);
-    color: color-mix(in srgb, var(--color-ink-200) 58%, transparent);
-    font-size: 0.56rem;
+    color: color-mix(in srgb, var(--color-ink-200) 74%, transparent);
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+
     cursor: pointer;
     backdrop-filter: blur(8px);
     transition: color 180ms, border-color 180ms, background 180ms;

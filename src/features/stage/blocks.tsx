@@ -26,10 +26,8 @@ export function Heading({ face, counter, size = 'l' }: { face: ResolvedFace; cou
   return (
     <div className="st-heading">
       <div className="st-heading__top">
-        <p className="st-eyebrow">
-          <span aria-hidden className="st-eyebrow__mark" />
-          {face.eyebrow}
-        </p>
+        {/* A face may have no eyebrow (spec 023, D-2); the counter keeps its place. */}
+        {face.eyebrow && <p className="st-eyebrow">{face.eyebrow}</p>}
         <span className="st-counter">{counter}</span>
       </div>
       <h2 className={cx('st-title', size === 'm' && 'st-title--m')}>

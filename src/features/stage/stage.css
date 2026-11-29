@@ -2,26 +2,43 @@
    dock; each template's placement lives next to it in templates/. Everything
    is sized in em from the stage's font size, which follows the viewport, so
    one composition holds from 1366×768 to 1920×1080. Colours come from the
-   tokens and the face accent. Stacked screens: see "The hero" at the end. */
+   tokens and the face accent. Stacked screens: see "The hero" at the end.
+   Spec 023: the text that is read has a pixel floor over its em size, through
+   --s, the stage's base size (max(12px, 0.8 s) and the like), so it never
+   shrinks below the audited scale; spacing scales with the screen height so
+   nothing scrolls inside a column. */
 @reference "../../index.css";
 
 @layer components {
   .stage {
     --ink: var(--color-ink-50);
     --ink-2: color-mix(in srgb, var(--color-ink-200) 74%, transparent);
-    /* 60%: measured 5.2:1 over the field; 52% measured 4.2:1 (dt-35, 2026-11-21). */
-    --ink-3: color-mix(in srgb, var(--color-ink-300) 60%, transparent);
+    /* Solid: 9.1:1 over the field (spec 023; 60% of ink-300 was 5.3:1). */
+    --ink-3: var(--color-ink-400);
     --hair: color-mix(in srgb, var(--color-ink-100) 9%, transparent);
     --hair-accent: color-mix(in srgb, var(--accent) 30%, transparent);
     --glass: color-mix(in srgb, var(--color-night-950) 66%, transparent);
     --glass-strong: color-mix(in srgb, var(--color-night-950) 80%, transparent);
     --edge: 2.1em;
+    /* The veil the text sits on, now that the panels are open (spec 023). */
+    --veil: color-mix(in srgb, var(--color-night-950) 82%, transparent);
+    /* The audited type scale (spec 023, §3.2). */
+    --s: clamp(13px, min(1.1vw, 1.95vh), 19px);
+    --fs-label: max(12px, calc(var(--s) * 0.8));
+    --fs-control: max(13px, calc(var(--s) * 0.87));
+    --fs-body: max(14px, calc(var(--s) * 0.935));
+    --fs-row: max(15px, var(--s));
+    /* Spacing that gives way on short screens (spec 023, §3.6). */
+    --gap-group: clamp(14px, 2.3vh, 32px);
+    --gap-heading: clamp(4px, 0.8vh, 8px);
+    --row-min: clamp(22px, 3.2vh, 28px);
+    --row-pad: clamp(8px, 1.5vh, 14px);
 
     position: absolute;
     inset: 0;
     z-index: 5;
     pointer-events: none;
-    font-size: clamp(13px, min(1.1vw, 1.95vh), 19px);
+    font-size: var(--s);
     color: var(--ink);
   }
 
@@ -80,10 +97,11 @@
   }
 
   .stage-identity h1 {
-    font-size: 1.7em;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 1.95em;
+    font-weight: 500;
     line-height: 1.05;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
     text-shadow: var(--text-shadow-name);
   }
 
@@ -98,9 +116,8 @@
 
   .stage-identity__keywords {
     margin-top: 0.2em;
-    font-size: 0.72em;
+    font-size: var(--fs-label);
     color: var(--ink-3);
-    letter-spacing: 0.04em;
   }
 
   /* The two ways to look at the art: take the cube, or contemplate the world
@@ -122,10 +139,8 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-night-950) 50%, transparent);
     color: var(--ink-2);
-    font-size: 0.72em;
+    font-size: var(--fs-label);
     font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     cursor: pointer;
     backdrop-filter: blur(8px);
     transition: color 180ms, border-color 180ms, background 180ms, opacity 420ms var(--ease-obsidian);
@@ -164,7 +179,7 @@
     background: var(--glass);
     color: var(--ink-2);
     font: inherit;
-    font-size: 0.8em;
+    font-size: var(--fs-label);
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
@@ -180,7 +195,8 @@
   .stage-locale {
     height: 2.55em;
     margin-left: 0.75em;
-    font-size: 0.8em;
+    /* Its labels are 0.85em of this: 12 px at least (spec 023). */
+    font-size: max(14.2px, 0.8em);
   }
 
   /* ── Content ─────────────────────────────────────────────── */
@@ -247,23 +263,33 @@
   }
 
   /* ── Shared blocks ───────────────────────────────────────── */
+  /* Open panels (spec 023): no glass, border or shadow; the text sits on the
+     scene over a soft veil that fades before the panel's edge. */
   .st-panel {
     position: relative;
     display: grid;
     /* Long words never widen a panel past its grid area. */
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: 1em;
-    padding: 1.35em 1.45em;
-    border: 1px solid var(--hair);
-    border-radius: 1em;
-    background:
-      linear-gradient(150deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
-      var(--glass);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-ink-50) 5%, transparent),
-      0 1.5em 4em color-mix(in srgb, var(--color-black) 40%, transparent);
-    backdrop-filter: blur(16px) saturate(125%);
+    gap: var(--gap-group);
+    padding: 1.6em 1.6em 1.35em;
+    background: radial-gradient(ellipse 85% 75% at 50% 50%, var(--veil), transparent 78%);
+  }
+
+  /* Column caps (spec 023): on ultra-wide screens the blocks stop widening,
+     so lines stay readable; the right block keeps to the right edge. */
+  .stage-content > :is(.sh-left, .ca-list, .cs-head, .le-left, .rd-margin, .ch-left) {
+    @variant desktop {
+      max-width: clamp(34em, 28vw, 44em);
+    }
+  }
+
+  .stage-content > :is(.sh-right, .ca-detail, .le-console, .rd-right) {
+    @variant desktop {
+      justify-self: end;
+      width: 100%;
+      max-width: clamp(36em, 28vw, 46em);
+    }
   }
 
   .stage-content > .st-panel {
@@ -274,16 +300,9 @@
     scrollbar-width: thin;
   }
 
-  .st-panel--glass {
-    background:
-      linear-gradient(150deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 48%),
-      color-mix(in srgb, var(--color-night-950) 52%, transparent);
-    backdrop-filter: blur(22px) saturate(140%);
-  }
-
   .st-heading {
     display: grid;
-    gap: 0.75em;
+    gap: var(--gap-heading);
   }
 
   .st-heading__top {
@@ -292,54 +311,47 @@
     justify-content: space-between;
   }
 
+  /* The eyebrow in the display face's italic, in sentence case (spec 023). */
   .st-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 0.75em;
-    font-size: 0.68em;
-    font-weight: 700;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: 0.95em;
+    font-style: italic;
+    font-weight: 400;
     color: var(--accent);
   }
 
-  .st-eyebrow__mark {
-    width: 0.6em;
-    height: 0.6em;
-    rotate: 45deg;
-    background: var(--accent);
-    box-shadow: 0 0 1em var(--accent-glow);
-  }
-
   .st-counter {
-    font-size: 0.82em;
-    font-weight: 300;
-    letter-spacing: 0.08em;
+    margin-left: auto;
+    font-size: var(--fs-label);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     color: var(--ink-3);
   }
 
+  /* One colour per title: the second line in italic, not in the accent. */
   .st-title {
     display: grid;
-    font-size: 2.55em;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: 2.8em;
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
   }
 
   .st-title--m {
-    font-size: 2.1em;
+    font-size: 2.3em;
   }
 
   .st-title__accent {
-    background: linear-gradient(95deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--color-ink-50)));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    font-style: italic;
+    font-weight: 400;
   }
 
   .st-summary {
     max-width: 34em;
-    font-size: 0.92em;
+    font-size: var(--fs-body);
     line-height: 1.5;
     color: var(--ink-2);
   }
@@ -350,7 +362,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 1em;
-    padding-bottom: 0.55em;
+    padding-bottom: 0.35em;
     border-bottom: 1px solid var(--hair);
   }
 
@@ -358,10 +370,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.7em;
-    font-size: 0.66em;
-    font-weight: 700;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
+    font-size: var(--fs-control);
+    font-weight: 600;
     color: var(--accent);
   }
 
@@ -379,37 +389,38 @@
   }
 
   .st-label small {
-    font-size: 0.62em;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
     color: var(--ink-3);
   }
 
+  /* Icons without a tile (spec 023): 16 px, 1.5 px stroke, in the accent. */
   .st-tile {
     display: grid;
     flex: none;
     place-items: center;
-    width: 2.4em;
-    height: 2.4em;
-    border: 1px solid var(--hair-accent);
-    border-radius: 0.65em;
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
     color: var(--accent);
   }
 
+  .stage :is(.st-tile, .st-button) svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
+  }
+
+  /* Chips as text: dot-separated, no pill. */
   .st-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4em;
   }
 
   .st-chips li {
-    padding: 0.28em 0.7em;
-    border: 1px solid var(--hair);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--color-ink-50) 3%, transparent);
-    font-size: 0.68em;
-    color: var(--ink-2);
+    font-size: var(--fs-label);
+    color: var(--ink-3);
+  }
+
+  .st-chips li + li::before {
+    margin: 0 0.4em;
+    content: '·';
   }
 
   .st-actions {
@@ -439,7 +450,7 @@
     background: color-mix(in srgb, var(--color-night-950) 50%, transparent);
     color: var(--ink);
     font: inherit;
-    font-size: 0.86em;
+    font-size: var(--fs-control);
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -455,11 +466,11 @@
     transform: translateY(-1px);
   }
 
+  /* Solid: the accent, dark text, no gradient or glow (spec 023). */
   .st-button--primary {
     border-color: transparent;
-    background: linear-gradient(100deg, var(--accent), color-mix(in srgb, var(--accent) 72%, var(--color-ink-50)));
+    background: var(--accent);
     color: var(--color-night-950);
-    box-shadow: 0 0.6em 2em var(--accent-glow);
   }
 
   .st-button--primary:hover {
@@ -538,12 +549,18 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 2.2em;
+    /* No circle now (spec 023): the box only holds the 16 px icon, which
+       leaves the dock's second line more room. */
+    width: 1.4em;
     height: 2.2em;
-    border: 1px solid var(--hair);
-    border-radius: 999px;
     color: var(--ink-3);
-    transition: color 180ms, border-color 180ms, background 180ms, box-shadow 180ms;
+    transition: color 180ms;
+  }
+
+  .stage-dock__icon svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
   }
 
   .stage-dock__text {
@@ -552,17 +569,23 @@
     gap: 0.1em;
   }
 
+  /* The label is the cube face's, in capitals; the dock shows it in sentence
+     case (spec 023). A label with an acronym would need a field of its own. */
   .stage-dock__text strong {
-    font-size: 0.72em;
-    font-weight: 650;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    display: block;
+    font-size: var(--fs-control);
+    font-weight: 600;
+    text-transform: lowercase;
     white-space: nowrap;
+  }
+
+  .stage-dock__text strong::first-letter {
+    text-transform: uppercase;
   }
 
   .stage-dock__text small {
     overflow: hidden;
-    font-size: 0.75em;
+    font-size: var(--fs-label);
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-3);
@@ -573,10 +596,7 @@
   }
 
   .stage-dock__item.is-active .stage-dock__icon {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
     color: var(--accent);
-    box-shadow: 0 0 1.4em var(--accent-glow);
   }
 
   .stage-dock__item.is-active::after {
@@ -605,7 +625,8 @@
       pointer-events: auto;
       /* 16 px on a 390 px phone, not 13: the text read in full stays at 12 px
          or more (dt-43, owner 2026-11-21; Lighthouse counted 74% below it). */
-      font-size: clamp(16px, 4.1vw, 17px);
+      --s: clamp(16px, 4.1vw, 17px);
+      font-size: var(--s);
     }
   }
 
@@ -755,32 +776,24 @@
     }
   }
 
-  .stage-dock__icon svg {
-    @variant stacked {
-      width: 0.9em;
-      height: 0.9em;
-    }
-  }
-
+  /* 12 px on every phone (spec 023); «Investigación» still fits in full at
+     320 px, as the dock rule asks (dp-08). */
   .stage-dock__text strong {
     @variant stacked {
-      font-size: 0.7em;
-      letter-spacing: 0.04em;
-    }
-
-    @variant phone-small {
-      font-size: 0.66em;
-    }
-
-    /* 320 px: «Investigación» fits in full, as the dock rule asks (dp-08). */
-    @variant tiny {
-      font-size: 0.62em;
-      letter-spacing: 0.02em;
+      font-size: 12px;
     }
   }
 
   .stage-dock__text small {
     @variant stacked {
+      display: none;
+    }
+  }
+
+  /* 320 px: the label keeps 12 px and fits in full without its icon (spec 023;
+     the dock rule asks for every name in full, dp-08). */
+  .stage-dock__icon {
+    @variant tiny {
       display: none;
     }
   }
@@ -794,12 +807,11 @@
     }
   }
 
-  /* The labels drawn small on purpose keep 11 px at least on a phone, so
-     they stay legible (dt-43). Only the ones measured below it at 390 px
+  /* The labels drawn small on purpose keep 12 px at least on a phone (dt-43,
+     raised from 11 px by spec 023). Only the ones measured below it at 390 px
      are listed: a label already larger keeps its size. */
   .stage
     :is(
-      .st-eyebrow,
       .st-chips li,
       .st-label span,
       .st-label small,
@@ -817,7 +829,7 @@
       .ca-facts dt
     ) {
     @variant stacked {
-      font-size: max(11px, 0.68em);
+      font-size: max(12px, 0.68em);
     }
   }
 }

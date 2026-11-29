@@ -3,7 +3,7 @@
 export function RotateHint({ visible, label }: { visible: boolean; label: string }) {
   return (
     <p
-      className="cube-hint pointer-events-none absolute top-[68.5%] left-1/2 z-1 m-0 inline-flex -translate-x-1/2 items-center gap-[0.6rem] text-hint whitespace-nowrap text-page-ink/74 uppercase transition-opacity duration-600 ease-obsidian data-[visible=false]:opacity-0 motion-reduce:duration-1 stacked:top-[85%]"
+      className="cube-hint pointer-events-none absolute top-[68.5%] left-1/2 z-1 m-0 inline-flex -translate-x-1/2 items-center gap-[0.6rem] text-hint whitespace-nowrap text-page-ink/74 transition-opacity duration-600 ease-obsidian data-[visible=false]:opacity-0 motion-reduce:duration-1 stacked:top-[85%]"
       data-visible={visible}
     >
       <svg

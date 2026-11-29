@@ -24,7 +24,7 @@ export function SegmentedControl<Value extends string>({ label, options, value, 
             aria-pressed={active}
             className={cx(
               'focus-ring min-w-[3em] cursor-pointer rounded-[0.65em] border-0 px-[0.5em] text-control',
-              active ? 'bg-ice-300/14 text-ink-50/94' : 'bg-transparent text-ink-300/64',
+              active ? 'bg-ice-300/14 text-ink-50/94' : 'bg-transparent text-ink-300/82',
             )}
             key={option.value}
             type="button"

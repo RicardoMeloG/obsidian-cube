@@ -1,13 +1,15 @@
 /* Stage template `ledger` (spec 011, AD-01): its placement on the
    desktop stage's 12-column grid, and the blocks particular to it. Stacked
-   screens read its blocks in order, one column (stage.css). */
+   screens read its blocks in order, one column (stage.css). Open structure
+   (spec 023): the callouts marked by a rule, not boxed; the console keeps its
+   own dark ground, its statuses as text. */
 @reference "../../../index.css";
 
 @layer components {
   .le-left {
     display: grid;
     align-content: start;
-    gap: 1.1em;
+    gap: var(--gap-group);
 
     @variant desktop {
       grid-column: 1 / span 4;
@@ -18,11 +20,8 @@
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 0.9em;
-    padding: 0.95em 1.05em;
-    border: 1px solid var(--hair);
-    border-radius: 0.85em;
-    background: var(--glass);
-    backdrop-filter: blur(12px);
+    padding: 0.15em 0 0.15em 1.1em;
+    border-left: 2px solid var(--accent);
   }
 
   .le-callout > div {
@@ -31,19 +30,17 @@
   }
 
   .le-callout small {
-    font-size: 0.62em;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--accent);
   }
 
   .le-callout strong {
-    font-size: 0.95em;
+    font-size: var(--fs-row);
   }
 
   .le-callout p {
-    font-size: 0.82em;
+    font-size: var(--fs-body);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -66,10 +63,8 @@
     gap: 1em;
     padding: 0.75em 1.1em;
     border-bottom: 1px solid var(--hair);
-    font-size: 0.66em;
-    font-weight: 700;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--ink-3);
   }
 
@@ -97,7 +92,7 @@
   }
 
   .le-console__command {
-    font-size: 0.8em;
+    font-size: var(--fs-control);
     color: var(--ink-2);
   }
 
@@ -116,8 +111,8 @@
     align-items: baseline;
     gap: 0.9em;
     padding: 0.5em 0;
-    border-bottom: 1px dashed var(--hair);
-    font-size: 0.78em;
+    border-bottom: 1px solid var(--hair);
+    font-size: var(--fs-control);
 
     /* Phones: status and id on one line, the text under them. */
     @variant phone {
@@ -132,34 +127,24 @@
     }
   }
 
+  /* The status as text: its colour says it, no badge (spec 023). */
   .le-status {
     justify-self: start;
-    padding: 0.15em 0.55em;
-    border: 1px solid var(--hair-accent);
-    border-radius: 0.3em;
-    font-size: 0.82em;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--accent);
   }
 
   li[data-status='verified'] .le-status {
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-    /* Over its own tint the accent measured 4.3:1 at 8.5 px; lifted toward
-       the ink it passes AA whatever the face's accent (2026-11-21). */
     color: color-mix(in srgb, var(--accent) 72%, var(--color-ink-50));
   }
 
   li[data-status='implemented'] .le-status {
     color: var(--ink);
-    border-color: var(--hair);
   }
 
   li[data-status='planned'] .le-status {
-    border-style: dashed;
     color: var(--ink-3);
-    border-color: var(--hair);
   }
 
   .le-console__body code {
@@ -179,7 +164,7 @@
     display: flex;
     align-items: center;
     gap: 0.6em;
-    font-size: 0.74em;
+    font-size: var(--fs-label);
     color: var(--accent);
   }
 

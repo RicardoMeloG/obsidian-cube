@@ -3,7 +3,7 @@
   "identity": {
     "displayName": "Portfolio Owner",
     "fullName": "Portfolio Owner",
-    "role": "Agentic Product Engineer",
+    "role": "Agentic product engineer",
     "keywords": "AI Engineer · LLM agents · Python · AWS",
     "links": {
       "github": "https://github.com/your-handle",
@@ -23,11 +23,11 @@
     {
       "id": "agentic",
       "label": "AGENTIC",
-      "title": "Agentic Product Engineering",
+      "title": "Agentic product engineering",
       "eyebrow": "Positioning",
       "summary": "Design and construction of <strong>autonomous systems</strong> that perceive, decide, and act to deliver <em>real impact</em>.",
-      "ctaPrimary": { "label": "EXPLORE APPROACH" },
-      "ctaSecondary": { "label": "VIEW METHODOLOGY" },
+      "ctaPrimary": { "label": "Explore approach" },
+      "ctaSecondary": { "label": "View methodology" },
       "detail": {
         "title": "Agentic method",
         "summary": "A way to build products with agents without losing direction: clear purpose, hard rules, verifiable prototype, and a path toward production.",
@@ -85,11 +85,11 @@
     {
       "id": "products",
       "label": "PRODUCTS",
-      "title": "Public Products",
-      "eyebrow": "Open Source",
+      "title": "Public products",
+      "eyebrow": "Open source",
       "summary": "Open-source tools and product experiments that demonstrate execution, safety, and usability.",
-      "ctaPrimary": { "label": "OPEN REPOSITORY", "href": "https://github.com/your-handle/your-project" },
-      "ctaSecondary": { "label": "VIEW PROJECTS" },
+      "ctaPrimary": { "label": "Open repository", "href": "https://github.com/your-handle/your-project" },
+      "ctaSecondary": { "label": "View projects" },
       "detail": {
         "title": "Public products",
         "summary": "The goal is public evidence of judgment: utility, design, maintenance, and visible evolution.",
@@ -180,11 +180,11 @@
     {
       "id": "systems",
       "label": "SYSTEMS",
-      "title": "Production Systems",
+      "title": "Production systems",
       "eyebrow": "Architecture",
       "summary": "Legacy modernization, databases, architecture, cloud direction, and real operational constraints.",
-      "ctaPrimary": { "label": "VIEW ARCHITECTURE" },
-      "ctaSecondary": { "label": "CASE STUDIES" },
+      "ctaPrimary": { "label": "View architecture" },
+      "ctaSecondary": { "label": "Case studies" },
       "detail": {
         "title": "Production base",
         "summary": "Agentic work needs engineering foundations: operational continuity, reliable data, clear boundaries, and reproducible deployments.",
@@ -235,11 +235,11 @@
     {
       "id": "security",
       "label": "SECURITY",
-      "title": "Security Mindset",
-      "eyebrow": "Risk Control",
+      "title": "Security mindset",
+      "eyebrow": "Risk control",
       "summary": "Secure defaults, MFA, rate limiting, validation, and production risk awareness.",
-      "ctaPrimary": { "label": "VIEW CONTROLS" },
-      "ctaSecondary": { "label": "THREAT MODEL" },
+      "ctaPrimary": { "label": "View controls" },
+      "ctaSecondary": { "label": "Threat model" },
       "detail": {
         "title": "Proportional security",
         "summary": "Security should respond to real risk: protect administration and sensitive data without creating unnecessary friction for visitors.",
@@ -276,11 +276,11 @@
     {
       "id": "research",
       "label": "RESEARCH",
-      "title": "Independent Research",
+      "title": "Independent research",
       "eyebrow": "Research",
       "summary": "Philosophy applied to AI: separating output from truth, representation from reality, and behavior from agency.",
-      "ctaPrimary": { "label": "VIEW SYSTEM" },
-      "ctaSecondary": { "label": "CONCEPTS" },
+      "ctaPrimary": { "label": "View system" },
+      "ctaSecondary": { "label": "Concepts" },
       "detail": {
         "title": "Philosophical system",
         "summary": "The research works as a design criterion for AI: separating output from truth, representation from reality, meaning from processing, and agency from borrowed purpose.",
@@ -312,10 +312,10 @@
       "id": "contact",
       "label": "CONTACT",
       "title": "Contact",
-      "eyebrow": "Reach Out",
+      "eyebrow": "Reach out",
       "summary": "Professional links and contact channels for collaboration and opportunities.",
-      "ctaPrimary": { "label": "VIEW CHANNELS" },
-      "ctaSecondary": { "label": "OPEN GITHUB", "href": "https://github.com/your-handle" },
+      "ctaPrimary": { "label": "View channels" },
+      "ctaSecondary": { "label": "Open GitHub", "href": "https://github.com/your-handle" },
       "detail": {
         "title": "Professional channels",
         "summary": "Contact should be direct and serious: public profiles for context, code for evidence, and a form for structured messages.",

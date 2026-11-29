@@ -1,6 +1,8 @@
 /* Stage template `reading` (spec 011, AD-01): its placement on the
    desktop stage's 12-column grid, and the blocks particular to it. Stacked
-   screens read its blocks in order, one column (stage.css). */
+   screens read its blocks in order, one column (stage.css). Open structure
+   (spec 023): the chain's steps without circles, the document without a
+   tile; labels in sentence case. */
 @reference "../../../index.css";
 
 @layer components {
@@ -28,12 +30,12 @@
   }
 
   .rd-distinctions dt {
-    font-size: 0.86em;
+    font-size: var(--fs-row);
     font-weight: 700;
   }
 
   .rd-distinctions dd {
-    font-size: 0.8em;
+    font-size: var(--fs-body);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -57,16 +59,14 @@
   }
 
   .rd-question__label {
-    font-size: 0.66em;
-    font-weight: 700;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--accent);
   }
 
   .rd-question {
     font-size: 1.32em;
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1.28;
     letter-spacing: -0.01em;
     color: var(--ink);
@@ -90,16 +90,6 @@
     padding-top: 0.4em;
   }
 
-  .rd-chain::before {
-    position: absolute;
-    top: 1.4em;
-    bottom: 1.4em;
-    left: 1.05em;
-    width: 1px;
-    content: '';
-    background: linear-gradient(180deg, var(--accent), var(--hair-accent));
-  }
-
   .rd-chain > li {
     display: grid;
     grid-template-columns: 2.1em 1fr;
@@ -111,25 +101,25 @@
     position: relative;
     grid-row: span 2;
     display: grid;
-    place-items: center;
-    width: 2.1em;
-    height: 2.1em;
-    border: 1px solid var(--accent);
-    border-radius: 999px;
-    background: var(--color-night-950);
+    place-items: start center;
+    padding-top: 0.15em;
     color: var(--accent);
   }
 
+  .stage :is(.rd-chain__node, .rd-notes__icon) svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
+  }
+
   .rd-chain small {
-    font-size: 0.64em;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--accent);
   }
 
   .rd-chain p {
-    font-size: 0.9em;
+    font-size: var(--fs-body);
     line-height: 1.45;
     color: var(--ink-2);
   }
@@ -155,28 +145,21 @@
   .rd-notes__icon {
     display: grid;
     place-items: center;
-    width: 3em;
-    height: 3.7em;
-    border: 1px solid var(--hair-accent);
-    border-radius: 0.5em;
     color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
 
   .rd-notes small {
-    font-size: 0.62em;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    font-weight: 600;
     color: var(--accent);
   }
 
   .rd-notes strong {
-    font-size: 1.1em;
+    font-size: var(--fs-row);
   }
 
   .rd-notes__meta {
-    font-size: 0.8em;
+    font-size: var(--fs-label);
     color: var(--ink-3);
   }
 }

@@ -8,7 +8,8 @@
 // shrinks.
 //
 //   node scripts/check-layout.mjs              default matrix (4 viewports, every layout mode)
-//   node scripts/check-layout.mjs --full       full matrix (10 viewports; 320x568 since dp-08)
+//   node scripts/check-layout.mjs --full       full matrix (12 viewports; 320x568 since dp-08,
+//                                              2560x864 and 2000x675 since spec 023)
 //   --out-dir=<private build> --require-complete-content checks a fixed owner
 //   snapshot and refuses acceptance while examples or publish warnings remain.
 //   node scripts/check-layout.mjs --worlds     also the contrast over every world
@@ -39,6 +40,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { buildStressContent } from './checks/stressContent.mjs'
+import { missingFonts, REQUIRED_FONTS } from './checks/fonts.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -79,7 +81,8 @@ if (reviewManifest) {
 // checked at night): 1920×1080 is desktop, 1600×725 and 1366×768 are
 // desktop-short, 390×844 is stacked. A run that misses a mode fails.
 const PR_VIEWPORTS = ['1920x1080', '1600x725', '1366x768', '390x844']
-const FULL_VIEWPORTS = ['2048x1152', '1920x1080', '1600x725', '1536x864', '1440x900', '1366x768', '1280x720', '768x1024', '390x844', '320x568']
+// 2560x864 and 2000x675: wide and short screens like the owner's (spec 023).
+const FULL_VIEWPORTS = ['2560x864', '2048x1152', '2000x675', '1920x1080', '1600x725', '1536x864', '1440x900', '1366x768', '1280x720', '768x1024', '390x844', '320x568']
 const LAYOUT_MODES = ['stacked', 'desktop', 'desktop-short']
 const LOCALES = ['en', 'es']
 const FACES = ['agentic', 'products', 'systems', 'security', 'research', 'contact']
@@ -410,10 +413,10 @@ async function measurePage(page, viewport, locale, variant = '') {
   // Each language is measured in that language, never the other one twice.
   if ((await page.evaluate(() => document.documentElement.lang)) !== locale) results.layout.push(`${where} wrong-language`)
   await page.evaluate(() => document.fonts.ready)
-  // The layout is measured with the served font (ADR 006, AD-10).
-  if (!(await page.evaluate(() => document.fonts.check('16px "Inter Variable"')))) {
-    results.layout.push(`${where} font-not-loaded`)
-  }
+  // The layout is measured with the served fonts (ADR 006, AD-10, spec 023).
+  // fonts.check() is true for a family no face declares, so the faces
+  // themselves are read: each family and style the stage draws must be loaded.
+  for (const missing of await page.evaluate(missingFonts, REQUIRED_FONTS)) results.layout.push(`${where} font-not-loaded ${missing}`)
 
   for (const failure of await identityContrast(page)) results.layout.push(`${where} ${failure}`)
 

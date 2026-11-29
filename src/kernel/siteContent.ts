@@ -118,7 +118,9 @@ export function normalizeSections(sections: SiteSection[], locale: SiteLocale): 
       id,
       label: section?.label ?? fallback.label,
       title: section?.title ?? fallback.title,
-      eyebrow: section?.eyebrow ?? fallback.eyebrow ?? '',
+      // A published face may have no eyebrow (spec 023, D-2): the example's
+      // fills it only for a face the content does not have at all.
+      eyebrow: section ? (section.eyebrow ?? '') : (fallback.eyebrow ?? ''),
       summary: section?.summary ?? fallback.summary,
       ctaPrimary: section?.ctaPrimary ?? fallback.ctaPrimary,
       ctaSecondary: section?.ctaSecondary ?? fallback.ctaSecondary,

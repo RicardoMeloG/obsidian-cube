@@ -180,7 +180,7 @@ export function renderPageHead(content: SeoInput, page: PageHead): string {
     `<title>${escapeHtml(title)}</title>`,
     meta('name', 'description', description),
     meta('name', 'author', identity.fullName),
-    meta('name', 'theme-color', '#08050d'),
+    meta('name', 'theme-color', '#08060c'),
     ...addresses,
     meta('property', 'og:type', page.ogType),
     meta('property', 'og:title', title),

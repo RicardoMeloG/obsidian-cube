@@ -61,7 +61,7 @@ describe('resolveSections', () => {
   it('attaches accent and worldId onto each section', () => {
     const resolved = resolveSections(normalizeSections(getDefaultSiteContent('en').sections, 'en'), getDefaultVisualContent())
     const agentic = resolved.find((s) => s.id === 'agentic')!
-    expect(agentic.accent).toBe('#b8aeff')
+    expect(agentic.accent).toBe('#b89ad9')
     expect(agentic.worldId).toBe('agentic')
   })
 })

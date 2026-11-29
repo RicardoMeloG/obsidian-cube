@@ -14,7 +14,7 @@ const CHEVRON = (
 )
 
 const PILL =
-  'pill focus-ring inline-flex cursor-pointer items-center gap-[0.55rem] rounded-full border border-[color-mix(in_srgb,var(--accent)_50%,transparent)] px-4 py-[0.62rem] text-cta text-ink-100/92 uppercase no-underline transition-[border-color,background,transform] duration-180 hover:-translate-y-px hover:border-(--accent)'
+  'pill focus-ring inline-flex cursor-pointer items-center gap-[0.55rem] rounded-full border border-[color-mix(in_srgb,var(--accent)_50%,transparent)] px-4 py-[0.62rem] text-cta text-ink-100/92 no-underline transition-[border-color,background,transform] duration-180 hover:-translate-y-px hover:border-(--accent)'
 
 // A call to action: a link when it has a target, otherwise a button.
 // External links open in a new tab. A target outside the allowed schemes

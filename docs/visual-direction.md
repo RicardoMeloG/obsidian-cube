@@ -18,7 +18,7 @@ Name: Obsidian Technical Luxury.
 
 The design should read as premium because it is precise, not because it is decorated. Use restraint:
 
-- Use black glass surfaces, fine mineral borders, and controlled reflection.
+- Use open surfaces: the composition's text sits on the scene over a soft dark veil, with fine hairlines between rows; reflection and glass belong to the cube, not to the panels (spec 023).
 - Use copper/gold only as a micro-accent: numeration, corner marks, active states, and thin rules.
 - Use ice-blue for technical signal: glyphs, focus lines, status, and spatial depth.
 - Prefer custom geometric glyphs over generic icon packs when the symbol is part of the cube language.
@@ -30,7 +30,7 @@ The design should read as premium because it is precise, not because it is decor
 - The cube is not a one-shot portal. Selecting a face updates the composition around it in place; the cube does not disappear, navigate, or fade out.
 - The cube rotates on drag and snaps to the selected face on click. Audio cues stay subtle and gesture-driven.
 - All six faces share the same frame: inset bevel, corner brackets, double-diamond, section label, "OBSIDIAN CUBE" subtitle, three accent dots. Inside the frame each face carries its own accent color and a quiet inner glyph in that accent (ADR 003). The frame, bevel, brackets and typography never change per face.
-- Per-face accents (from `visual.json`, defaults in `src/kernel/faces.ts`): agentic violet `#b8aeff`, products copper `#c08b5a`, systems steel blue `#8bb4dd`, security mint `#89d6c7`, research lavender `#9fa9ef`, contact sand `#f0d2b4`. The same accent drives the second title line and the eyebrow in the composition.
+- Per-face accents (from `visual.json`, defaults in `public/content/visual.example.json`): agentic violet `#b89ad9` ("violeta propio", spec 023), products copper `#c08b5a`, systems steel blue `#8bb4dd`, security mint `#89d6c7`, research lavender `#9fa9ef`, contact sand `#f0d2b4`. The accent marks the eyebrow, the section labels, the icons and the primary button; the title stays one colour (its second line in italic).
 - Material direction: deep obsidian (`#010208`), high metalness (≈0.92), low-to-mid roughness (≈0.13), strong clearcoat. Edges should catch a clean top rim highlight; the underside should bathe in violet underglow.
 - Avoid postprocessing that creates instability.
 - `Bloom` is prohibited for production because it caused visible flicker.
@@ -78,10 +78,10 @@ The experience is a single-viewport composition. Selecting a face never navigate
 Desktop composition (≈1440-1920px):
 
 - **Center**: the cube, occupying roughly 40-50% of the horizontal frame, vertically centered.
-- **Top-left**: identity block — display name and role (e.g. "Ricardo Melo / Ingeniero de Productos Agénticos"). This block is the top of the visual hierarchy: the most legible text on screen, AA contrast, never muted. The cube's own label must not outrank the owner's name.
+- **Top-left**: identity block — display name and role (e.g. "Ricardo Melo / Ingeniero de productos agénticos"). This block is the top of the visual hierarchy: the most legible text on screen, AA contrast, never muted. The cube's own label must not outrank the owner's name.
 - **Top-right**: language toggle (EN / ES).
 - **Top bar**: the name first (the page's h1), the role and keywords under it; in the middle the button that brings the cube forward to explore it; on the right the ways to reach the owner (CONTACT, GitHub, LinkedIn) and the language.
-- **The composition** (spec 011): the selected face's template, chosen in the admin, placed on a 12-column grid around the cube, which keeps the centre (columns 6 and 7) clear. Every template opens with the face's heading (eyebrow, two-line title, summary) and ends with its calls to action; between them, its own blocks: cards with chips, numbered proofs, a list with screenshots, a before/after with a status map, a console of controls, a reading column.
+- **The composition** (spec 011): the selected face's template, chosen in the admin, placed on a 12-column grid around the cube, which keeps the centre (columns 6 and 7) clear. Every template opens with the face's heading (eyebrow, two-line title, summary) and ends with its calls to action; between them, its own blocks: a featured case marked by a rule, steps and proofs as rows, a list with screenshots, a before/after with a status map, a console of controls, a reading column.
 - **Dock**: the six faces, each with its icon and a one-line tagline, in its own accent.
 
 Hard constraints:
@@ -96,13 +96,13 @@ Responsive collapse (≤900px):
 - The cube is the hero on top; the composition follows below in its reading order, one column; the dock is fixed at the bottom (two rows of three on phones and portrait tablets, one row on landscape tablets; every name in full, design review 2026-10-21).
 - Maintain the no-scroll-on-desktop rule only for desktop; mobile may scroll, but the first fold must include the cube and the face's headline.
 
-Surface rules (for the composition's panels, cards and pills):
+Surface rules (for the composition's blocks; spec 023, which supersedes the glass panels and the one-level card nesting the owner set on 2026-10-14):
 
-- Cards should feel like polished obsidian panels: dark, reflective, thin bordered, and responsive to the pointer.
-- Cards may use tiny corner marks, inner highlights, and cursor-following light.
-- One level of nesting, the stage's grammar: a block's panel may hold item cards (the featured case, the proofs, the callouts, the channels), because icons, images and cards are what break the rails' monotony (owner, 2026-10-14). No card inside an item card; an icon tile or a chip is not a card.
-- Do not use large rounded SaaS-style cards.
-- Repeated cards should share a common interaction model and visual grammar.
+- Panels are open: no glass, border, blur or shadow. The text sits on the scene over a radial veil of the night colour that fades before the panel's edge; contrast is measured over the real scene (`scripts/check-stage-contrast.mjs`).
+- Repeated items (proofs, steps, catalog entries, ledger lines, channels) are rows separated by a hairline, not boxes. A featured item, a callout or a selected entry is marked by a 2 px rule on its left in the accent.
+- Chips are text: dot-separated, in the tertiary colour. Numbers are tabular figures in the accent, without a circle. A status is a word in its colour, not a badge.
+- Icons are line icons at 16 px with a 1.5 px stroke, in the accent, with no tile, border or circle; the AGENTIC face's icon is its own cube glyph, not Sparkles. Brand logos keep their shapes.
+- Repeated rows share one interaction model and visual grammar.
 
 ## Deep-dive Pages (Secondary)
 
@@ -110,20 +110,21 @@ One exists: the methodology page (spec 022; `src/methodology/methodology.css`). 
 
 - These pages may use the existing static obsidian page styling.
 - They are not part of the single-screen experience and may scroll.
-- They should still feel like the same system: same typography, same palette, same surface vocabulary.
+- They should still feel like the same system: same typography (the display face for the headings), same palette, same surface vocabulary.
 - The cube is not required to be present on these pages.
 
 ## Color Tokens
 
-The palette lives in `src/styles/tokens.css`, the single source: page and abyss, obsidian and night surfaces, ink text, the violet signature, steel and ice. `npm run check:tokens` fails on a colour literal outside it and on a token nothing uses. Per-face accents are presentation content (`public/content/visual.json`, ADR 003).
+The palette lives in `src/styles/tokens.css`, the single source: page and abyss, obsidian and night surfaces, ink text (tertiary text solid at `#a6afbc`, 9.1:1), the violet signature ("violeta propio" since spec 023: shifted towards red, less electric), steel and ice. `npm run check:tokens` fails on a colour literal outside it and on a token nothing uses. Per-face accents are presentation content (`public/content/visual.json`, ADR 003).
 
 ## Typography
 
-- Use a sober sans-serif.
+- Two families (spec 023): Instrument Sans for reading and interface; Newsreader, a magazine serif, for the name, the face titles, the dialog's title and the methodology page's headings. The second title line is Newsreader italic in the title's colour. Self-hosted, weight axis only (ADR 006).
+- Sentence case everywhere, labels, buttons and the dock included; no tracked uppercase. The dock shows the cube face's label (capitals) in sentence case with CSS, so a label with an acronym would need a field of its own.
+- The audited scale, in the stage's base size `s` with pixel floors: labels and metadata max(12 px, 0.8 s); section headings, buttons and dock names max(13 px, 0.87 s); body max(14 px, 0.935 s); row titles max(15 px, s). Nothing below 12 px on any layout.
 - Avoid oversized marketing headlines except on true section entrances.
 - Use tight, readable editorial blocks.
-- Letter spacing should be restrained.
-- Contrast: body text and any label that carries meaning (name and role, eyebrows, dock, CTAs) must meet WCAG AA, 4.5:1 against the obsidian field. Muted tones are allowed only for secondary, non-essential text at 14px or larger with at least 3:1.
+- Contrast: body text and any label that carries meaning (name and role, eyebrows, dock, CTAs) must meet WCAG AA, 4.5:1 against what is behind it; small text in a custom colour aims for 7:1. Tertiary text is solid `#a6afbc` (9.1:1).
 - On high-density desktops, prefer editorial density over spectacle. A 5K display at 250% scaling behaves like a roughly 2048px CSS viewport; the page must not look zoomed-in at that size.
 - Desktop content should use wide containers before oversized typography. Keep section H1s below roughly 94px on large CSS viewports unless a specific visual review approves a larger scale.
 
@@ -146,6 +147,7 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 ## Prohibited Visual Patterns
 
 - Generic purple gradients used as decoration (the violet ambient must read as volumetric/nebula light, not as a flat SaaS gradient).
+- The generic AI-interface look (spec 023): glass panels framing the content, line icons inside rounded tiles, numbered circles, pill chips, tracked uppercase labels, two-colour titles, gradient or glowing buttons, Sparkles as the AI symbol.
 - Decorative orb/bokeh backgrounds.
 - Excessive cards.
 - Cards nested more than one level deep, or floating outside a block's panel.
