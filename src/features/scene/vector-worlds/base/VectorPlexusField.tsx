@@ -48,7 +48,9 @@ export type VectorPlexusFieldProps = {
 
   // The same surface for the shaders (plexusGpu.ts). An animated field that
   // has it is displaced and linked on the GPU; without it, or when static,
-  // the CPU computes it.
+  // the CPU computes it. It must keep its identity across renders (create it
+  // once, e.g. useMemo): a new object rebuilds the link pairs, the materials
+  // and their shaders (dt-39).
   gpuDisplacement?: PlexusGpuDisplacement
 
   // Grid layout — defaults match the wave. Override for larger/denser fields.
