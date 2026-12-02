@@ -53,11 +53,15 @@ The retention bet (`docs/decisions/001-spectacle-as-retention.md`) only works if
 - The cube remains the focal element, but "focal" means brightest and sharpest, not "the only thing visible".
 - Entering a face may give the world a short moment of prominence (a brief fog or exposure change) before settling, so the visitor registers that the scene changed.
 
+### The worlds' colour
+
+Every world draws with colour roles written once in the approved violet (`vector-worlds/base/theme.ts`, spec 023 §3.7). A face's world may take its accent's hue at the violet's lightness, at full or half chroma, as the owner decides (spec 023, D-4); until then every world is violet. In every case AGENTIC's world stays the approved violet, the background stays `#08060c`, CONTACT's signals stay sand, and the cube, its halo, the platform rings and the interface keep their own colours. A world takes no colour outside that rule: a new colour role goes in `theme.ts`, written in the violet.
+
 ### Wave-Field Background (Target)
 
 Behind the cube and behind the platform, the scene includes a **violet "wave-field"**: a low-poly point-and-line mesh that occupies the lower half of the background and behaves like a calm sea.
 
-- Visual reference: a perspective grid of small violet dots (`~#b8aeff`) connected by thin segments (`~#7a6dff`, low alpha), receding toward the horizon. Brighter, denser nodes near the camera; fainter, sparser nodes far away.
+- Visual reference: a perspective grid of small violet dots (`~#a685d6`) connected by thin segments (`~#7a52b8`, low alpha; "violeta propio", spec 023), receding toward the horizon. Brighter, denser nodes near the camera; fainter, sparser nodes far away.
 - Motion: a slow, continuous wave displacement on the Z (height) axis — combine two or three sine waves of different wavelengths and phases so the surface never visually repeats. Amplitude must stay small enough that the cube reads as the focal element, not the waves.
 - Tempo: think tide, not ocean storm. Period in the order of 4-8 seconds per major undulation, with finer ripples superimposed.
 - Color discipline: violet/indigo only. Do not let the wave-field shift toward generic neon cyan or magenta. It is the same family as the ambient glow.

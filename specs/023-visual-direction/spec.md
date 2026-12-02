@@ -1,6 +1,6 @@
 # 023: Visual Direction, an Authored Look
 
-**Status:** accepted (2026-11-29): revised after its audit (`audit-1.md`); the owner took D-1 to D-3 as recommended the same day. It is a large change: it amends ADR 006 (typography), raises the first-view budget, changes the kernel's eyebrow fallback and a gate (`check-layout.mjs`), and touches every stage template.
+**Status:** accepted (2026-11-29): revised after its audit (`audit-1.md`); the owner took D-1 to D-3 as recommended the same day. It is a large change: it amends ADR 006 (typography), raises the first-view budget, changes the kernel's eyebrow fallback and a gate (`check-layout.mjs`), and touches every stage template. §3.7, the worlds in each face's colour, was added on 2026-12-02 at the owner's request; its decision, D-4, is pending.
 **Builds on:** ADR 001 (spectacle as retention), ADR 003 (per-face accent and glyph), ADR 006 (frontend architecture: tokens, Inter), spec 011 (stage compositions), spec 022 (the methodology page), `docs/visual-direction.md`. Pending-work panel, item dt-51.
 **Evidence:** the style lab the owner used (a local clone, not in the repository), its captures, and four rounds of an external design audit (§9).
 **Units:** KiB (1,024 bytes) throughout, as `check:budget` prints them.
@@ -134,6 +134,17 @@ The floors of §3.2 stop the text from shrinking with the screen height, and a f
 
 Measured in the lab on AGENTIC: no internal scroll at 1280×720 (1 px), 1366×768, 1536×864, 1920×1080, 2000×675 and 2560×864. The other templates follow the same rule and are measured the same way (§6).
 
+### 3.7 The worlds in each face's colour (D-4)
+
+The owner asked on 2026-11-26 (dt-51) that the background worlds take each face's colour instead of the violet, and that it be tried before deciding («hay que hacer pruebas»). The look of §3.1 to §3.6 was approved with violet worlds; this section adds the face colour as an option the owner takes by eye (D-4), built and measured so that his choice is the only step left.
+
+- **One source.** Every colour a world draws with is a role in `vector-worlds/base/theme.ts`, written once in the approved violet of §3.1: the line work, particles, horizon glow and lamps of every world; the point and glow sprites; PRODUCTS' boxes (body, edges, corners, beam, dust, the floor's reflection); SECURITY's impact flashes and sparks; CONTACT's signals. Before, PRODUCTS, SECURITY and CONTACT held their own violet literals.
+- **How a face's world takes its colour.** Each role's hue turns in OKLCH by the difference between the face accent's hue and AGENTIC's approved accent (`#b89ad9`), at the same OKLab lightness, so a copper or a sea-green world sits at the light level of the violet one and the text over it keeps its contrast (§6, item 9). Out of the sRGB gamut the chroma comes down at the same hue; no channel is clipped, which would shift the hue.
+- **Three tints.** *violeta*: every world in the violet, as approved; *cara*: the face's hue at the violet's chroma; *tenue*: the face's hue at half the chroma.
+- **What does not turn.** AGENTIC's world: it is the reference and stays the approved violet in every tint, whatever accent is typed for it in the admin. The background and fog `#08060c`. CONTACT's signals, which stay sand (CONTACT's own colour; turned with the rest they would go cyan). The cube, its halo, the platform and landing rings, the scene lights and the interface (§3.1).
+- **Where it reaches.** The embedded world (`VectorWorldStage`, from `CubeScene`) and the art-mode gallery (`ArtModeCanvas`) take the face and its accent from the resolved sections; a React context (`worldTheme.ts`) scoped to the world's subtree hands the theme to the world's components. `worldThemeFor` keeps one theme object per accent and tint, so a world rebuilds its materials only when its colour changes, and in the violet tint never.
+- **Until D-4.** The tint is one constant (`CHOSEN_TINT`, today `violeta`). `?mundos=violeta|cara|tenue` overrides it for the visit, so the owner compares the three in a preview. Once D-4 is taken the constant takes the chosen tint and the override is removed, or kept for development builds only.
+
 ## 4. What the owner changes in the admin
 
 Content is the owner's (ADR 005); this spec changes the committed examples to match and gives the owner the list. After the deploy:
@@ -148,7 +159,7 @@ The cube faces' `label` stays uppercase. In the committed Spanish example the AG
 
 ## 5. Non-goals
 
-- The cube's geometry, materials and its intro; the worlds' shapes and motion. Only their violet changes.
+- The cube's geometry, materials and its intro; the worlds' shapes and motion. Only their colour changes: the violet of §3.1 and, if the owner takes a face tint (D-4), the face's hue of §3.7.
 - The baked environment reflection, the share image (`og-image.jpg`) and the favicon: they keep the old violet; a later item if the difference shows.
 - Other faces' accents (ADR 003).
 - The admin's interface (`server/admin/`).
@@ -169,6 +180,7 @@ The cube faces' `label` stays uppercase. In the committed Spanish example the AG
 6. The art mode controls and the detail dialog keep AA contrast and use the new type.
 7. The external design audit, rules 1 and 3–9, passes on the six faces (§9).
 8. The owner reviews captures of the six faces at 1366×768, 2000×675 and 390×844 before the merge.
+9. **The worlds' colour** (§3.7): unit tests of the theme (`theme.test.ts`: the violet reproduced exactly, the lightness kept, the gamut, the half chroma of *tenue*, AGENTIC's world and CONTACT's signals unchanged); the contrast over the scene (item 3) and `check:layout -- --worlds` measured with each face tint (`QUERY=mundos=tenue`, `QUERY=mundos=cara`), results in `audit-2.md`; the owner compares the three tints before D-4.
 
 ## 7. Validation
 
@@ -195,6 +207,10 @@ Taken by the owner on 2026-11-29, each as recommended (a):
 - **D-2. The eyebrow fallback.** (a) A published face with no eyebrow shows none (§3.5); (b) keep the fallback and add a "hide eyebrow" switch to the schema. Recommended: (a): the field is already optional and the admin already drops it when blank; the fallback exists for faces the owner has not written at all, which keep it.
 - **D-3. Body italic.** The owner's summaries use emphasis in italic ("*impacto real*"). (a) Ship Instrument Sans italic (+31.1 KiB, counted above); (b) let the browser slant the upright (no bytes, a cruder shape). Recommended: (a).
 
+Pending:
+
+- **D-4. The worlds' colour** (§3.7). (a) *tenue*; (b) *cara*; (c) *violeta*, as approved. Recommended: (a). Each face is recognised by its world's colour, while AGENTIC, the first screen, stays the one world in the full approved violet: the owner's concern (2026-11-26) was that six colours could break the harmony AGENTIC sets. At half chroma the five other worlds read as tinted rather than coloured, at the violet's light level; *cara* makes them as saturated as the violet, the copper of PRODUCTS reading close to red; *violeta* keeps one colour everywhere and gives up the face cue.
+
 ## 9. External design audit
 
 The AGENTIC face of the lab was audited by an outside model (OpenAI Codex, images only, no code) against the nine rules of §1, rule 2 excluded by T-3:
@@ -211,4 +227,5 @@ The audit of the six built faces is acceptance item 7, and its answer is summari
 - **Code:** `src/styles/tokens.css`, `src/main.tsx`, `src/methodology/methodology.css`, `src/features/stage/stage.css`, `blocks.tsx`, `StageIcon.tsx`, the six template sheets and `Catalog.tsx`, `src/features/faces/DetailDialog.css`, `src/features/navigation/cubeNudge.css`, `src/app/artMode.css`, `src/ui/Eyebrow.tsx` and the components that use the rem roles, the scene files of §3.1, `src/kernel/siteContent.ts`, `src/kernel/seo/renderSeo.ts`, `public/seo-fallback.css`, `public/content/*.example.*`, `vite.config.ts`, `package.json` (the two font packages in, Inter out).
 - **Tests:** `siteContent.test.ts`, `StageComposition.test.tsx`, `visualContent.test.ts`, `tickRing.test.ts`, `edgeHeaders.test.ts` (it names Inter's file to check its cache header; it takes one of the new files).
 - **Gates:** `scripts/check-layout.mjs` and its known list `scripts/checks/layout-known.json` (empty today; any new entry needs a reason), `scripts/checks/budget.json`, the new local `scripts/check-stage-contrast.mjs`.
+- **The worlds (§3.7):** `src/features/scene/vector-worlds/base/theme.ts`, `worldTheme.ts` and `theme.test.ts` (new), `materials.ts`, `textures.ts`, `plexusGpu.ts`, `VectorPlexusField.tsx`, `VectorWorldStage.tsx`; the worlds that hold colour (`productsWorld.tsx`, `systemsWorld.tsx`, `arrowShieldWorld.tsx`, `researchWorld.tsx`, `contactWorld.tsx`, `contactNetwork.ts`); `CubeScene.tsx`, `ArtModeCanvas.tsx`, `src/app/ArtModeLayer.tsx`, `src/app/Experience.tsx`; the `QUERY` option of `check-stage-contrast.mjs` and of `check-layout.mjs` (its `--worlds` pages).
 - **Documents:** ADR 006 (Typography); `docs/visual-direction.md`: Visual Identity and Surface rules (glass, obsidian cards, corner marks, the 2026-10-14 nesting rule), Cube Rules (the AGENTIC accent; the default lives in `visual.example.json`, not in `faces.ts`), Color Tokens, Typography (the sans-serif line, the contrast line: muted text is now at least 7:1), Prohibited Patterns (tracked uppercase labels, tile icons, numbered circles), Deep-dive Pages (the display face); `docs/architecture.md` (the font row); `specs/README.md`; `AGENTS.md` only if a rule there names Inter or the old colours.
