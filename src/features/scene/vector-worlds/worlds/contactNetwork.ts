@@ -1,5 +1,5 @@
 import { makeSeededRandom } from '../base/textures'
-import { VECTOR_WORLD_THEME } from '../base/theme'
+import { VECTOR_WORLD_THEME, type VectorWorldTheme } from '../base/theme'
 
 // The CONTACT world's network (contactWorld.tsx draws it): a sparse 3D graph
 // that opens like a funnel from the right edge of the screen and narrows into
@@ -33,8 +33,6 @@ export const CONTACT_NETWORK = {
 } as const
 
 const C = CONTACT_NETWORK
-const SAND = [0xf0 / 255, 0xd2 / 255, 0xb4 / 255] as const
-const VIOLET = VECTOR_WORLD_THEME.lineColorRgb
 const PORT = C.port
 export const SIGNALS = C.channels * C.signalsPerChannel
 export const TRAIL_SEGMENTS = SIGNALS * C.trailSteps
@@ -154,9 +152,11 @@ const b = [0, 0, 0]
 const head = [0, 0, 0]
 const tail = [0, 0, 0]
 
-// Advances the network to time t and fills its buffers. Returns how many
-// segments of each line buffer to draw.
-export function advanceContactNetwork(network: ContactNetwork, t: number, glow: number) {
+// Advances the network to time t and fills its buffers, in the colours of the
+// face's world theme. Returns how many segments of each line buffer to draw.
+export function advanceContactNetwork(network: ContactNetwork, t: number, glow: number, theme: VectorWorldTheme = VECTOR_WORLD_THEME) {
+  const SIGNAL = theme.palette.signal
+  const LINE = theme.lineColorRgb
   const { nodes, channels, buffers, live, lit } = network
   nodes.forEach((node, i) => {
     for (let axis = 0; axis < 3; axis += 1) {
@@ -194,7 +194,7 @@ export function advanceContactNetwork(network: ContactNetwork, t: number, glow: 
       lane.position.set(b, segment * 6 + 3)
       // A channel warms up as it nears the cube.
       const warmth = (0.16 + 0.34 * (k / channel.path.length)) * glow
-      for (let c = 0; c < 6; c += 1) lane.color[segment * 6 + c] = (SAND[c % 3] * 0.7 + VIOLET[c % 3] * 0.3) * warmth
+      for (let c = 0; c < 6; c += 1) lane.color[segment * 6 + c] = (SIGNAL[c % 3] * 0.7 + LINE[c % 3] * 0.3) * warmth
       segment += 1
     }
     const total = lengths[lengths.length - 1]
@@ -205,7 +205,7 @@ export function advanceContactNetwork(network: ContactNetwork, t: number, glow: 
       const strength = smoothstep(0, 0.12, progress) * (1 - smoothstep(0.94, 1, progress)) * glow
       along(channel.path, lengths, progress * total, head)
       heads.position.set(head, signal * 3)
-      heads.aColor.set(SAND, signal * 3)
+      heads.aColor.set(SIGNAL, signal * 3)
       heads.aAlpha[signal] = 0.9 * strength
       // The port flashes as a signal arrives, then settles.
       arrival = Math.max(arrival, progress < 0.08 ? 1 - progress / 0.08 : smoothstep(0.9, 1, progress))
@@ -217,8 +217,8 @@ export function advanceContactNetwork(network: ContactNetwork, t: number, glow: 
         along(channel.path, lengths, progress * total - (C.trailLength * (s + 1)) / C.trailSteps, tail)
         trails.position.set(tail, p + 3)
         for (let c = 0; c < 3; c += 1) {
-          trails.color[p + c] = SAND[c] * (1 - s / C.trailSteps) * strength * 0.75
-          trails.color[p + 3 + c] = SAND[c] * (1 - (s + 1) / C.trailSteps) * strength * 0.75
+          trails.color[p + c] = SIGNAL[c] * (1 - s / C.trailSteps) * strength * 0.75
+          trails.color[p + 3 + c] = SIGNAL[c] * (1 - (s + 1) / C.trailSteps) * strength * 0.75
         }
       }
 
@@ -230,12 +230,12 @@ export function advanceContactNetwork(network: ContactNetwork, t: number, glow: 
     }
   }
 
-  // Nodes: violet at the open end and in the echo, sand near the cube and
-  // wherever a signal passes.
+  // Nodes: the world's line colour at the open end and in the echo, the
+  // signals' sand near the cube and wherever a signal passes.
   buffers.nodes.position.set(live)
   nodes.forEach((node, i) => {
     const warm = Math.max(node.echo ? 0 : 1 - smoothstep(0.05, 0.6, node.reach), lit[i])
-    for (let c = 0; c < 3; c += 1) buffers.nodes.aColor[i * 3 + c] = VIOLET[c] + (SAND[c] - VIOLET[c]) * warm
+    for (let c = 0; c < 3; c += 1) buffers.nodes.aColor[i * 3 + c] = LINE[c] + (SIGNAL[c] - LINE[c]) * warm
     buffers.nodes.aAlpha[i] = (0.42 * node.weight + lit[i] * 0.6) * glow
   })
 
@@ -256,7 +256,7 @@ export function advanceContactNetwork(network: ContactNetwork, t: number, glow: 
       const warm = ni.echo ? 0 : 0.8 * (1 - smoothstep(0, 0.7, Math.min(ni.reach, nj.reach)))
       web.position.set(live.subarray(i * 3, i * 3 + 3), links * 6)
       web.position.set(live.subarray(j * 3, j * 3 + 3), links * 6 + 3)
-      for (let c = 0; c < 6; c += 1) web.color[links * 6 + c] = (VIOLET[c % 3] + (SAND[c % 3] - VIOLET[c % 3]) * warm) * strength
+      for (let c = 0; c < 6; c += 1) web.color[links * 6 + c] = (LINE[c % 3] + (SIGNAL[c % 3] - LINE[c % 3]) * warm) * strength
       degree[i] += 1
       degree[j] += 1
       links += 1
@@ -265,7 +265,7 @@ export function advanceContactNetwork(network: ContactNetwork, t: number, glow: 
 
   // The port: a steady low light.
   buffers.port.position.set(PORT)
-  buffers.port.aColor.set(SAND)
+  buffers.port.aColor.set(SIGNAL)
   buffers.port.aAlpha[0] = (0.16 + arrival * 0.3) * glow
 
   return { links, channelSegments: segment, trailSegments: TRAIL_SEGMENTS }

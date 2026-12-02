@@ -65,6 +65,8 @@ Hand-written CSS, each file commented with why: `src/app/shell.css` (the page's 
 
 **How the scene and the interface meet.** Neither imports the other. Both read the experience store and dispatch its events: the dock dispatches `faceRequested`; the scene turns the cube and dispatches `faceEntered` when it lands (without a scene the store changes the face at once); the composition follows `displayedFace` through the transition; the store's `layout` is `stage` on desktop (it starts in cube mode, `explore`, unless the address names a face or there is no WebGL; picking a face from the cube ends it, and the cube recedes while the visitor reads) and `hero` on stacked screens; the intro's landing, settling and skipping are events too, and so is the nudge (`nudgeShown`, `nudgeEnded`): the DOM draws the bubble, the scene plays its call. The reducer is pure and unit-tested (`experienceStore.test.ts`).
 
+**World palettes (2026-11-26).** The resolved face's runtime accent reaches both the embedded world and its fullscreen gallery through a scene-only theme context. `vector-worlds/base/theme.ts` derives every atmospheric colour role in OKLCH from that hue, with role-specific lightness/chroma, sRGB gamut fitting and a luminance ceiling calibrated to the previous palette. Geometry builders receive their palette explicitly; no mutable global theme or DOM style reads. The existing shader-compile/veil boundaries reveal a world with its colour already applied. Cube lighting and interface tokens remain independent.
+
 **Dependency rules** (in force, `eslint.config.js`, tested by `scripts/checks/boundaries.test.ts`):
 
 | Module | Must not import |

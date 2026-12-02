@@ -180,7 +180,8 @@ export function CubeScene({
   const rigRef = useRef<Group>(null)
   // 0 = camera at the front (hero layout, intro, face change), 1 = pulled back.
   const depthRef = useRef(recede ? 1 : 0)
-  const worldId = sections.find((section) => section.id === activeSectionId)?.worldId ?? null
+  const worldFace = sections.find((section) => section.id === activeSectionId)
+  const worldId = worldFace?.worldId ?? null
   const platformGlowTexture = useMemo(
     () => createGlowTexture('rgba(201, 179, 230, 0.85)', 'rgba(122, 82, 184, 0.32)'),
     [],
@@ -679,7 +680,7 @@ export function CubeScene({
         />
       )}
 
-      <VectorWorldStage worldId={worldId} onSettled={handleWorldSettled} />
+      <VectorWorldStage worldId={worldId} face={worldFace?.id ?? null} accent={worldFace?.accent ?? null} onSettled={handleWorldSettled} />
 
       <mesh position={[0, 4.6, -0.4]}>
         <planeGeometry args={[0.9, 5]} />

@@ -16,7 +16,7 @@ import {
 } from 'three'
 import { createVectorLineMaterial } from '../base/materials'
 import { createDotTexture, createGlowTexture, makeSeededRandom } from '../base/textures'
-import { VECTOR_WORLD_THEME } from '../base/theme'
+import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
 type ProductBox = {
@@ -89,7 +89,7 @@ const CONNECTION_RESTING = 0.045 // baseline brightness on the resting graph
 const CONNECTION_GLOW_GAIN = 0.7 // multiplier on min(glow[a], glow[b])
 
 // Whisper face shader — the faces are NOT a protagonist. No fresnel rim, no
-// glass volume, no silhouette flood. Just a near-invisible constant violet body
+// glass volume, no silhouette flood. Just a near-invisible constant face-tinted body
 // that hints at solidity so the wireframe doesn't read as fully hollow, plus a
 // faint inner fill when a packet passes. The cube must read by its edges.
 const FACE_VERT = /* glsl */ `
@@ -102,8 +102,8 @@ const FACE_VERT = /* glsl */ `
   }
 `
 const FACE_FRAG = /* glsl */ `
-  uniform vec3 uColor;   // violet — faint inner fill when a packet passes
-  uniform vec3 uTint;    // dark violet body whisper
+  uniform vec3 uColor;   // face-tinted — faint inner fill when a packet passes
+  uniform vec3 uTint;    // dark face-tinted body whisper
   varying float vGlow;
   void main() {
     // Constant whisper body + a tiny glow response. Everything here is
@@ -115,10 +115,6 @@ const FACE_FRAG = /* glsl */ `
   }
 `
 
-// Dark violet whisper applied to every cube face — barely-there body, never a
-// glass tint.
-const FACE_TINT: readonly [number, number, number] = [0.30, 0.20, 0.78]
-
 // 4 in-plane directions. Z grows toward the camera, so row+1 moves away.
 const OPPOSITE = [1, 0, 3, 2] as const
 const DIR_DELTA: ReadonlyArray<readonly [number, number]> = [
@@ -128,19 +124,9 @@ const DIR_DELTA: ReadonlyArray<readonly [number, number]> = [
   [1, 0], // 3 FAR (away)
 ]
 
-const V = VECTOR_WORLD_THEME.lineColorRgb
-// Soft violet core for the laser-beam packet dots. Kept well below the previous
-// near-white over-exposure so the travelling ray reads as a quiet accent and no
-// longer competes with the side-panel content for attention.
-const BEAM_GLOW: readonly [number, number, number] = [0.7, 0.62, 0.88]
 const FACE_GLOW = 0.55 // feeds aGlow → tiny inner fill in the whisper shader
 const EDGE_BOTTOM = 0.32 // how much the bottom edges keep vs the brighter top (gradient)
 
-// Edge palette — the cube IS its wireframe. Dark violet at rest, lighter lila
-// when active, but never approaching white (white belongs to the packet head
-// only). Active reads as an *emphasised line*, not a lit material.
-const EDGE_FRONT_IDLE: readonly [number, number, number] = [0.34, 0.22, 0.86] // dark violet
-const EDGE_ACTIVE: readonly [number, number, number] = [0.62, 0.50, 1.0] // emphasised lila, still violet
 // Front/back hierarchy — back vertices fall to 18% of front intensity, so the
 // module reads as a solid seen in perspective, not a uniform cage.
 const EDGE_BACK_FACTOR = 0.18
@@ -152,8 +138,6 @@ const EDGE_ACTIVE_GAIN = 0.85
 // Corner nodes — discreet technical points ("construction nodes"), not magic
 // glints. A single crisp dot per vertex, faint at rest, slightly stronger when
 // active. No glow halo behind them.
-const CORNER_BASE_COL: readonly [number, number, number] = [0.52, 0.38, 0.95]
-const CORNER_ACTIVE_COL: readonly [number, number, number] = [0.66, 0.54, 1.0]
 const CORNER_IDLE_GAIN = 0.18
 const CORNER_ACTIVE_GAIN = 0.7
 
@@ -478,7 +462,7 @@ function buildNodeGeometry() {
 
 // Atmospheric dust: fine sparkles scattered through the volume, with per-point
 // brightness variation baked in (static — calm, cheap, reads as depth haze).
-function buildDustGeometry() {
+function buildDustGeometry(dust: readonly number[]) {
   const rand = makeSeededRandom(0x1d0571)
   const width = GRID_COLS * GRID_GAP_X
   const backZ = FRONT_Z - GRID_ROWS * GRID_GAP_Z
@@ -489,9 +473,9 @@ function buildDustGeometry() {
     positions[i * 3 + 1] = FLOOR_Y + 0.1 + rand() * 3.4
     positions[i * 3 + 2] = backZ + rand() * (FRONT_Z - backZ + 2.5)
     const b = 0.1 + rand() * rand() * 0.55 // mostly faint, a few brighter
-    colors[i * 3] = V[0] * b + b * 0.25
-    colors[i * 3 + 1] = V[1] * b + b * 0.2
-    colors[i * 3 + 2] = V[2] * b + b * 0.3
+    colors[i * 3] = dust[0] * b
+    colors[i * 3 + 1] = dust[1] * b
+    colors[i * 3 + 2] = dust[2] * b
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(positions, 3))
@@ -509,6 +493,18 @@ export function ProductsWorld({
   scale = 0.55,
   paused = false,
 }: WorldProps = {}) {
+  const theme = useWorldTheme()
+  // The palette (theme.ts). Edges: the cube IS its wireframe, dark at rest,
+  // lighter when active but never white (white belongs to the packet head).
+  // The beam's packet dots: a soft core, a quiet accent. The body: a
+  // barely-there whisper on every face, never a glass tint.
+  const CORNER_ACTIVE_COL = theme.palette.cornerActive
+  const CORNER_BASE_COL = theme.palette.cornerIdle
+  const EDGE_ACTIVE = theme.palette.edgeActive
+  const EDGE_FRONT_IDLE = theme.palette.edgeIdle
+  const BEAM_GLOW = theme.palette.beam
+  const FACE_TINT = theme.palette.body
+  const V = theme.lineColorRgb
   const soloMode = useMemo(() => readSoloMode(), [])
   const [soloState, setSoloState] = useState<'idle' | 'active'>('idle')
 
@@ -541,15 +537,15 @@ export function ProductsWorld({
   }, [boxes.length])
   const floorGridGeometry = useMemo(() => buildFloorGridGeometry(), [])
   const nodeGeometry = useMemo(() => buildNodeGeometry(), [])
-  const dustGeometry = useMemo(() => buildDustGeometry(), [])
+  const dustGeometry = useMemo(() => buildDustGeometry(theme.palette.dust), [theme])
 
-  const dotTexture = useMemo(() => createDotTexture(), [])
-  const glowTexture = useMemo(() => createGlowTexture(), [])
+  const dotTexture = useMemo(() => createDotTexture(theme), [theme])
+  const glowTexture = useMemo(() => createGlowTexture(theme), [theme])
 
   const nodeMaterial = useMemo(
     () =>
       new PointsMaterial({
-        color: VECTOR_WORLD_THEME.particleColor,
+        color: theme.particleColor,
         size: 0.05,
         transparent: true,
         opacity: 0.16,
@@ -557,7 +553,7 @@ export function ProductsWorld({
         blending: AdditiveBlending,
         toneMapped: false,
       }),
-    [],
+    [theme.particleColor],
   )
   const dustMaterial = useMemo(
     () =>
@@ -643,7 +639,7 @@ export function ProductsWorld({
   }, [boxes])
 
   // Tiny central technical marker — one point per box centre, brightness driven
-  // by glow (active). NOT a luminous core orb: it is a small violet dot that
+  // by glow (active). NOT a luminous core orb: it is a small face-tinted dot that
   // gives `active` a focal point without volume.
   const coreGeometry = useMemo(() => {
     const geometry = new BufferGeometry()
@@ -734,7 +730,7 @@ export function ProductsWorld({
         blending: AdditiveBlending,
         toneMapped: false,
       }),
-    [],
+    [FACE_TINT, V],
   )
   const edgeMaterial = useMemo(
     () => createVectorLineMaterial({ fog: false, depthTest: true, depthWrite: false }),
@@ -781,7 +777,7 @@ export function ProductsWorld({
       }),
     [glowTexture],
   )
-  // Central technical marker — a single small violet dot. No bloom, no ring, no
+  // Central technical marker — a single small face-tinted dot. No bloom, no ring, no
   // halo: just a discreet focal point that appears on active cubes.
   const coreDotMaterial = useMemo(
     () =>
@@ -802,7 +798,7 @@ export function ProductsWorld({
   const reflEdgeMaterial = useMemo(() => {
     const m = new LineBasicMaterial({
       vertexColors: true,
-      color: new Color(0.32, 0.32, 0.4),
+      color: new Color(...theme.palette.reflectionEdge),
       transparent: true,
       opacity: 0.4,
       depthWrite: false,
@@ -811,13 +807,13 @@ export function ProductsWorld({
       toneMapped: false,
     })
     return m
-  }, [])
+  }, [theme.palette.reflectionEdge])
   const reflBeamMaterial = useMemo(() => {
     const m = beamMaterial.clone()
-    m.color = new Color(0.42, 0.42, 0.48)
+    m.color = new Color(...theme.palette.reflectionBeam)
     m.opacity = 0.42
     return m
-  }, [beamMaterial])
+  }, [beamMaterial, theme.palette.reflectionBeam])
 
   const facesRef = useRef<InstancedMesh>(null)
 
@@ -967,8 +963,8 @@ export function ProductsWorld({
     for (let i = 0; i < glow.length; i += 1) glow[i] *= glowDecay
     } // ← close `else` of soloMode branch
 
-    // 3) Edge colours — violet hierarchy. Each vertex blends two signals:
-    //   resting violet (faded by depth + front/back + top/bottom),
+    // 3) Edge colours — face-tinted hierarchy. Each vertex blends two signals:
+    //   resting face-tinted (faded by depth + front/back + top/bottom),
     //   active glow (additive, never crosses into white).
     // aFrontness < 0.5 → back edges fall to EDGE_BACK_FACTOR of front intensity.
     const edgeColor = edgeGeometry.getAttribute('color') as BufferAttribute
@@ -1008,7 +1004,7 @@ export function ProductsWorld({
       aGlow.needsUpdate = true
     }
 
-    // 4b) Corner hotspots — two signals blended on a violet palette:
+    // 4b) Corner hotspots — two signals blended on a face-tinted palette:
     //   resting glow (visible even in idle so vertices feel "alive"),
     //   active gain (corners surge to CORNER_ACTIVE_COL — never to white).
     // The same colour buffer drives both the soft halo and the crisp dot
@@ -1031,8 +1027,8 @@ export function ProductsWorld({
     })
     cornerColor.needsUpdate = true
 
-    // 4c) Central marker — a small violet dot, NOT a luminous core. Brightness
-    // rises with glow (active). Stays violet (never ramps to white) and never
+    // 4c) Central marker — a small face-tinted dot, NOT a luminous core. Brightness
+    // rises with glow (active). Stays face-tinted (never ramps to white) and never
     // grows into a volumetric orb — the marker material itself is tiny.
     const coreColor = coreGeometry.getAttribute('color') as BufferAttribute
     const co = coreColor.array as Float32Array
@@ -1110,7 +1106,7 @@ export function ProductsWorld({
       const fade = depthFade[s]
       const resting = CONNECTION_RESTING * fade
       const energy = Math.min(glow[a], glow[b]) * CONNECTION_GLOW_GAIN * fade
-      // Violet at rest, lighter lila when energised — same palette as edges so
+      // Face-tinted at rest, lighter accent when energised — same palette as edges so
       // connections and cube outlines belong to the same visual family.
       const r = EDGE_FRONT_IDLE[0] * resting + EDGE_ACTIVE[0] * energy * EDGE_ACTIVE_GAIN
       const g2 = EDGE_FRONT_IDLE[1] * resting + EDGE_ACTIVE[1] * energy * EDGE_ACTIVE_GAIN
@@ -1148,7 +1144,7 @@ export function ProductsWorld({
         <>
           <lineSegments geometry={floorGridGeometry}>
             <lineBasicMaterial
-              color={VECTOR_WORLD_THEME.particleColor}
+              color={theme.particleColor}
               transparent
               opacity={0.1}
               depthWrite={false}

@@ -105,7 +105,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
 
   const resolvedSections = useMemo(() => resolveSections(sections, visual), [sections, visual])
   const artWorlds = useMemo(
-    () => resolvedSections.flatMap((section): ArtWorld[] => (section.worldId ? [{ face: section.id, worldId: section.worldId }] : [])),
+    () => resolvedSections.flatMap((section): ArtWorld[] => (section.worldId ? [{ face: section.id, worldId: section.worldId, accent: section.accent }] : [])),
     [resolvedSections],
   )
   const activeSection = resolvedSections.find((section) => section.id === activeFace) ?? null

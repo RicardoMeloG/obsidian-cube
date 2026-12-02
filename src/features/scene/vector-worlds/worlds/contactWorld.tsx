@@ -4,6 +4,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, ShaderMaterial } fro
 import type { Group, Texture } from 'three'
 import { createVectorLineMaterial } from '../base/materials'
 import { createDotTexture, createGlowTexture } from '../base/textures'
+import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 import { advanceContactNetwork, CONTACT_NETWORK, createContactNetwork } from './contactNetwork'
 
@@ -73,6 +74,7 @@ function uploaded(geometry: BufferGeometry, segments?: number) {
 }
 
 export function ContactWorld({ position = [0, 0, 0], rotation = [0, 0, 0], scale = 1, paused = false, glow = 1 }: WorldProps = {}) {
+  const theme = useWorldTheme()
   const network = useMemo(() => createContactNetwork(), [])
   const geometries = useMemo(
     () => ({
@@ -85,7 +87,7 @@ export function ContactWorld({ position = [0, 0, 0], rotation = [0, 0, 0], scale
     }),
     [network],
   )
-  const textures = useMemo(() => ({ dot: createDotTexture(), glow: createGlowTexture() }), [])
+  const textures = useMemo(() => ({ dot: createDotTexture(theme), glow: createGlowTexture(theme) }), [theme])
   const materials = useMemo(
     () => ({
       nodes: pointMaterial(textures.dot, SIZES.node),
@@ -95,14 +97,16 @@ export function ContactWorld({ position = [0, 0, 0], rotation = [0, 0, 0], scale
     }),
     [textures],
   )
+  // Each set is freed when it is replaced or the world unmounts. Apart, so a
+  // new colour (new textures and materials) does not free the geometries too.
+  useEffect(() => () => Object.values(geometries).forEach((item) => item.dispose()), [geometries])
+  useEffect(() => () => Object.values(materials).forEach((item) => item.dispose()), [materials])
   useEffect(
     () => () => {
-      Object.values(geometries).forEach((item) => item.dispose())
-      Object.values(materials).forEach((item) => item.dispose())
       textures.dot?.dispose()
       textures.glow?.dispose()
     },
-    [geometries, materials, textures],
+    [textures],
   )
 
   const squeezeRef = useRef<Group>(null)
@@ -110,7 +114,7 @@ export function ContactWorld({ position = [0, 0, 0], rotation = [0, 0, 0], scale
 
   useFrame(({ clock, pointer, size }) => {
     if (paused) return
-    const drawn = advanceContactNetwork(network, clock.getElapsedTime(), glow)
+    const drawn = advanceContactNetwork(network, clock.getElapsedTime(), glow, theme)
     uploaded(geometries.nodes)
     uploaded(geometries.heads)
     uploaded(geometries.port)

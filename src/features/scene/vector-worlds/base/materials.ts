@@ -1,6 +1,6 @@
 import { AdditiveBlending, Color, LineBasicMaterial, ShaderMaterial } from 'three'
 import type { Texture } from 'three'
-import { VECTOR_WORLD_THEME } from './theme'
+import { VECTOR_WORLD_THEME, type VectorWorldTheme } from './theme'
 import {
   GLOW_FRAGMENT,
   GLOW_VERTEX,
@@ -18,6 +18,7 @@ function readPixelRatio() {
 }
 
 type CrestPointMaterialOptions = {
+  theme?: VectorWorldTheme
   dotTexture: Texture | null
   color?: string
   pointSizeFactor?: number
@@ -33,14 +34,15 @@ type CrestPointMaterialOptions = {
 
 export function createCrestPointMaterial({
   dotTexture,
-  color = VECTOR_WORLD_THEME.particleColor,
-  pointSizeFactor = VECTOR_WORLD_THEME.pointSizeFactor,
-  alphaBase = VECTOR_WORLD_THEME.pointAlphaBase,
-  alphaCrest = VECTOR_WORLD_THEME.pointAlphaCrest,
-  depthNear = VECTOR_WORLD_THEME.depthFadeNear,
-  depthFar = VECTOR_WORLD_THEME.depthFadeFar,
-  crestLow = VECTOR_WORLD_THEME.crestBoostLow,
-  crestHigh = VECTOR_WORLD_THEME.crestBoostHigh,
+  theme = VECTOR_WORLD_THEME,
+  color = theme.particleColor,
+  pointSizeFactor = theme.pointSizeFactor,
+  alphaBase = theme.pointAlphaBase,
+  alphaCrest = theme.pointAlphaCrest,
+  depthNear = theme.depthFadeNear,
+  depthFar = theme.depthFadeFar,
+  crestLow = theme.crestBoostLow,
+  crestHigh = theme.crestBoostHigh,
   displacement,
 }: CrestPointMaterialOptions) {
   return new ShaderMaterial({
@@ -67,6 +69,7 @@ export function createCrestPointMaterial({
 }
 
 type DepthPointMaterialOptions = {
+  theme?: VectorWorldTheme
   dotTexture: Texture | null
   color?: string
   pointSizeFactor?: number
@@ -78,12 +81,13 @@ type DepthPointMaterialOptions = {
 
 export function createDepthPointMaterial({
   dotTexture,
-  color = VECTOR_WORLD_THEME.particleColor,
-  pointSizeFactor = VECTOR_WORLD_THEME.pointSizeFactor * 1.08,
-  alphaBase = VECTOR_WORLD_THEME.pointAlphaBase,
-  alphaCrest = VECTOR_WORLD_THEME.pointAlphaCrest * 0.9,
-  depthNear = VECTOR_WORLD_THEME.depthFadeNear,
-  depthFar = VECTOR_WORLD_THEME.depthFadeFar + 8,
+  theme = VECTOR_WORLD_THEME,
+  color = theme.particleColor,
+  pointSizeFactor = theme.pointSizeFactor * 1.08,
+  alphaBase = theme.pointAlphaBase,
+  alphaCrest = theme.pointAlphaCrest * 0.9,
+  depthNear = theme.depthFadeNear,
+  depthFar = theme.depthFadeFar + 8,
 }: DepthPointMaterialOptions) {
   return new ShaderMaterial({
     vertexShader: POINTS_VERTEX_HEIGHT_Y,
@@ -105,6 +109,7 @@ export function createDepthPointMaterial({
 }
 
 type GlowMaterialOptions = {
+  theme?: VectorWorldTheme
   glowTexture: Texture | null
   color?: string
   pointSizeFactor?: number
@@ -114,10 +119,11 @@ type GlowMaterialOptions = {
 
 export function createGlowMaterial({
   glowTexture,
-  color = VECTOR_WORLD_THEME.lampGlowColor,
-  pointSizeFactor = VECTOR_WORLD_THEME.pointSizeFactor * 5.6,
-  depthNear = VECTOR_WORLD_THEME.depthFadeNear,
-  depthFar = VECTOR_WORLD_THEME.depthFadeFar + 8,
+  theme = VECTOR_WORLD_THEME,
+  color = theme.lampGlowColor,
+  pointSizeFactor = theme.pointSizeFactor * 5.6,
+  depthNear = theme.depthFadeNear,
+  depthFar = theme.depthFadeFar + 8,
 }: GlowMaterialOptions) {
   return new ShaderMaterial({
     vertexShader: GLOW_VERTEX,

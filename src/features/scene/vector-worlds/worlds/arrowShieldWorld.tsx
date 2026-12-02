@@ -4,7 +4,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, PointsMaterial } fro
 import type { LineSegments, Points } from 'three'
 import { createVectorLineMaterial } from '../base/materials'
 import { createGlowTexture, makeSeededRandom } from '../base/textures'
-import { VECTOR_WORLD_THEME } from '../base/theme'
+import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
 // 2.5D projectile-siege / "DDoS shield". A hexagonal force field (projected onto a
@@ -93,7 +93,6 @@ const IMPACT_GLANCE = 2
 const IMPACT_SPIN = 3
 const IMPACT_STUCK = 4
 
-const V = VECTOR_WORLD_THEME.lineColorRgb
 
 function smoothstep(edge0: number, edge1: number, x: number) {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)))
@@ -348,7 +347,9 @@ export function ArrowShieldWorld({
   glow = 0.28,
   projGlow = 0.85,
 }: WorldProps = {}) {
-  const glowTexture = useMemo(() => createGlowTexture(), [])
+  const theme = useWorldTheme()
+  const V = theme.lineColorRgb
+  const glowTexture = useMemo(() => createGlowTexture(theme), [theme])
   const hex = useMemo(() => buildHexGrid(), [])
 
   const simRef = useRef<SimState | null>(null)
@@ -592,9 +593,9 @@ export function ArrowShieldWorld({
       ipos[fo + 2] = 0
       const fa = a.flashAge < FLASH_DUR ? 1 - a.flashAge / FLASH_DUR : 0
       const fi = fa * fa * 2.2 * projGlow
-      icol[fo] = (V[0] + 0.45) * fi
-      icol[fo + 1] = (V[1] + 0.35) * fi
-      icol[fo + 2] = V[2] * fi
+      icol[fo] = theme.palette.impact[0] * fi
+      icol[fo + 1] = theme.palette.impact[1] * fi
+      icol[fo + 2] = theme.palette.impact[2] * fi
     }
 
     // Sparks.
@@ -615,9 +616,9 @@ export function ArrowShieldWorld({
         spos[o] = s.x
         spos[o + 1] = s.y
         spos[o + 2] = 0
-        scol[o] = (V[0] + 0.4) * fi
-        scol[o + 1] = (V[1] + 0.3) * fi
-        scol[o + 2] = V[2] * fi
+        scol[o] = theme.palette.spark[0] * fi
+        scol[o + 1] = theme.palette.spark[1] * fi
+        scol[o + 2] = theme.palette.spark[2] * fi
       } else {
         scol[o] = 0
         scol[o + 1] = 0

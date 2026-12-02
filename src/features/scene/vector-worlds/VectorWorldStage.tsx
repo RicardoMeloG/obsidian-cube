@@ -4,10 +4,16 @@ import { useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import { ErrorBoundary } from '@/lib/ErrorBoundary'
 import { WORLD_REGISTRY } from './registry'
+import type { FaceId } from '@/kernel/faces'
 import type { WorldId } from '@/kernel/worlds'
+import { worldThemeFor } from './base/theme'
+import { WorldThemeContext } from './base/worldTheme'
 
 type VectorWorldStageProps = {
   worldId: WorldId | null
+  // The face and its accent: the world takes its colour from them (spec 023).
+  face: FaceId | null
+  accent: string | null
   // Called once the world can be drawn, or once it has failed.
   onSettled?: () => void
 }
@@ -19,7 +25,8 @@ type VectorWorldStageProps = {
 // the scene keeps rendering while the chunk downloads. A world that fails to
 // load or render leaves the face without background; the cube stays (ADR 006).
 // The key gives every world a fresh boundary.
-export function VectorWorldStage({ worldId, onSettled }: VectorWorldStageProps) {
+export function VectorWorldStage({ worldId, face, accent, onSettled }: VectorWorldStageProps) {
+  const theme = worldThemeFor(face, accent)
   if (!worldId) return null
   const entry = WORLD_REGISTRY[worldId]
   if (!entry) return null
@@ -28,7 +35,7 @@ export function VectorWorldStage({ worldId, onSettled }: VectorWorldStageProps) 
     <ErrorBoundary key={worldId} label={`World "${worldId}"`} fallback={null} onError={onSettled}>
       <Suspense fallback={null}>
         <CompiledGroup onCompiled={onSettled}>
-          <World />
+          <WorldThemeContext value={theme}><World /></WorldThemeContext>
         </CompiledGroup>
       </Suspense>
     </ErrorBoundary>

@@ -13,6 +13,8 @@
 //   --out-dir=<private build> --require-complete-content checks a fixed owner
 //   snapshot and refuses acceptance while examples or publish warnings remain.
 //   node scripts/check-layout.mjs --worlds     also the contrast over every world
+//   QUERY=mundos=tenue node scripts/check-layout.mjs --worlds   the worlds with extra query
+//                                              parameters (the world tint of spec 023)
 //   node scripts/check-layout.mjs --update-known   record current failures as known
 //   node scripts/check-layout.mjs --content=stress every field at its budget, and
 //                                                  again without the optional blocks
@@ -49,6 +51,8 @@ const { PNG } = require('pngjs')
 
 const KNOWN_PATH = fileURLToPath(new URL('./checks/layout-known.json', import.meta.url))
 const PORT = 4179
+// Extra query parameters for the --worlds pages, e.g. QUERY=mundos=tenue (spec 023).
+const WORLD_QUERY = process.env.QUERY ? `&${process.env.QUERY}` : ''
 const BASE = `http://127.0.0.1:${PORT}`
 const reviewBuild = process.argv.find(arg => arg.startsWith('--out-dir='))?.slice('--out-dir='.length)
 const buildArgs = reviewBuild ? ['--outDir', reviewBuild] : []
@@ -538,7 +542,7 @@ async function checkWorldContrast() {
         try {
           const page = await context.newPage()
           watchCsp(page, `worlds ${viewport} ${locale}`)
-          await page.goto(`${BASE}${AGENTIC[locale]}?intro=0`)
+          await page.goto(`${BASE}${AGENTIC[locale]}?intro=0${WORLD_QUERY}`)
           await page.waitForSelector('.stage[data-transition="idle"]')
           const measure = async (where, firstWait) => {
             const worst = {}

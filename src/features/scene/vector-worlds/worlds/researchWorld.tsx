@@ -15,6 +15,7 @@ import { VectorPlexusField } from '../base/VectorPlexusField'
 import { createVectorLineMaterial } from '../base/materials'
 import { createDotTexture, createHorizonGlowTexture, makeSeededRandom } from '../base/textures'
 import { VECTOR_WORLD_THEME } from '../base/theme'
+import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
 // ── Local coordinate convention ───────────────────────────────────────────────
@@ -32,7 +33,6 @@ const BASE_FIELD_DEPTH = 42
 const BASE_FIELD_COLS  = 132
 const BASE_FIELD_ROWS  = 90
 
-const LINE_COLOR = VECTOR_WORLD_THEME.lineColorRgb
 const LINE_GLOBAL_INTENSITY = VECTOR_WORLD_THEME.lineGlobalIntensity
 // Trees/shrubs use the same line-darkness principle as the plexus base.
 const TREE_LINE_SCALE = LINE_GLOBAL_INTENSITY * 0.24
@@ -96,6 +96,7 @@ function terrainDisplacement(x: number, y: number, fieldDepth: number, t?: numbe
 }
 
 function pushCordilleraSegment(
+  LINE_COLOR: readonly number[],
   positions: number[],
   colors: number[],
   x1: number,
@@ -113,7 +114,7 @@ function pushCordilleraSegment(
   )
 }
 
-function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
+function buildCordilleraLines(fieldWidth: number, fieldDepth: number, LINE_COLOR: readonly number[]) {
   const positions: number[] = []
   const colors: number[] = []
 
@@ -196,7 +197,7 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
       crestX.push(x)
       crestZ.push(z)
 
-      pushCordilleraSegment(positions, colors, prevX, layer.y, prevZ, x, layer.y, z, layer.intensity)
+      pushCordilleraSegment(LINE_COLOR, positions, colors, prevX, layer.y, prevZ, x, layer.y, z, layer.intensity)
 
       // Facet lines: send geometry to far depth (+Y) to avoid foreground overlap.
       if (i % layer.facetStep === 0) {
@@ -206,9 +207,9 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
         const slopeX = x + dx
         const slopeY = layer.y + dy
         const slopeZ = z - layer.slopeDrop * (0.28 + rand() * 0.22)
-        pushCordilleraSegment(positions, colors, x, layer.y, z, slopeX, slopeY, slopeZ, layer.intensity * 0.54)
+        pushCordilleraSegment(LINE_COLOR, positions, colors, x, layer.y, z, slopeX, slopeY, slopeZ, layer.intensity * 0.54)
         if (i % (layer.facetStep * 2) === 0) {
-          pushCordilleraSegment(positions, colors, prevX, layer.y, prevZ, slopeX, slopeY, slopeZ, layer.intensity * 0.42)
+          pushCordilleraSegment(LINE_COLOR, positions, colors, prevX, layer.y, prevZ, slopeX, slopeY, slopeZ, layer.intensity * 0.42)
         }
       }
 
@@ -230,10 +231,10 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
         const jitter = (rand() - 0.5) * 0.18 * band
         const bandX = crestX[i] + shift * (1 + i / crestX.length * 0.24)
         const bandZ = crestZ[i] - bandDrop + jitter
-        pushCordilleraSegment(positions, colors, prevBandX, bandY, prevBandZ, bandX, bandY, bandZ, layer.intensity * (0.38 - band * 0.06))
+        pushCordilleraSegment(LINE_COLOR, positions, colors, prevBandX, bandY, prevBandZ, bandX, bandY, bandZ, layer.intensity * (0.38 - band * 0.06))
 
         if (i % (3 + band) === 0) {
-          pushCordilleraSegment(positions, colors, crestX[i], layer.y, crestZ[i], bandX, bandY, bandZ, layer.intensity * 0.34)
+          pushCordilleraSegment(LINE_COLOR, positions, colors, crestX[i], layer.y, crestZ[i], bandX, bandY, bandZ, layer.intensity * 0.34)
         }
 
         prevBandX = bandX
@@ -290,7 +291,7 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
 
       crestX.push(x)
       crestZ.push(z)
-      pushCordilleraSegment(positions, colors, prevX, layer.y, prevZ, x, layer.y, z, layer.intensity)
+      pushCordilleraSegment(LINE_COLOR, positions, colors, prevX, layer.y, prevZ, x, layer.y, z, layer.intensity)
 
       // Facets slope outward and away in depth for the "drawn mountain wall" look.
       if (i % 2 === 0) {
@@ -298,9 +299,9 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
         const fx = x + side * (0.42 + rand() * 0.88)
         const fy = layer.y + 0.06 + rand() * 0.06
         const fz = z - layer.facetDrop * (0.38 + rand() * 0.28)
-        pushCordilleraSegment(positions, colors, x, layer.y, z, fx, fy, fz, layer.intensity * 0.5)
+        pushCordilleraSegment(LINE_COLOR, positions, colors, x, layer.y, z, fx, fy, fz, layer.intensity * 0.5)
         if (i % 4 === 0) {
-          pushCordilleraSegment(positions, colors, prevX, layer.y, prevZ, fx, fy, fz, layer.intensity * 0.34)
+          pushCordilleraSegment(LINE_COLOR, positions, colors, prevX, layer.y, prevZ, fx, fy, fz, layer.intensity * 0.34)
         }
       }
 
@@ -317,9 +318,9 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
       for (let i = 1; i < crestX.length; i += 1) {
         const bx = crestX[i]
         const bz = crestZ[i] - bandDrop + (rand() - 0.5) * 0.06
-        pushCordilleraSegment(positions, colors, prevBandX, bandY, prevBandZ, bx, bandY, bz, layer.intensity * (0.33 - band * 0.07))
+        pushCordilleraSegment(LINE_COLOR, positions, colors, prevBandX, bandY, prevBandZ, bx, bandY, bz, layer.intensity * (0.33 - band * 0.07))
         if (i % (3 + band) === 0) {
-          pushCordilleraSegment(positions, colors, crestX[i], layer.y, crestZ[i], bx, bandY, bz, layer.intensity * 0.28)
+          pushCordilleraSegment(LINE_COLOR, positions, colors, crestX[i], layer.y, crestZ[i], bx, bandY, bz, layer.intensity * 0.28)
         }
         prevBandX = bx
         prevBandZ = bz
@@ -336,7 +337,7 @@ function buildCordilleraLines(fieldWidth: number, fieldDepth: number) {
   }
 }
 
-function buildFoothillTreeBands(fieldWidth: number, fieldDepth: number) {
+function buildFoothillTreeBands(fieldWidth: number, fieldDepth: number, LINE_COLOR: readonly number[]) {
   const positions: number[] = []
   const colors: number[] = []
   const rand = makeSeededRandom(0xe0a517)
@@ -348,10 +349,10 @@ function buildFoothillTreeBands(fieldWidth: number, fieldDepth: number) {
     const yA = cy + 0.02
     const zA = baseZ + h
 
-    pushCordilleraSegment(positions, colors, xL, yB, baseZ, cx, yA, zA, intensity)
-    pushCordilleraSegment(positions, colors, cx, yA, zA, xR, yB, baseZ, intensity)
-    pushCordilleraSegment(positions, colors, xL, yB, baseZ, xR, yB, baseZ, intensity * 0.72)
-    pushCordilleraSegment(positions, colors, cx, yB, baseZ, cx, yB, baseZ - h * 0.26, intensity * 0.48)
+    pushCordilleraSegment(LINE_COLOR, positions, colors, xL, yB, baseZ, cx, yA, zA, intensity)
+    pushCordilleraSegment(LINE_COLOR, positions, colors, cx, yA, zA, xR, yB, baseZ, intensity)
+    pushCordilleraSegment(LINE_COLOR, positions, colors, xL, yB, baseZ, xR, yB, baseZ, intensity * 0.72)
+    pushCordilleraSegment(LINE_COLOR, positions, colors, cx, yB, baseZ, cx, yB, baseZ - h * 0.26, intensity * 0.48)
   }
 
   type Band = {
@@ -602,6 +603,7 @@ const ARAUCARIAS: ReadonlyArray<readonly [number, number, number, number, number
 ]
 
 function buildAraucaria(
+  LINE_COLOR: readonly number[],
   cx: number, cy: number,
   scale: number, layerCount: number, branchesPerLayer: number, seed: number,
 ) {
@@ -687,7 +689,7 @@ function buildAraucaria(
   return { positions, colors }
 }
 
-function buildShrub(cx: number, cy: number, scale: number, seed: number) {
+function buildShrub(LINE_COLOR: readonly number[], cx: number, cy: number, scale: number, seed: number) {
   const rand = makeSeededRandom(seed)
   const positions: number[] = []
   const colors: number[]    = []
@@ -735,6 +737,8 @@ export function ResearchWorld({
   rotation = [-Math.PI / 2.2, 0, 0],
   paused = false,
 }: WorldProps = {}) {
+  const theme = useWorldTheme()
+  const LINE_COLOR = theme.lineColorRgb
   const SHOW_VEGETATION = false
   const { size } = useThree()
   const aspect = Math.max(0.5, size.width / Math.max(1, size.height))
@@ -752,8 +756,8 @@ export function ResearchWorld({
     () => (x: number, y: number, t: number) => terrainDisplacement(x, y, fieldDepth, t),
     [fieldDepth],
   )
-  const cordilleraData = useMemo(() => buildCordilleraLines(fieldWidth, fieldDepth), [fieldWidth, fieldDepth])
-  const foothillTreesData = useMemo(() => buildFoothillTreeBands(fieldWidth, fieldDepth), [fieldWidth, fieldDepth])
+  const cordilleraData = useMemo(() => buildCordilleraLines(fieldWidth, fieldDepth, LINE_COLOR), [fieldWidth, fieldDepth, LINE_COLOR])
+  const foothillTreesData = useMemo(() => buildFoothillTreeBands(fieldWidth, fieldDepth, LINE_COLOR), [fieldWidth, fieldDepth, LINE_COLOR])
   const skyStars = useMemo(() => buildSkyStars(fieldWidth, fieldDepth), [fieldWidth, fieldDepth])
   const skyInfluenceGeometry = useMemo(() => buildSkyInfluenceGeometry(fieldWidth), [fieldWidth])
   const mountainOccluderGeometry = useMemo(
@@ -806,12 +810,12 @@ export function ResearchWorld({
     const positions: number[] = []
     const colors: number[]    = []
     for (const [x, y, s, layers, branches, seed] of ARAUCARIAS) {
-      const tree = buildAraucaria(x, y, s, layers, branches, seed)
+      const tree = buildAraucaria(LINE_COLOR, x, y, s, layers, branches, seed)
       positions.push(...tree.positions)
       colors.push(...tree.colors)
     }
     return { positions: new Float32Array(positions), colors: new Float32Array(colors) }
-  }, [])
+  }, [LINE_COLOR])
 
   const shrubsData = useMemo(() => {
     const positions: number[] = []
@@ -821,12 +825,12 @@ export function ResearchWorld({
       const x    = (rand() - 0.5) * 34
       const y    = -19 + rand() * 16          // local Y: near → mid
       const s    = 0.7 + rand() * 0.5
-      const shrub = buildShrub(x, y, s, Math.floor(rand() * 0xffff))
+      const shrub = buildShrub(LINE_COLOR, x, y, s, Math.floor(rand() * 0xffff))
       positions.push(...shrub.positions)
       colors.push(...shrub.colors)
     }
     return { positions: new Float32Array(positions), colors: new Float32Array(colors) }
-  }, [])
+  }, [LINE_COLOR])
 
   const treesGeometry = useMemo(() => {
     const g = new BufferGeometry()
@@ -902,8 +906,8 @@ export function ResearchWorld({
     return material
   }, [])
 
-  const dotTexture = useMemo(() => createDotTexture(), [])
-  const hazeTexture = useMemo(() => createHorizonGlowTexture(), [])
+  const dotTexture = useMemo(() => createDotTexture(theme), [theme])
+  const hazeTexture = useMemo(() => createHorizonGlowTexture(theme.horizonGlowColor), [theme])
   const skyHeadMaterial = useMemo(() => {
     const pixelRatio = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1
     const material = new ShaderMaterial({
@@ -1042,7 +1046,7 @@ export function ResearchWorld({
         <lineSegments ref={skyTrailRef} geometry={skyTrailGeometry} material={skyTrailMaterial} />
         <points ref={skyHeadRef} geometry={skyHeadGeometry} material={skyHeadMaterial} />
       </group>
-      {/* Atmospheric haze: a soft violet glow seated at the mountain horizon.
+      {/* Atmospheric haze: a soft face-tinted glow seated at the mountain horizon.
           Stencil-masked so the ranges clip its base — a gradient, never a wall. */}
       <mesh
         position={[0, fieldDepth * 0.2, BASE_Z + 5.5]}

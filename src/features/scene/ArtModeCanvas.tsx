@@ -3,14 +3,19 @@ import type { ReactNode } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import { ErrorBoundary } from '@/lib/ErrorBoundary'
+import type { FaceId } from '@/kernel/faces'
 import type { WorldId } from '@/kernel/worlds'
-import { VECTOR_WORLD_THEME } from './vector-worlds/base/theme'
+import { worldThemeFor } from './vector-worlds/base/theme'
 import { WORLD_REGISTRY } from './vector-worlds/registry'
 import { ShowcaseCamera, ShowcaseLookAt } from './vector-worlds/showcaseFraming'
 import { showcaseExtraProps } from './vector-worlds/showcaseProps'
+import { WorldThemeContext } from './vector-worlds/base/worldTheme'
 
 type ArtModeCanvasProps = {
   worldId: WorldId
+  // The face and its accent: the world takes its colour from them (spec 023).
+  face: FaceId
+  accent: string
   // Called once the world can be drawn, or once it has failed: the veil over
   // the canvas lifts then, never on a half-compiled first frame. Keep it stable.
   onReady: () => void
@@ -21,7 +26,8 @@ type ArtModeCanvasProps = {
 // without the cube, the pedestal or the interface. It runs at full quality:
 // while it is on, the cube scene's canvas is paused (SceneLayer), so only one
 // canvas draws.
-export function ArtModeCanvas({ worldId, onReady }: ArtModeCanvasProps) {
+export function ArtModeCanvas({ worldId, face, accent, onReady }: ArtModeCanvasProps) {
+  const theme = worldThemeFor(face, accent)
   const { Component, showcase } = WORLD_REGISTRY[worldId]
   return (
     <Canvas
@@ -29,15 +35,17 @@ export function ArtModeCanvas({ worldId, onReady }: ArtModeCanvasProps) {
       dpr={[1.25, 2]}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', stencil: true }}
     >
-      <color attach="background" args={[VECTOR_WORLD_THEME.background]} />
-      <fog attach="fog" args={[VECTOR_WORLD_THEME.background, showcase.fog.near, showcase.fog.far]} />
+      <color attach="background" args={[theme.background]} />
+      <fog attach="fog" args={[theme.background, showcase.fog.near, showcase.fog.far]} />
       <ambientLight intensity={0.18} />
       <ShowcaseCamera worldId={worldId} baseCamera={showcase.camera} composition={showcase.composition} />
       {showcase.lookAt && <ShowcaseLookAt target={showcase.lookAt} composition={showcase.composition} />}
       <ErrorBoundary label={`Art mode "${worldId}"`} fallback={null} onError={onReady}>
         <Suspense fallback={null}>
           <Compiled onCompiled={onReady}>
-            <Component {...(showcase.props ?? {})} {...showcaseExtraProps(worldId)} />
+            <WorldThemeContext value={theme}>
+              <Component {...(showcase.props ?? {})} {...showcaseExtraProps(worldId)} />
+            </WorldThemeContext>
           </Compiled>
         </Suspense>
       </ErrorBoundary>
