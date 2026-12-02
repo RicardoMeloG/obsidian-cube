@@ -131,7 +131,34 @@ async function watchedPage(browser, problems, options = {}) {
   page.on('response', (response) => {
     if (response.status() >= 400) problems.push(`HTTP ${response.status()}: ${response.url()}`)
   })
-  return { context, page, close }
+  // The page draws the bundled example first and fetches the published
+  // content beside it, so the stage can be idle before the content arrives (on
+  // a cold cache, the first run after a deploy). Leaving the page then aborts
+  // the fetch, and the page reports the aborted load in the console ("Could
+  // not load site content … Failed to fetch"): noise made by the test, not a
+  // failure of the site (dt-47). So a use case waits for the page's fetches to
+  // end before it reads the content or moves on, as a visitor reads a page
+  // before leaving it. A fetch that really fails still fails the case: its
+  // error, status or console line is recorded above. The quiet spell covers a
+  // fetch that starts when another ends (visual.json, then the example).
+  const inFlight = new Set()
+  page.on('request', (request) => {
+    if (['fetch', 'xhr'].includes(request.resourceType())) inFlight.add(request)
+  })
+  page.on('requestfinished', (request) => inFlight.delete(request))
+  page.on('requestfailed', (request) => inFlight.delete(request))
+  const settle = async (timeout = 30000, quiet = 300) => {
+    const until = Date.now() + timeout
+    let quietSince = 0
+    while (Date.now() < until) {
+      if (inFlight.size) quietSince = 0
+      else if (!quietSince) quietSince = Date.now()
+      else if (Date.now() - quietSince >= quiet) return
+      await page.waitForTimeout(50)
+    }
+    problems.push(`still loading after ${timeout / 1000} s: ${[...inFlight].map((request) => request.url()).join(', ')}`)
+  }
+  return { context, page, close, settle }
 }
 
 let blocked = false
@@ -228,7 +255,7 @@ try {
 
   // CU-03: someone receives a shared link to a face and switches the language.
   await useCase('CU-03', 'Shared link to a face: opens on it, the language switch keeps the face', async (problems) => {
-    const { context, page, close } = await watchedPage(noWebglBrowser, problems, { locale: 'es-CL' })
+    const { context, page, close, settle } = await watchedPage(noWebglBrowser, problems, { locale: 'es-CL' })
     await page.goto(`${BASE}/es/productos?intro=0`)
     await idle(page, 'products')
     expect(problems, (await page.title()) !== '', 'empty title')
@@ -239,6 +266,7 @@ try {
       .catch(() => false)
     expect(problems, switched, `language switch went to ${page.url()}`)
     // A later visit to the bare address remembers English.
+    await settle()
     await page.goto(`${BASE}/?intro=0`)
     await idle(page)
     await page.waitForTimeout(500)
@@ -387,12 +415,14 @@ try {
 
   // CU-11: the owner's rules: the CV is never on the site, no tracking.
   await useCase('CU-11', 'Owner rules: no CV to download, no third-party trackers, no cookies', async (problems) => {
-    const { context, page, close } = await watchedPage(noWebglBrowser, problems)
+    const { context, page, close, settle } = await watchedPage(noWebglBrowser, problems)
     const hosts = new Set()
     page.on('request', (request) => hosts.add(new URL(request.url()).host))
     for (const path of ['/contact?intro=0', '/es/contacto?intro=0']) {
       await page.goto(`${BASE}${path}`)
       await idle(page, 'contact')
+      // The links are read from the published content, not the bundled example.
+      await settle()
       const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')))
       const cv = links.filter((href) => /\.(pdf|docx?)(\?|$)|curr[ií]cul|resume|\bcv\b/i.test(href))
       expect(problems, cv.length === 0, `CV link on ${path}: ${cv.join(', ')}`)
@@ -406,7 +436,7 @@ try {
 
   // CU-12: every address in both languages opens clean, on a desktop.
   await useCase('CU-12', 'Every page in both languages opens with a clean console', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, { softwareWebgl: true })
+    const { context, page, close, settle } = await watchedPage(softwareBrowser, problems, { softwareWebgl: true })
     context.setDefaultTimeout(120000)
     const faces = { en: ['', 'agentic', 'products', 'systems', 'security', 'research', 'contact'], es: ['', 'agentico', 'productos', 'sistemas', 'seguridad', 'investigacion', 'contacto'] }
     for (const [locale, slugs] of Object.entries(faces)) {
@@ -415,6 +445,7 @@ try {
         const response = await page.goto(`${BASE}${path}?intro=0`)
         expect(problems, response.status() === 200, `${path} answered ${response.status()}`)
         await idle(page)
+        await settle()
         await page.waitForTimeout(1200)
       }
     }
