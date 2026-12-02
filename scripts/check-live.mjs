@@ -167,9 +167,11 @@ async function useCase(id, title, run) {
   if (ONLY && !ONLY.includes(id)) return
   if (blocked) return
   const problems = []
+  // What a case saw without judging it, printed under its result.
+  const notes = []
   const started = Date.now()
   try {
-    await run(problems)
+    await run(problems, notes)
   } catch (error) {
     problems.push(`stopped: ${error.message.split('\n')[0].slice(0, 200)}`)
   }
@@ -183,6 +185,7 @@ async function useCase(id, title, run) {
   results.push({ id, title, problems, seconds: ((Date.now() - started) / 1000).toFixed(1) })
   console.log(`${problems.length ? 'FAIL' : 'ok  '} ${id} ${title} (${results.at(-1).seconds} s)`)
   for (const problem of problems) console.log(`       ${problem}`)
+  for (const note of notes) console.log(`       note: ${note}`)
 }
 
 const expect = (problems, ok, message) => {
@@ -378,7 +381,7 @@ try {
   })
 
   // CU-10: a reviewer checks the security posture from the outside.
-  await useCase('CU-10', 'Security from outside: headers, HTTPS only, nothing private reachable', async (problems) => {
+  await useCase('CU-10', 'Security from outside: headers, HTTPS only, nothing private reachable', async (problems, notes) => {
     const response = await fetch(`${BASE}/`)
     const header = (name) => response.headers.get(name) ?? ''
     expect(problems, /default-src 'self'/.test(header('content-security-policy')), 'no enforced Content-Security-Policy')
@@ -405,6 +408,17 @@ try {
       expect(problems, !leaked, `${path} serves private content`)
       const notFound = response.status === 404 && body.includes('<h1>404</h1>')
       expect(problems, notFound || response.status === 403, `${path} answered ${response.status} instead of the 404 page or a refusal`)
+      // The edge function that adds the security headers does not run on an
+      // error response (dt-31), so the 404 page brings its own policy, and the
+      // run records which of the edge's headers a 404 carries: a change on
+      // CloudFront's side shows here (dt-39).
+      if (notFound) {
+        expect(problems, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'/.test(body), `${path}: the 404 page lacks its own Content-Security-Policy`)
+        if (path === '/no-such-page') {
+          const edge = ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options'].filter((name) => response.headers.has(name))
+          notes.push(`a 404 carries ${edge.length ? edge.join(', ') : 'none'} of the edge's security headers; its own policy is in the page (dt-31)`)
+        }
+      }
     }
     // The bucket is never listed, whatever the root looks like.
     for (const path of ['/?list-type=2', '//?list-type=2', '//']) {
