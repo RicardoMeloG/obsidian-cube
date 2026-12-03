@@ -58,7 +58,7 @@ export function Ledger({ composition, face, counter, onOpenDetail }: TemplatePro
             ))}
           </ul>
           <p className="le-console__tally">
-            <Check aria-hidden size={14} strokeWidth={2} />
+            <Check aria-hidden size={16} strokeWidth={1.5} />
             {tally.map((entry) => `${register.statusLabels[entry.status]} ${entry.count}`).join(' · ')}
           </p>
         </div>

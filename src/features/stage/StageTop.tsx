@@ -34,11 +34,11 @@ export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange
 
       <div className="stage-modes">
         <button className="stage-explore focus-ring" type="button" aria-pressed={explore} onClick={() => onExplore(!explore)}>
-          {explore ? <X aria-hidden size={15} strokeWidth={1.8} /> : <Rotate3d aria-hidden size={15} strokeWidth={1.6} />}
+          {explore ? <X aria-hidden size={16} strokeWidth={1.5} /> : <Rotate3d aria-hidden size={16} strokeWidth={1.5} />}
           <span>{explore ? copy.exploreBack : copy.explore}</span>
         </button>
         <button className="stage-explore focus-ring" type="button" onClick={onContemplate}>
-          <Expand aria-hidden size={14} strokeWidth={1.7} />
+          <Expand aria-hidden size={16} strokeWidth={1.5} />
           <span>{copy.contemplate}</span>
         </button>
       </div>

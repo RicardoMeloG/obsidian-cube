@@ -28,7 +28,7 @@ export function Case({ composition, face, counter, onOpenDetail }: TemplateProps
               ))}
             </ul>
           </div>
-          <ChevronRight aria-hidden className="cs-compare__arrow" size={20} strokeWidth={1.6} />
+          <ChevronRight aria-hidden className="cs-compare__arrow" size={20} strokeWidth={1.5} />
           <div className="is-after">
             <small>{composition.after.title}</small>
             <ul>
@@ -56,7 +56,7 @@ export function Case({ composition, face, counter, onOpenDetail }: TemplateProps
         </article>
       )}
 
-      <article className="st-panel st-panel--glass cs-band" style={rise(2)}>
+      <article className="st-panel cs-band" style={rise(2)}>
         <ol className="cs-steps">
           {composition.steps.map((step, index) => (
             <li key={index}>

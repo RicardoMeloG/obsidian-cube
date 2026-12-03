@@ -9,7 +9,7 @@ export function CubeNudge({ visible, explore, label }: { visible: boolean; explo
   return (
     <p className="cube-nudge" data-visible={visible} data-explore={explore || undefined}>
       <span className="cube-nudge__bubble">
-        <MousePointerClick aria-hidden size={16} strokeWidth={1.9} />
+        <MousePointerClick aria-hidden size={16} strokeWidth={1.5} />
         {label}
       </span>
     </p>

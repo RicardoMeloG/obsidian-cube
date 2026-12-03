@@ -57,7 +57,6 @@
     color: color-mix(in srgb, var(--ink) 50%, transparent);
     font-size: 0.75rem;
     font-weight: 700;
-
     pointer-events: none;
     user-select: none;
   }
@@ -90,7 +89,6 @@
     color: var(--ink-2);
     font-size: 0.75rem;
     font-weight: 600;
-
     cursor: pointer;
     backdrop-filter: blur(8px);
     transition: color 180ms, border-color 180ms;
@@ -106,7 +104,6 @@
     color: color-mix(in srgb, var(--color-violet-300) 92%, transparent);
     font-size: 0.75rem;
     font-weight: 700;
-
     white-space: nowrap;
   }
 
@@ -125,7 +122,6 @@
     color: color-mix(in srgb, var(--color-ink-200) 74%, transparent);
     font-size: 0.75rem;
     font-weight: 700;
-
     cursor: pointer;
     backdrop-filter: blur(8px);
     transition: color 180ms, border-color 180ms, background 180ms;

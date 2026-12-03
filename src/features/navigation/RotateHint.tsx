@@ -7,11 +7,11 @@ export function RotateHint({ visible, label }: { visible: boolean; label: string
       data-visible={visible}
     >
       <svg
-        className="size-[1.15rem] text-violet-300"
+        className="size-4 text-violet-300"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       >

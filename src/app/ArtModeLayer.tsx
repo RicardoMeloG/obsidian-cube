@@ -179,7 +179,7 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
 
       <header className="art-mode__chrome">
         <button className="art-mode__back focus-ring" type="button" onClick={leave} tabIndex={controlsTab}>
-          <ArrowLeft aria-hidden size={15} strokeWidth={1.8} />
+          <ArrowLeft aria-hidden size={16} strokeWidth={1.5} />
           <span>{copy.artBack}</span>
         </button>
         {current && (

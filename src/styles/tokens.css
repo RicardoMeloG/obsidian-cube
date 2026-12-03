@@ -26,7 +26,6 @@
   /* Obsidian surfaces, darkest first. */
   --color-obsidian-950: #020307;
   --color-night-950: rgb(3 4 11);
-  --color-night-900: rgb(7 9 20);
   --color-night-800: rgb(12 14 30);
   --color-night-700: rgb(18 20 38);
 
@@ -78,9 +77,6 @@
   --text-signature--font-weight: 500;
   --text-signature-narrow: 0.75rem;
   --text-signature-narrow--letter-spacing: 0;
-  --text-eyebrow: 0.75rem;
-  --text-eyebrow--letter-spacing: 0;
-  --text-eyebrow--font-weight: 700;
   --text-face-title: clamp(2.4rem, 4.2vw, 4.6rem);
   --text-face-title--line-height: 0.96;
   --text-face-title--letter-spacing: -0.01em;
@@ -101,9 +97,6 @@
   --text-counter: clamp(1.6rem, 2.3vw, 2.2rem);
   --text-counter--letter-spacing: 0;
   --text-counter--font-weight: 300;
-  --text-badge: 0.75rem;
-  --text-badge--letter-spacing: 0;
-  --text-badge--font-weight: 700;
   --text-cta: 0.75rem;
   --text-cta--letter-spacing: 0;
   --text-cta--font-weight: 700;
@@ -247,26 +240,11 @@
   }
 }
 
-/* The accent line of a face title: from a light tint of the face's accent to
-   the accent itself. */
-@utility text-accent-gradient {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--section-accent, var(--color-violet-500)) 60%, var(--color-white)),
-    var(--accent)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
 /* Per-face accent (ADR 003): visual.json sets --section-accent on the element
    that shows a face; its tones are derived where it is set, so this is a
    utility, not a :root variable. */
 @utility accent-scope {
   --accent: var(--section-accent, var(--color-violet-300));
   --accent-line: color-mix(in srgb, var(--section-accent, var(--color-violet-500)) 42%, transparent);
-  --accent-faint: color-mix(in srgb, var(--section-accent, var(--color-violet-500)) 16%, transparent);
   --accent-glow: color-mix(in srgb, var(--section-accent, var(--color-violet-500)) 28%, transparent);
 }
