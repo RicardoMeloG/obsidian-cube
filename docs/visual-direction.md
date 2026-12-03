@@ -19,7 +19,7 @@ Name: Obsidian Technical Luxury.
 The design should read as premium because it is precise, not because it is decorated. Use restraint:
 
 - Use open surfaces: the composition's text sits on the scene over a soft dark veil, with fine hairlines between rows; reflection and glass belong to the cube, not to the panels (spec 023).
-- Use copper/gold only as a micro-accent: numeration, corner marks, active states, and thin rules.
+- Use copper/gold only as a micro-accent: active states and thin rules. Numbers are text in the face accent, and the panels and the dialog have no corner marks (spec 023); the cube's frame keeps its brackets.
 - Use ice-blue for technical signal: glyphs, focus lines, status, and spatial depth.
 - Prefer custom geometric glyphs over generic icon packs when the symbol is part of the cube language.
 - Avoid filling empty space with decoration unless it reinforces navigation, structure, or hierarchy.
@@ -123,7 +123,7 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 
 ## Typography
 
-- Two families (spec 023): Instrument Sans for reading and interface; Newsreader, a magazine serif, for the name, the face titles, the dialog's title and the methodology page's headings. The second title line is Newsreader italic in the title's colour. Self-hosted, weight axis only (ADR 006). The cube's lettering (face label and «OBSIDIAN CUBE») is Instrument Sans too, the same on every system.
+- Two families (spec 023): Instrument Sans for reading and interface; Newsreader, a magazine serif, for the name, the eyebrow above each face's title (italic, 0.95 em, never under 12 px), the face titles, the dialog's title and the methodology page's headings. The second title line is Newsreader italic in the title's colour. Self-hosted, weight axis only (ADR 006). The cube's lettering (face label and «OBSIDIAN CUBE») is Instrument Sans too, the same on every system.
 - Sentence case everywhere, labels, buttons and the dock included; no tracked uppercase. The dock shows the cube face's label (capitals) in sentence case with CSS, so a label with an acronym would need a field of its own.
 - The audited scale, in the stage's base size `s` with pixel floors: labels and metadata max(12 px, 0.8 s); section headings, buttons and dock names max(13 px, 0.87 s); body max(14 px, 0.935 s); row titles max(15 px, s). Nothing below 12 px on any layout.
 - Avoid oversized marketing headlines except on true section entrances.
