@@ -67,6 +67,9 @@ const CHOSEN_TINT: WorldTint = 'tenue'
 
 // `?mundos=violeta|cara|tenue` overrides the choice for the page's whole visit,
 // in development builds only, to compare the three. Anything else is ignored.
+// It is read once, when this module loads; the site then drops it from the
+// address (faceUrl.ts keeps only DEV_TOOL_PARAMS), so a reload goes back to
+// the chosen tint unless `mundos` is typed again.
 export function tintFromQuery(search: string): WorldTint | null {
   const requested = new URLSearchParams(search).get('mundos')
   return TINTS.find((tint) => tint === requested) ?? null
@@ -142,6 +145,9 @@ function roleColor(role: { linear: Rgb; fixed?: boolean } | { srgb: Rgb }, turn:
   return retint(role.srgb.map(decode) as unknown as Rgb, turn, chroma)
 }
 
+// `accent` must be a #rrggbb colour: the visual content schema accepts only
+// that (HexColorSchema), and worldThemeFor, the scene's way in, gives the
+// violet for anything else. Called directly with another string, the hue is NaN.
 export function buildWorldTheme(accent: string, tint: WorldTint) {
   const hue = tint === 'violeta' ? REFERENCE_HUE : hueOf(accent)
   const turn = hue === null ? null : hue - REFERENCE_HUE

@@ -15,6 +15,7 @@ import { VectorPlexusField } from '../base/VectorPlexusField'
 import { createVectorLineMaterial } from '../base/materials'
 import { createDotTexture, createHorizonGlowTexture, makeSeededRandom } from '../base/textures'
 import { VECTOR_WORLD_THEME } from '../base/theme'
+import { useDisposable } from '../base/useDisposable'
 import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
@@ -930,6 +931,24 @@ export function ResearchWorld({
     material.stencilZPass = KeepStencilOp
     return material
   }, [dotTexture])
+
+  // Each object above is freed when it is replaced or the world leaves.
+  useDisposable(mountainOccluderGeometry)
+  useDisposable(terrainOccluderGeometry)
+  useDisposable(skyInfluenceGeometry)
+  useDisposable(treesGeometry)
+  useDisposable(shrubsGeometry)
+  useDisposable(cordilleraGeometry)
+  useDisposable(foothillTreesGeometry)
+  useDisposable(skyTrailGeometry)
+  useDisposable(skyHeadGeometry)
+  useDisposable(vegMaterial)
+  useDisposable(cordilleraMaterial)
+  useDisposable(foothillTreesMaterial)
+  useDisposable(skyTrailMaterial)
+  useDisposable(dotTexture)
+  useDisposable(hazeTexture)
+  useDisposable(skyHeadMaterial)
 
   useFrame(({ clock }) => {
     if (paused) return

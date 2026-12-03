@@ -1,36 +1,13 @@
 import { RoundedBox } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { AdditiveBlending, CanvasTexture, Color, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
 import type { CanvasTexture as FaceTexture, Mesh, MeshBasicMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import type { FaceId } from '@/kernel/faces'
 import type { ResolvedFace } from '@/kernel/visualContent'
+import { LABEL_FALLBACK, LABEL_FAMILY, useLabelFontReady } from './labelFont'
 
 const FACE_ACCENT_SOFT = 'rgba(201, 179, 230, 0.6)'
-
-// The cube's lettering is the site's sans (spec 023). A canvas does not wait
-// for web fonts, so the face textures are drawn again once it is ready. Before,
-// the canvas asked for "Inter", a family the page never declared under that
-// name, and every system drew its own fallback (Arial, Helvetica).
-const LABEL_FALLBACK = '"Helvetica Neue", Arial, sans-serif'
-const LABEL_FAMILY = `"Instrument Sans Variable", ${LABEL_FALLBACK}`
-const LABEL_FONT = '400 58px "Instrument Sans Variable"'
-
-function useLabelFontReady() {
-  const [ready, setReady] = useState(() => typeof document === 'undefined' || !document.fonts || document.fonts.check(LABEL_FONT))
-  useEffect(() => {
-    if (ready || typeof document === 'undefined' || !document.fonts) return
-    let alive = true
-    document.fonts.load(LABEL_FONT).then(
-      () => alive && setReady(true),
-      () => undefined, // the fallback stays: a missing font never blocks the cube
-    )
-    return () => {
-      alive = false
-    }
-  }, [ready])
-  return ready
-}
 
 // Per-face glyph (ADR 003) — recovered from an earlier iteration. Every face
 // keeps the shared "double-diamond" frame (the cube grammar) but carries its own

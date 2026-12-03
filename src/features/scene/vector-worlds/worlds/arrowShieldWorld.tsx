@@ -4,6 +4,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, PointsMaterial } fro
 import type { LineSegments, Points } from 'three'
 import { createVectorLineMaterial } from '../base/materials'
 import { createGlowTexture, makeSeededRandom } from '../base/textures'
+import { useDisposable } from '../base/useDisposable'
 import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
@@ -407,6 +408,17 @@ export function ArrowShieldWorld({
       }),
     [glowTexture],
   )
+
+  // Each object above is freed when it is replaced or the world leaves.
+  useDisposable(glowTexture)
+  useDisposable(hexGeometry)
+  useDisposable(projGeometry)
+  useDisposable(impactGeometry)
+  useDisposable(sparkGeometry)
+  useDisposable(lineMaterial)
+  useDisposable(hexMaterial)
+  useDisposable(impactMaterial)
+  useDisposable(sparkMaterial)
 
   const projRef = useRef<LineSegments>(null)
   const impactRef = useRef<Points>(null)

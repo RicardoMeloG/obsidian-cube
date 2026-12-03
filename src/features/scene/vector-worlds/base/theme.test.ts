@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildWorldTheme, tintFromQuery, VECTOR_WORLD_THEME, worldThemeFor } from './theme'
+import { buildWorldTheme, tintFromQuery, VECTOR_WORLD_THEME, WORLD_TINT, worldThemeFor } from './theme'
 import type { WorldTint } from './theme'
 
 // The world colour by face (spec 023): the violet stays exactly what was
@@ -144,9 +144,24 @@ describe('a world in its face colour', () => {
       for (const accent of ACCENTS) expect(buildWorldTheme(accent, tint).palette.signal).toEqual(SAND)
     }
   })
+
+  it('writes every colour a material or a canvas stop takes as a six-digit hex', () => {
+    for (const tint of ['violeta', ...TURNED] as WorldTint[]) {
+      for (const accent of ACCENTS) {
+        const theme = buildWorldTheme(accent, tint)
+        for (const value of [theme.particleColor, theme.horizonGlowColor, theme.lampGlowColor, theme.dotRimColor, theme.glowInnerColor, theme.glowOuterColor]) {
+          expect(value).toMatch(/^#[0-9a-f]{6}$/)
+        }
+      }
+    }
+  })
 })
 
 describe('the tint in use', () => {
+  it('is tenue, the tint the owner chose (D-4), when the address names none', () => {
+    expect(WORLD_TINT).toBe('tenue')
+  })
+
   it('reads ?mundos= and ignores anything else', () => {
     expect(tintFromQuery('?mundos=tenue')).toBe('tenue')
     expect(tintFromQuery('?mundos=cara')).toBe('cara')
@@ -166,6 +181,14 @@ describe('the tint in use', () => {
     expect(worldThemeFor('contact', '#c08b5a', 'tenue')).toBe(copper)
     expect(worldThemeFor('products', '#c08b5a', 'cara')).not.toBe(copper)
     expect(copper).toEqual(buildWorldTheme('#c08b5a', 'tenue'))
+  })
+
+  it('falls back to the violet for an accent that is not six hex digits', () => {
+    // The content schema accepts only #rrggbb (HexColorSchema); anything else
+    // that reached the scene would draw the approved violet, never NaN.
+    for (const accent of ['#abc', '#b89ad9ff', 'b89ad9', '#gg0000', '']) {
+      expect(worldThemeFor('products', accent, 'tenue')).toBe(VECTOR_WORLD_THEME)
+    }
   })
 
   it('keeps the AGENTIC world in the approved violet in every tint, whatever its accent', () => {

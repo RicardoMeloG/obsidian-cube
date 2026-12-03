@@ -19,6 +19,7 @@ import {
   makeSeededRandom,
 } from '../base/textures'
 import { VECTOR_WORLD_THEME } from '../base/theme'
+import { useDisposable } from '../base/useDisposable'
 import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
@@ -604,6 +605,18 @@ export function SystemsWorld({
       }),
     [skylineDepthTest],
   )
+
+  // Each object above is freed when it is replaced or the world leaves.
+  useDisposable(pointGeometry)
+  useDisposable(lineGeometry)
+  useDisposable(glowGeometry)
+  useDisposable(skylineGeometry)
+  useDisposable(dotTexture)
+  useDisposable(glowTexture)
+  useDisposable(pointMaterial)
+  useDisposable(glowMaterial)
+  useDisposable(lineMaterial)
+  useDisposable(skylineMaterial)
 
   const pointsRef = useRef<Points>(null)
   const linesRef = useRef<LineSegments>(null)

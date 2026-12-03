@@ -16,6 +16,7 @@ import {
 } from 'three'
 import { createVectorLineMaterial } from '../base/materials'
 import { createDotTexture, createGlowTexture, makeSeededRandom } from '../base/textures'
+import { useDisposable } from '../base/useDisposable'
 import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
@@ -814,6 +815,29 @@ export function ProductsWorld({
     m.opacity = 0.42
     return m
   }, [beamMaterial, theme.palette.reflectionBeam])
+
+  // Each object above is freed when it is replaced or the world leaves.
+  useDisposable(cubeGeometry)
+  useDisposable(floorGridGeometry)
+  useDisposable(nodeGeometry)
+  useDisposable(dustGeometry)
+  useDisposable(edgeGeometry)
+  useDisposable(cornerGeometry)
+  useDisposable(coreGeometry)
+  useDisposable(connectionGeometry)
+  useDisposable(beamGeometry)
+  useDisposable(dotTexture)
+  useDisposable(glowTexture)
+  useDisposable(nodeMaterial)
+  useDisposable(dustMaterial)
+  useDisposable(faceMaterial)
+  useDisposable(edgeMaterial)
+  useDisposable(connectionMaterial)
+  useDisposable(cornerMaterial)
+  useDisposable(beamMaterial)
+  useDisposable(coreDotMaterial)
+  useDisposable(reflEdgeMaterial)
+  useDisposable(reflBeamMaterial)
 
   const facesRef = useRef<InstancedMesh>(null)
 
