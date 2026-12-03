@@ -7,9 +7,11 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const VERSION = '2.275.0'
-// The patched minimatch CDK resolves instead of its bundled 10.2.6: the first
-// release clear of every advisory npm audit knows (2026-12-02: GHSA-cf2h-pxjq-68xw,
-// GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75), pinned exactly.
+// The patched minimatch CDK resolves instead of its bundled 10.2.6: a release
+// clear of every advisory npm audit knows, pinned exactly. On 2026-12-03 it is
+// the latest patch of 11.x; the first release clear of the advisories of
+// 2026-12-02 (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75)
+// is 11.0.8, the floor security.test.mjs holds.
 export const MINIMATCH = '11.0.10'
 const INTEGRITY = 'Gjj1tM3dQedhsI7MdwMvULF1PzgEO/zX0KFHU9xwZskkSL9057IZB4fJWm9nL+aaNU3TU+lNt8uB6d8QcZtUpQ=='
 const directory = new URL('../.vendor/', import.meta.url)

@@ -14,10 +14,30 @@ test('rejects an archive without the expected manifest and bundled dependency', 
   assert.throws(() => patchArchive(Buffer.alloc(1024)), /layout changed/)
 })
 
+// The first minimatch clear of the advisories of 2026-12-02. A floor of the
+// test's own: the pin may move up with the script, never below this.
+const MINIMATCH_FLOOR = '11.0.8'
+const atLeast = (version, floor) => {
+  const [a, b] = [version, floor].map((value) => value.split('.').map(Number))
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]
+  return true
+}
+
 test('CDK resolves the patched minimatch installed by npm', () => {
   const cdkRoot = dirname(require.resolve('aws-cdk-lib/package.json'))
   const minimatch = require.resolve('minimatch/package.json', { paths: [cdkRoot] })
-  assert.equal(JSON.parse(readFileSync(minimatch, 'utf8')).version, MINIMATCH)
+  const version = JSON.parse(readFileSync(minimatch, 'utf8')).version
+  assert.equal(version, MINIMATCH)
+  assert.ok(atLeast(version, MINIMATCH_FLOOR), `minimatch ${version} is below ${MINIMATCH_FLOOR}`)
+})
+
+test('the minimatch floor compares versions by number', () => {
+  assert.equal(atLeast('11.0.10', MINIMATCH_FLOOR), true)
+  assert.equal(atLeast('11.0.8', MINIMATCH_FLOOR), true)
+  assert.equal(atLeast('12.0.0', MINIMATCH_FLOOR), true)
+  assert.equal(atLeast('11.0.7', MINIMATCH_FLOOR), false)
+  assert.equal(atLeast('11.0.5', MINIMATCH_FLOOR), false)
+  assert.equal(atLeast('10.9.9', MINIMATCH_FLOOR), false)
 })
 
 test('CDK asset exclusions still match nested paths and brace patterns', () => {
