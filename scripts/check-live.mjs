@@ -412,12 +412,16 @@ try {
       // error response (dt-31), so the 404 page brings its own policy, and the
       // run records which of the edge's headers a 404 carries: a change on
       // CloudFront's side shows here (dt-39).
-      if (notFound) {
-        expect(problems, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'/.test(body), `${path}: the 404 page lacks its own Content-Security-Policy`)
-        if (path === '/no-such-page') {
-          const edge = ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options'].filter((name) => response.headers.has(name))
-          notes.push(`a 404 carries ${edge.length ? edge.join(', ') : 'none'} of the edge's security headers; its own policy is in the page (dt-31)`)
-        }
+      if (notFound) expect(problems, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'/.test(body), `${path}: the 404 page lacks its own Content-Security-Policy`)
+      // The note is written whatever the answer: a refusal (403 from the WAF)
+      // instead of the 404 page says so, rather than leaving no note at all.
+      if (path === '/no-such-page') {
+        const edge = ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options'].filter((name) => response.headers.has(name))
+        notes.push(
+          notFound
+            ? `a 404 carries ${edge.length ? edge.join(', ') : 'none'} of the edge's security headers; its own policy is in the page (dt-31)`
+            : `${path} answered ${response.status}, not the 404 page, so the edge headers of a 404 were not seen this run (dt-31)`,
+        )
       }
     }
     // The bucket is never listed, whatever the root looks like.
