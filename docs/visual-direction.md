@@ -123,7 +123,7 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 
 ## Typography
 
-- Two families (spec 023): Instrument Sans for reading and interface; Newsreader, a magazine serif, for the name, the face titles, the dialog's title and the methodology page's headings. The second title line is Newsreader italic in the title's colour. Self-hosted, weight axis only (ADR 006).
+- Two families (spec 023): Instrument Sans for reading and interface; Newsreader, a magazine serif, for the name, the face titles, the dialog's title and the methodology page's headings. The second title line is Newsreader italic in the title's colour. Self-hosted, weight axis only (ADR 006). The cube's lettering (face label and «OBSIDIAN CUBE») is Instrument Sans too, the same on every system.
 - Sentence case everywhere, labels, buttons and the dock included; no tracked uppercase. The dock shows the cube face's label (capitals) in sentence case with CSS, so a label with an acronym would need a field of its own.
 - The audited scale, in the stage's base size `s` with pixel floors: labels and metadata max(12 px, 0.8 s); section headings, buttons and dock names max(13 px, 0.87 s); body max(14 px, 0.935 s); row titles max(15 px, s). Nothing below 12 px on any layout.
 - Avoid oversized marketing headlines except on true section entrances.

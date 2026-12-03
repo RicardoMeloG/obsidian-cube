@@ -48,6 +48,10 @@ The lowest element is the one of the violet run above (a distinction of RESEARCH
 
 **Not measured.** The art-mode gallery with a tint (it takes the same theme as the embedded world; not looked at); the stage contrast in English (the layout check's worlds cover both locales); real GPUs (all of it is WebGL in software); the worlds over time beyond the frames above.
 
+## The cube's lettering (2026-12-02)
+
+The dt-52 inventory found that `PremiumCube.tsx` drew each face's label and «OBSIDIAN CUBE» with `"Inter", "Helvetica Neue", Arial`: no face of the page is declared as «Inter» (the self-hosted file was «Inter Variable»), so the cube was lettered in Arial on Windows and Helvetica on a Mac, on `main` as well; not a regression of this change. The owner chose Instrument Sans from a comparison of Arial, Instrument Sans and Newsreader on a face. The textures are drawn with the fallback until `document.fonts.load` resolves, then again (§3.2).
+
 ## Left for the owner
 
 - Review of the captures of the six faces (acceptance 8).

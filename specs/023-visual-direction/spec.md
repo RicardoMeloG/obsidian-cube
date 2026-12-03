@@ -63,6 +63,7 @@ Kept, as non-goals (§5): the baked environment reflection (`obsidian-hall.cubeu
 
 - **Families.** `--font-sans` becomes Instrument Sans; a new `--font-display` is Newsreader. Both self-hosted from `@fontsource-variable`, Latin subset, as Inter is today (ADR 006). Inter is removed from `src/main.tsx` and `src/methodology/methodology.css`.
 - **Where the display face goes:** the name in the top bar, the face titles, and on the methodology page its `h1` and `h2`, so the deep-dive page stays the same system (`docs/visual-direction.md`, Deep-dive Pages). Everything else is Instrument Sans.
+- **The cube's lettering** (each face's label and «OBSIDIAN CUBE», drawn into the face textures by `PremiumCube.tsx`) is Instrument Sans 400, drawn again once the font is ready, since a canvas does not wait for web fonts. Added on 2026-12-02: the dt-52 inventory found that the canvas had always asked for «Inter», a family the page never declared under that name, so every system drew its own fallback (Arial on Windows, Helvetica on a Mac); the owner chose Instrument Sans over Newsreader and over leaving it, from a comparison of the three.
 - **Weight-only files.** The lab used Newsreader with its optical-size axis (132,000 bytes upright, 146,872 italic). The owner chose the weight-only files on 2026-11-29 (T-5): 58,084 upright, 64,520 italic. The cost is that the 40–80 px title is drawn from the text-size master, a little heavier than in the lab; §7 compares them.
 - **Files on every first view** (Latin, woff2, already compressed):
 

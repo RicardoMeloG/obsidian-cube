@@ -1,12 +1,36 @@
 import { RoundedBox } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdditiveBlending, CanvasTexture, Color, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
 import type { CanvasTexture as FaceTexture, Mesh, MeshBasicMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import type { FaceId } from '@/kernel/faces'
 import type { ResolvedFace } from '@/kernel/visualContent'
 
 const FACE_ACCENT_SOFT = 'rgba(201, 179, 230, 0.6)'
+
+// The cube's lettering is the site's sans (spec 023). A canvas does not wait
+// for web fonts, so the face textures are drawn again once it is ready. Before,
+// the canvas asked for "Inter", a family the page never declared under that
+// name, and every system drew its own fallback (Arial, Helvetica).
+const LABEL_FALLBACK = '"Helvetica Neue", Arial, sans-serif'
+const LABEL_FAMILY = `"Instrument Sans Variable", ${LABEL_FALLBACK}`
+const LABEL_FONT = '400 58px "Instrument Sans Variable"'
+
+function useLabelFontReady() {
+  const [ready, setReady] = useState(() => typeof document === 'undefined' || !document.fonts || document.fonts.check(LABEL_FONT))
+  useEffect(() => {
+    if (ready || typeof document === 'undefined' || !document.fonts) return
+    let alive = true
+    document.fonts.load(LABEL_FONT).then(
+      () => alive && setReady(true),
+      () => undefined, // the fallback stays: a missing font never blocks the cube
+    )
+    return () => {
+      alive = false
+    }
+  }, [ready])
+  return ready
+}
 
 // Per-face glyph (ADR 003) — recovered from an earlier iteration. Every face
 // keeps the shared "double-diamond" frame (the cube grammar) but carries its own
@@ -140,7 +164,8 @@ function getFaceLabelTypography(label: string) {
   return { fontSize: 116, letterSpacing: 28 }
 }
 
-function createFaceTexture(section: ResolvedFace) {
+function createFaceTexture(section: ResolvedFace, labelFontReady: boolean) {
+  const family = labelFontReady ? LABEL_FAMILY : LABEL_FALLBACK
   const size = 1536
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -222,7 +247,7 @@ function createFaceTexture(section: ResolvedFace) {
   const faceTypography = getFaceLabelTypography(section.label)
 
   ctx.fillStyle = 'rgba(244, 245, 255, 0.98)'
-  ctx.font = `300 ${faceTypography.fontSize}px "Inter", "Helvetica Neue", Arial, sans-serif`
+  ctx.font = `400 ${faceTypography.fontSize}px ${family}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.letterSpacing = `${faceTypography.letterSpacing}px`
@@ -233,7 +258,7 @@ function createFaceTexture(section: ResolvedFace) {
 
   ctx.shadowBlur = 0
   ctx.fillStyle = 'rgba(220, 218, 250, 0.78)'
-  ctx.font = '300 58px "Inter", "Helvetica Neue", Arial, sans-serif'
+  ctx.font = `400 58px ${family}`
   ctx.letterSpacing = '20px'
   ctx.fillText('OBSIDIAN CUBE', size * 0.5, size * 0.69)
 
@@ -425,7 +450,12 @@ type PremiumCubeProps = {
 }
 
 export function PremiumCube({ activeSectionId, animateGlints, sections, shadows }: PremiumCubeProps) {
-  const faceTextures = useMemo(() => sections.map(createFaceTexture), [sections])
+  // Drawn with the fallback until the lettering's font is ready, then again.
+  const labelFontReady = useLabelFontReady()
+  const faceTextures = useMemo(
+    () => sections.map((section) => createFaceTexture(section, labelFontReady)),
+    [sections, labelFontReady],
+  )
   // Six 1536 px canvases on the GPU: freed when the faces change or the cube leaves.
   useEffect(() => () => faceTextures.forEach((texture) => texture?.dispose()), [faceTextures])
   const facePanels = [
