@@ -12,6 +12,6 @@
     "2026-10-12: +47 KB for the self-hosted Inter font (spec 010, AD-10).",
     "2026-10-20: +1 KB for the nudge that invites the first click on the cube (spec 011, section 7, owner).",
     "2026-10-20: +0.7 KB for one page per language and face: the code that reads and writes the clean addresses and titles, and the Spanish page, now the heaviest first view (ADR 009).",
-    "2026-11-29: to 585.1 KB measured plus 1 %: Instrument Sans and Newsreader, weight axis, upright and italic, replace Inter (+133.1 KB of fonts, all four preloaded; spec 023, T-5 and D-3)."
+    "2026-11-29: to 585.1 KiB measured plus 1 %: Instrument Sans and Newsreader, weight axis, upright and italic, replace Inter (+133.1 KiB of fonts, all four preloaded; spec 023, T-5 and D-3). The worlds' colour of 2026-12-02 (spec 023, §3.7) adds 1.5 KiB inside that headroom (586.6 KiB)."
   ]
 }

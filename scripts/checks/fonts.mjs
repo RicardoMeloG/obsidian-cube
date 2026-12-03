@@ -4,6 +4,12 @@
 // of its faces (one per unicode subset) has loaded. `when` names an element
 // that draws that style; without it on the page, the style is not required
 // (the title's italic line exists only when the title has a second line).
+//
+// It proves that the files loaded, not that the stage's CSS draws with them:
+// which family each element uses is set in tokens.css and the stage sheets,
+// and is looked at in the captures and the design audit. Instrument Sans
+// italic (D-3) is not required: it draws only the emphasis in the owner's
+// rich text, which a face may not have.
 
 export const REQUIRED_FONTS = [
   { family: 'Instrument Sans Variable', style: 'normal' },

@@ -12,9 +12,8 @@
 //                                              2560x864 and 2000x675 since spec 023)
 //   --out-dir=<private build> --require-complete-content checks a fixed owner
 //   snapshot and refuses acceptance while examples or publish warnings remain.
-//   node scripts/check-layout.mjs --worlds     also the contrast over every world
-//   QUERY=... node scripts/check-layout.mjs --worlds   the worlds with extra query (dev builds read `mundos=`)
-//                                              parameters (the world tint of spec 023)
+//   node scripts/check-layout.mjs --worlds     also the contrast over every world, in the
+//                                              tint the build draws (spec 023 §3.7, D-4)
 //   node scripts/check-layout.mjs --update-known   record current failures as known
 //   node scripts/check-layout.mjs --content=stress every field at its budget, and
 //                                                  again without the optional blocks
@@ -51,9 +50,6 @@ const { PNG } = require('pngjs')
 
 const KNOWN_PATH = fileURLToPath(new URL('./checks/layout-known.json', import.meta.url))
 const PORT = 4179
-// Extra query parameters for the --worlds pages. The worlds' tint override
-// (spec 023, `mundos=`) is read in development builds only.
-const WORLD_QUERY = process.env.QUERY ? `&${process.env.QUERY}` : ''
 const BASE = `http://127.0.0.1:${PORT}`
 const reviewBuild = process.argv.find(arg => arg.startsWith('--out-dir='))?.slice('--out-dir='.length)
 const buildArgs = reviewBuild ? ['--outDir', reviewBuild] : []
@@ -74,7 +70,9 @@ if (reviewManifest) {
       const example = JSON.parse(readFileSync(new URL(`../public/content/site.example.${id.slice(5)}.json`, import.meta.url), 'utf8'))
       reviewManifest.faces[id] = content.sections.map(section => {
         const sameExample = canonical(section.composition) === canonical(example.sections.find(face => face.id === section.id)?.composition)
-        const fallbackFields = ['eyebrow', 'ctaPrimary', 'ctaSecondary', 'detail', 'tagline', 'composition'].filter(field => section[field] == null)
+        // A face without its own value for one of these shows the example's. The
+        // eyebrow is not among them: left blank, a face shows none (spec 023, D-2).
+        const fallbackFields = ['ctaPrimary', 'ctaSecondary', 'detail', 'tagline', 'composition'].filter(field => section[field] == null)
         return { id: section.id, ownComposition: Boolean(section.composition) && !sameExample, template: section.composition?.template ?? null, exampleFallback: !section.composition || sameExample, fallbackFields }
       })
     }
@@ -543,7 +541,7 @@ async function checkWorldContrast() {
         try {
           const page = await context.newPage()
           watchCsp(page, `worlds ${viewport} ${locale}`)
-          await page.goto(`${BASE}${AGENTIC[locale]}?intro=0${WORLD_QUERY}`)
+          await page.goto(`${BASE}${AGENTIC[locale]}?intro=0`)
           await page.waitForSelector('.stage[data-transition="idle"]')
           const measure = async (where, firstWait) => {
             const worst = {}

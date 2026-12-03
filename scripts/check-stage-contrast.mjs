@@ -11,12 +11,19 @@
 //
 //   npm run build && node scripts/check-stage-contrast.mjs
 //   --sizes=1366x768,2000x675,390x844   --locale=es   --url=http://127.0.0.1:5181
-//   QUERY=intro=0  (extra query parameters for every page; `mundos=` works on a dev server only)
+//   QUERY=mundos=cara node scripts/check-stage-contrast.mjs --url=http://127.0.0.1:5173
+//     extra query parameters for every page. The worlds' tint override
+//     (`mundos=`, spec 023 §3.7) is read only by a development build, so it
+//     needs --url on `npx vite`; a production build draws the chosen tint.
 //
 // Per element it reports the worst pixel and the 5th percentile, so a single
 // anti-aliased line of the world crossing a glyph does not decide alone. Pass:
 // the 5th percentile at 4.5:1 or more for every element. Text marked
-// visually hidden (clip-path) is skipped.
+// visually hidden (clip-path) is skipped; an ancestor's opacity counts in the
+// text's colour; the pixels sampled are those of the text's own box, so a
+// control's border or padding does not count as its background; text that
+// another element covers (under the phone's dock) is skipped. A face that does not open, or shows no stage text at all,
+// fails rather than passing empty.
 
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -31,10 +38,9 @@ const SIZES = option('sizes', '1366x768,2000x675,390x844').split(',')
 const LOCALE = option('locale', 'es')
 const FACES = (process.env.FACES || 'agentic,products,systems,security,research,contact').split(',')
 const PASS = 4.5
-// Extra query parameters for every page. The worlds' tint override (spec 023,
-// `mundos=`) is read in development builds only: use it with --url on `vite`.
-// The site drops the query from the address once it has read it (faceUrl.ts),
-// so every load goes to this address again instead of reloading the page.
+// Extra query parameters for every page (see the header). The site drops the
+// query from the address once it has read it (faceUrl.ts), so every load goes
+// to this address again instead of reloading the page.
 const QUERY = process.env.QUERY ? `&${process.env.QUERY}` : ''
 
 let base = option('url', '')
@@ -81,19 +87,35 @@ function collectAndHide() {
     if (!walker.currentNode.textContent.trim() || seen.has(element)) continue
     seen.add(element)
     const style = getComputedStyle(element)
-    const box = element.getBoundingClientRect()
+    // The text's own box, not the element's: a button's border and padding
+    // would otherwise count as what the text sits on.
+    const range = document.createRange()
+    range.selectNodeContents(walker.currentNode)
+    const box = range.getBoundingClientRect()
     const hidden = (node) => node && (getComputedStyle(node).clipPath === 'inset(50%)' || hidden(node.parentElement))
-    if (!box.width || !box.height || style.visibility === 'hidden' || Number(style.opacity) === 0 || hidden(element)) continue
+    // The text is drawn through every ancestor's opacity (a block still fading
+    // in, a dimmed group): the colour it really shows is the product of them.
+    let opacity = 1
+    for (let node = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity)
+    if (!box.width || !box.height || style.visibility === 'hidden' || opacity === 0 || hidden(element)) continue
     if (box.bottom < 0 || box.top > innerHeight) continue
+    // Text another element covers (a row scrolled under the phone's dock) is
+    // not seen there, so it is not measured there.
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    if (top && !element.contains(top) && !top.contains(element)) continue
     found.push({
       text: walker.currentNode.textContent.trim().slice(0, 32),
       cls: String(element.className).split(' ')[0] || element.tagName.toLowerCase(),
       box: { x: box.left, y: box.top, w: box.width, h: box.height },
       color: rgba(style.color),
+      opacity,
       size: parseFloat(style.fontSize),
     })
   }
+  // Hidden at once: an element with a colour transition (links, buttons) would
+  // otherwise still show its text in the picture.
   for (const element of seen) {
+    element.style.setProperty('transition', 'none', 'important')
     element.style.setProperty('color', 'transparent', 'important')
     element.style.setProperty('text-shadow', 'none', 'important')
   }
@@ -107,27 +129,39 @@ try {
     const [w, h] = size.split('x').map(Number)
     const page = await browser.newPage({ viewport: { width: w, height: h } })
     const start = `${base}/${LOCALE === 'es' ? 'es' : ''}?intro=0${QUERY}`
-    await page.goto(start)
-    await page.waitForSelector('.stage[data-transition="idle"]', { timeout: 60000 })
-    // The stage opens in cube mode on a desktop: a click on the cube opens the face.
-    for (let tries = 0; tries < 6 && (await page.$('.stage[data-explore]')); tries++) {
-      await page.waitForTimeout(2500)
-      await page.mouse.click(w / 2, w < 900 ? h * 0.25 : h * 0.43)
-    }
-    for (const face of FACES) {
-      if ((await page.getAttribute('.stage', 'data-face')) !== face) {
-        await page.click(`.stage-dock a[data-section-id="${face}"]`)
-        await page.waitForSelector(`.stage[data-transition="idle"][data-face="${face}"]`, { timeout: 20000 })
-      }
-      await page.mouse.move(w - 3, h / 2)
-      await page.waitForTimeout(2000)
-      const texts = await page.evaluate(collectAndHide)
-      const shot = PNG.sync.read(await page.screenshot())
+    // The start address, with the text visible again. The stage opens in cube
+    // mode on a desktop: a click on the cube opens the face.
+    const open = async () => {
       await page.goto(start)
       await page.waitForSelector('.stage[data-transition="idle"]', { timeout: 60000 })
       for (let tries = 0; tries < 6 && (await page.$('.stage[data-explore]')); tries++) {
         await page.waitForTimeout(2500)
         await page.mouse.click(w / 2, w < 900 ? h * 0.25 : h * 0.43)
+      }
+    }
+    await open()
+    for (const face of FACES) {
+      let texts
+      let shot
+      try {
+        if ((await page.getAttribute('.stage', 'data-face')) !== face) {
+          await page.click(`.stage-dock a[data-section-id="${face}"]`)
+          await page.waitForSelector(`.stage[data-transition="idle"][data-face="${face}"]`, { timeout: 20000 })
+        }
+        await page.mouse.move(w - 3, h / 2)
+        await page.waitForTimeout(2000)
+        texts = await page.evaluate(collectAndHide)
+        shot = PNG.sync.read(await page.screenshot())
+      } catch (error) {
+        failures.push(`${size} ${face} did not open: ${String(error?.message ?? error).split('\n')[0]}`)
+        console.log(`${size} ${face}: did not open`)
+      }
+      await open()
+      if (!texts) continue
+      if (!texts.length) {
+        failures.push(`${size} ${face} shows no stage text`)
+        console.log(`${size} ${face}: no stage text found`)
+        continue
       }
       const worst = []
       for (const t of texts) {
@@ -138,7 +172,7 @@ try {
           for (let x = x0; x < x1; x++) {
             const i = (y * shot.width + x) * 4
             const bg = [shot.data[i], shot.data[i + 1], shot.data[i + 2]]
-            const a = t.color[3] / 255
+            const a = (t.color[3] / 255) * t.opacity
             const fg = t.color.slice(0, 3).map((c, k) => c * a + bg[k] * (1 - a))
             ratios.push(ratio(fg, bg))
           }
