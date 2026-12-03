@@ -61,17 +61,19 @@ export type WorldTint = 'violeta' | 'cara' | 'tenue'
 const TINTS: readonly WorldTint[] = ['violeta', 'cara', 'tenue']
 const CHROMA: Record<WorldTint, number> = { violeta: 1, cara: 1, tenue: 0.5 }
 
-// The owner's choice (spec 023, D-4). Until he decides, every world stays violet.
-const CHOSEN_TINT: WorldTint = 'violeta'
+// The owner's choice (spec 023, D-4, 2026-12-02): every face's world at half
+// the chroma of its accent's hue; AGENTIC's stays the approved violet.
+const CHOSEN_TINT: WorldTint = 'tenue'
 
 // `?mundos=violeta|cara|tenue` overrides the choice for the page's whole visit,
-// so the owner can compare the three in a preview. Anything else is ignored.
+// in development builds only, to compare the three. Anything else is ignored.
 export function tintFromQuery(search: string): WorldTint | null {
   const requested = new URLSearchParams(search).get('mundos')
   return TINTS.find((tint) => tint === requested) ?? null
 }
 
-export const WORLD_TINT: WorldTint = (typeof location === 'undefined' ? null : tintFromQuery(location.search)) ?? CHOSEN_TINT
+export const WORLD_TINT: WorldTint =
+  (import.meta.env.DEV && typeof location !== 'undefined' ? tintFromQuery(location.search) : null) ?? CHOSEN_TINT
 
 const decode = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
 const encode = (x: number) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)

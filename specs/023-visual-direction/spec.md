@@ -1,6 +1,6 @@
 # 023: Visual Direction, an Authored Look
 
-**Status:** accepted (2026-11-29): revised after its audit (`audit-1.md`); the owner took D-1 to D-3 as recommended the same day. It is a large change: it amends ADR 006 (typography), raises the first-view budget, changes the kernel's eyebrow fallback and a gate (`check-layout.mjs`), and touches every stage template. §3.7, the worlds in each face's colour, was added on 2026-12-02 at the owner's request; its decision, D-4, is pending.
+**Status:** accepted (2026-11-29): revised after its audit (`audit-1.md`); the owner took D-1 to D-3 as recommended the same day. It is a large change: it amends ADR 006 (typography), raises the first-view budget, changes the kernel's eyebrow fallback and a gate (`check-layout.mjs`), and touches every stage template. §3.7, the worlds in each face's colour, was added on 2026-12-02 at the owner's request; he took its decision, D-4 (*tenue*), the same day.
 **Builds on:** ADR 001 (spectacle as retention), ADR 003 (per-face accent and glyph), ADR 006 (frontend architecture: tokens, Inter), spec 011 (stage compositions), spec 022 (the methodology page), `docs/visual-direction.md`. Pending-work panel, item dt-51.
 **Evidence:** the style lab the owner used (a local clone, not in the repository), its captures, and four rounds of an external design audit (§9).
 **Units:** KiB (1,024 bytes) throughout, as `check:budget` prints them.
@@ -143,7 +143,7 @@ The owner asked on 2026-11-26 (dt-51) that the background worlds take each face'
 - **Three tints.** *violeta*: every world in the violet, as approved; *cara*: the face's hue at the violet's chroma; *tenue*: the face's hue at half the chroma.
 - **What does not turn.** AGENTIC's world: it is the reference and stays the approved violet in every tint, whatever accent is typed for it in the admin. The background and fog `#08060c`. CONTACT's signals, which stay sand (CONTACT's own colour; turned with the rest they would go cyan). The cube, its halo, the platform and landing rings, the scene lights and the interface (§3.1).
 - **Where it reaches.** The embedded world (`VectorWorldStage`, from `CubeScene`) and the art-mode gallery (`ArtModeCanvas`) take the face and its accent from the resolved sections; a React context (`worldTheme.ts`) scoped to the world's subtree hands the theme to the world's components. `worldThemeFor` keeps one theme object per accent and tint, so a world rebuilds its materials only when its colour changes, and in the violet tint never.
-- **Until D-4.** The tint is one constant (`CHOSEN_TINT`, today `violeta`). `?mundos=violeta|cara|tenue` overrides it for the visit, so the owner compares the three in a preview. Once D-4 is taken the constant takes the chosen tint and the override is removed, or kept for development builds only.
+- **The choice.** The tint is one constant, `CHOSEN_TINT`: *tenue* since D-4 (2026-12-02). `?mundos=violeta|cara|tenue` overrides it for the visit in development builds only (`import.meta.env.DEV`); the owner compared the three with it in a preview before deciding.
 
 ## 4. What the owner changes in the admin
 
@@ -207,9 +207,7 @@ Taken by the owner on 2026-11-29, each as recommended (a):
 - **D-2. The eyebrow fallback.** (a) A published face with no eyebrow shows none (§3.5); (b) keep the fallback and add a "hide eyebrow" switch to the schema. Recommended: (a): the field is already optional and the admin already drops it when blank; the fallback exists for faces the owner has not written at all, which keep it.
 - **D-3. Body italic.** The owner's summaries use emphasis in italic ("*impacto real*"). (a) Ship Instrument Sans italic (+31.1 KiB, counted above); (b) let the browser slant the upright (no bytes, a cruder shape). Recommended: (a).
 
-Pending:
-
-- **D-4. The worlds' colour** (§3.7). (a) *tenue*; (b) *cara*; (c) *violeta*, as approved. Recommended: (a). Each face is recognised by its world's colour, while AGENTIC, the first screen, stays the one world in the full approved violet: the owner's concern (2026-11-26) was that six colours could break the harmony AGENTIC sets. At half chroma the five other worlds read as tinted rather than coloured, at the violet's light level; *cara* makes them as saturated as the violet, the copper of PRODUCTS reading close to red; *violeta* keeps one colour everywhere and gives up the face cue.
+- **D-4. The worlds' colour** (§3.7). (a) *tenue*; (b) *cara*; (c) *violeta*, as approved. Recommended: (a). **Taken: (a), on 2026-12-02**, by eye from the comparison of the three in the preview; the owner confirmed the same day that AGENTIC's world stays in the exact approved violet in *tenue* rather than at half chroma like the others. Each face is recognised by its world's colour, while AGENTIC, the first screen, stays the one world in the full approved violet: the owner's concern (2026-11-26) was that six colours could break the harmony AGENTIC sets. At half chroma the five other worlds read as tinted rather than coloured, at the violet's light level; *cara* makes them as saturated as the violet, the copper of PRODUCTS reading close to red; *violeta* keeps one colour everywhere and gives up the face cue.
 
 ## 9. External design audit
 

@@ -52,4 +52,4 @@ The lowest element is the one of the violet run above (a distinction of RESEARCH
 
 - Review of the captures of the six faces (acceptance 8).
 - The admin changes of §4, plus the two repetitions above.
-- D-4, the worlds' colour (§3.7): *tenue* (recommended), *cara* or *violeta*, compared in a preview with `?mundos=`.
+- ~~D-4, the worlds' colour~~: taken on 2026-12-02, *tenue*, AGENTIC's world in the exact approved violet (§3.7, §8). The measurements above cover it; `CHOSEN_TINT` is `tenue` and the `?mundos=` override now works in development builds only.

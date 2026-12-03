@@ -55,7 +55,7 @@ The retention bet (`docs/decisions/001-spectacle-as-retention.md`) only works if
 
 ### The worlds' colour
 
-Every world draws with colour roles written once in the approved violet (`vector-worlds/base/theme.ts`, spec 023 §3.7). A face's world may take its accent's hue at the violet's lightness, at full or half chroma, as the owner decides (spec 023, D-4); until then every world is violet. In every case AGENTIC's world stays the approved violet, the background stays `#08060c`, CONTACT's signals stay sand, and the cube, its halo, the platform rings and the interface keep their own colours. A world takes no colour outside that rule: a new colour role goes in `theme.ts`, written in the violet.
+Every world draws with colour roles written once in the approved violet (`vector-worlds/base/theme.ts`, spec 023 §3.7). A face's world takes its accent's hue at the violet's lightness and half its chroma (*tenue*, the owner's choice, spec 023 D-4, 2026-12-02). In every case AGENTIC's world stays the approved violet, the background stays `#08060c`, CONTACT's signals stay sand, and the cube, its halo, the platform rings and the interface keep their own colours. A world takes no colour outside that rule: a new colour role goes in `theme.ts`, written in the violet.
 
 ### Wave-Field Background (Target)
 

@@ -13,7 +13,7 @@
 //   --out-dir=<private build> --require-complete-content checks a fixed owner
 //   snapshot and refuses acceptance while examples or publish warnings remain.
 //   node scripts/check-layout.mjs --worlds     also the contrast over every world
-//   QUERY=mundos=tenue node scripts/check-layout.mjs --worlds   the worlds with extra query
+//   QUERY=... node scripts/check-layout.mjs --worlds   the worlds with extra query (dev builds read `mundos=`)
 //                                              parameters (the world tint of spec 023)
 //   node scripts/check-layout.mjs --update-known   record current failures as known
 //   node scripts/check-layout.mjs --content=stress every field at its budget, and
@@ -51,7 +51,8 @@ const { PNG } = require('pngjs')
 
 const KNOWN_PATH = fileURLToPath(new URL('./checks/layout-known.json', import.meta.url))
 const PORT = 4179
-// Extra query parameters for the --worlds pages, e.g. QUERY=mundos=tenue (spec 023).
+// Extra query parameters for the --worlds pages. The worlds' tint override
+// (spec 023, `mundos=`) is read in development builds only.
 const WORLD_QUERY = process.env.QUERY ? `&${process.env.QUERY}` : ''
 const BASE = `http://127.0.0.1:${PORT}`
 const reviewBuild = process.argv.find(arg => arg.startsWith('--out-dir='))?.slice('--out-dir='.length)

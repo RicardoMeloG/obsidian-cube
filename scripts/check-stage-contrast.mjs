@@ -11,7 +11,7 @@
 //
 //   npm run build && node scripts/check-stage-contrast.mjs
 //   --sizes=1366x768,2000x675,390x844   --locale=es   --url=http://127.0.0.1:5181
-//   QUERY=mundos=tenue  (extra query parameters for every page)
+//   QUERY=intro=0  (extra query parameters for every page; `mundos=` works on a dev server only)
 //
 // Per element it reports the worst pixel and the 5th percentile, so a single
 // anti-aliased line of the world crossing a glyph does not decide alone. Pass:
@@ -31,7 +31,8 @@ const SIZES = option('sizes', '1366x768,2000x675,390x844').split(',')
 const LOCALE = option('locale', 'es')
 const FACES = (process.env.FACES || 'agentic,products,systems,security,research,contact').split(',')
 const PASS = 4.5
-// Extra query parameters for every page, e.g. QUERY=mundos=tenue (spec 023).
+// Extra query parameters for every page. The worlds' tint override (spec 023,
+// `mundos=`) is read in development builds only: use it with --url on `vite`.
 // The site drops the query from the address once it has read it (faceUrl.ts),
 // so every load goes to this address again instead of reloading the page.
 const QUERY = process.env.QUERY ? `&${process.env.QUERY}` : ''
