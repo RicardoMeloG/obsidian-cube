@@ -429,10 +429,16 @@ try {
 
   // CU-11: the owner's rules: the CV is never on the site, no tracking.
   await useCase('CU-11', 'Owner rules: no CV to download, no third-party trackers, no cookies', async (problems) => {
-    const { context, page, close, settle } = await watchedPage(noWebglBrowser, problems)
     const hosts = new Set()
-    page.on('request', (request) => hosts.add(new URL(request.url()).host))
+    let cookies = 0
+    // Each address opens in a fresh context, as a first visit. A second page
+    // in the same tab takes the font from the first one's memory, and Chrome
+    // warns 3 s after its load that the preload went unused: the site's own
+    // warning on a reload (dt-47, recorded as debt), which slow content would
+    // otherwise reach while settle() waits. Nothing is excused for it.
     for (const path of ['/contact?intro=0', '/es/contacto?intro=0']) {
+      const { context, page, close, settle } = await watchedPage(noWebglBrowser, problems)
+      page.on('request', (request) => hosts.add(new URL(request.url()).host))
       await page.goto(`${BASE}${path}`)
       await idle(page, 'contact')
       // The links are read from the published content, not the bundled example.
@@ -440,12 +446,13 @@ try {
       const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')))
       const cv = links.filter((href) => /\.(pdf|docx?)(\?|$)|curr[ií]cul|resume|\bcv\b/i.test(href))
       expect(problems, cv.length === 0, `CV link on ${path}: ${cv.join(', ')}`)
+      cookies += (await context.cookies()).length
+      await close()
     }
     const own = new URL(BASE).host
     const foreign = [...hosts].filter((host) => host !== own)
     expect(problems, foreign.length === 0, `requests to other hosts: ${foreign.join(', ')}`)
-    expect(problems, (await context.cookies()).length === 0, 'the site set cookies')
-    await close()
+    expect(problems, cookies === 0, 'the site set cookies')
   })
 
   // CU-12: every address in both languages opens clean, on a desktop.
