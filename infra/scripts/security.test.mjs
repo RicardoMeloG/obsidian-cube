@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { patchArchive, verifySource } from './prepare-cdk.mjs'
+import { MINIMATCH, patchArchive, verifySource } from './prepare-cdk.mjs'
 const require = createRequire(import.meta.url)
 
 test('rejects a CDK source whose checksum is not the pinned upstream checksum', () => {
@@ -17,7 +17,7 @@ test('rejects an archive without the expected manifest and bundled dependency', 
 test('CDK resolves the patched minimatch installed by npm', () => {
   const cdkRoot = dirname(require.resolve('aws-cdk-lib/package.json'))
   const minimatch = require.resolve('minimatch/package.json', { paths: [cdkRoot] })
-  assert.equal(JSON.parse(readFileSync(minimatch, 'utf8')).version, '11.0.5')
+  assert.equal(JSON.parse(readFileSync(minimatch, 'utf8')).version, MINIMATCH)
 })
 
 test('CDK asset exclusions still match nested paths and brace patterns', () => {

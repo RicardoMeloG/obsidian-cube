@@ -7,6 +7,10 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const VERSION = '2.275.0'
+// The patched minimatch CDK resolves instead of its bundled 10.2.6: the first
+// release clear of every advisory npm audit knows (2026-12-02: GHSA-cf2h-pxjq-68xw,
+// GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75), pinned exactly.
+export const MINIMATCH = '11.0.10'
 const INTEGRITY = 'Gjj1tM3dQedhsI7MdwMvULF1PzgEO/zX0KFHU9xwZskkSL9057IZB4fJWm9nL+aaNU3TU+lNt8uB6d8QcZtUpQ=='
 const directory = new URL('../.vendor/', import.meta.url)
 const upstream = new URL(`aws-cdk-lib-${VERSION}.tgz`, directory)
@@ -38,7 +42,7 @@ export function patchArchive(tar) {
       if (pkg.name !== 'aws-cdk-lib' || pkg.version !== VERSION || pkg.dependencies.minimatch !== '^10.2.6' || !pkg.bundleDependencies.includes('minimatch')) {
         throw new Error('Unexpected CDK manifest; review the upstream package')
       }
-      pkg.dependencies.minimatch = '11.0.5'
+      pkg.dependencies.minimatch = MINIMATCH
       pkg.bundleDependencies = pkg.bundleDependencies.filter(name => name !== 'minimatch')
       const replacement = Buffer.from(JSON.stringify(pkg, null, 2) + '\n')
       const updated = Buffer.from(header)
@@ -74,7 +78,7 @@ export async function prepare() {
   // versions and operating systems. Both archives stay local and gitignored.
   const archive = patchArchive(gunzipSync(source))
   await writeFile(output, archive)
-  console.log(`Prepared CDK ${VERSION} with minimatch 11.0.5 (${archive.length} bytes)`)
+  console.log(`Prepared CDK ${VERSION} with minimatch ${MINIMATCH} (${archive.length} bytes)`)
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) await prepare()
