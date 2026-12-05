@@ -1,184 +1,211 @@
 # 025: Rich Detail Dialogs, the Place of the Evidence
 
-**Status:** draft (2026-12-05), not audited. A large change: it extends the kernel's content contract (`detail`), the admin's generated form, the publish rules, a gate (`check-layout.mjs`) and the machine layer; it also adds the design skill planned in dt-51.
-**Builds on:** ADR 002 (evidence before spectacle), ADR 003 (per-face accent and glyph), ADR 005 (content is the owner's; a pure kernel), ADR 006 (frontend architecture, tokens), spec 011 (compositions, the detail dialog, the admin's form and media, AD-03), spec 023 (the authored look: palette, type, open structure, icons, the 12 px floor), `docs/visual-direction.md`.
-**Prototype:** a scratch page outside the repository renders the SEGURIDAD dialog with invented content (§3.10); nothing of it ships.
+**Status:** draft (2026-12-05), revised after its first audit (`audit-1.md`, the same day); awaiting audit 2, then the owner's decisions. A large change: it extends the kernel's content contract (`detail`), the admin's generated form and its media upload, the publish rules, two gates (`check-layout.mjs`, `check-budget.mjs`) and the machine layer.
+**Builds on:** ADR 002 (evidence before spectacle), ADR 003 (per-face accent and glyph), ADR 005 (content is the owner's; a pure kernel), ADR 006 (frontend architecture, tokens), spec 011 (compositions, the detail dialog, layout budgets, the admin's form and media, AD-01, AD-03), spec 023 (the authored look: palette, type, open structure, the 12 px floor), `docs/visual-direction.md`, the obsidian-cube-designer skill (written on its own branch, dt-51 of the owner's pending-work panel).
+**Prototype:** a scratch page outside the repository renders the SEGURIDAD dialog with invented content (§3.12); nothing of it ships.
 **Units:** KiB, as `check:budget` prints them.
 
 ## 1. Problem
 
 The owner, on 2026-12-05: «los modales los pensé para precisamente mejorar lo rígido que es ahora el sitio y ampliar el contenido que ahora mismo el sitio quería reducirlo a solo títulos, esto ocurre con los demás modales, la idea es mantener la estética o filosofía de diseño que ahora tenemos con nuestra skill pero ampliarla a otros aspectos como implementar gráficos, imágenes, diseño siguiendo la misma filosofía».
 
-Today a face's detail dialog (`src/features/faces/DetailDialog.tsx`) can hold a title, a summary, a list of points and link tiles (`detail` in `src/kernel/siteContent.ts`). Spec 023 restyled it, but its content model is still a paragraph and a list. The single-screen stage is right to keep each face to a summary; what is missing is a place for the evidence a reader asks for next: figures, a method, cases, a timeline, an image of a certificate. For SEGURIDAD, which the owner wants to refocus on ethical hacking (method, anonymised cases, teaching), a paragraph and bullets cannot carry it.
+Today a face's detail dialog (`src/features/faces/DetailDialog.tsx`) holds a title, a summary, a list of points and link tiles (`detail` in `src/kernel/siteContent.ts`). The single-screen stage is right to keep each face to a summary; what is missing is the place for the evidence a reader asks for next: figures, a method, cases, a timeline, the image of a certificate. SEGURIDAD, which the owner wants to refocus on ethical hacking (method, anonymised cases, teaching), cannot carry that in a paragraph and bullets.
+
+**Why typed blocks here, when spec 011 AD-01 rejected free blocks.** AD-01 rejected a page builder for the stage: one screen, no scroll, a template per face with a budget per slot. The dialog is the opposite case: it is the long form and scrolls inside its own panel (`docs/visual-direction.md`, Deep-dive Pages). What keeps it from becoming a page builder is that the blocks are a closed set of typed kinds, at most twelve, each with its own budgets, drawn by the site, never free HTML or layout.
 
 ## 2. Outcome
 
-1. The detail dialog of every face can hold **blocks** the owner fills in the admin: figures, ranked bars, a line, a timeline, method steps, cases (problem, action, result), evidence images with caption, free text, and the existing links (§3.1).
-2. Charts are **drawn by the site** as inline SVG from the owner's numbers, without a chart library, in spec 023's language: the face's accent for the data, one context gray, hairlines, text in the ink tokens, no gradient or glow (§3.5).
-3. A long dialog gets an **index** of its sections, scrolls inside its own panel, and works on a phone (§3.3).
-4. The **first view does not grow**: the blocks' code and images load when a dialog opens (§3.4).
-5. Every chart has a **text equivalent**, every image an alternative text, contrast holds at 4.5:1 over the dialog surface (§3.6).
-6. Evidence images go through a **privacy rule** before they can be published (§3.7).
-7. The look is written down once, as the **obsidian-cube-designer** skill, which dt-51 planned and nobody wrote (§3.9).
+1. The detail dialog of every face can hold **blocks** the owner fills in the admin: figures, ranked bars, a line, a timeline, method steps, cases (problem, action, result), evidence images with caption, and text (§3.1).
+2. Charts are **drawn by the site** from the owner's numbers, without a chart library, in spec 023's language (§3.6).
+3. A long dialog gets an **index**, scrolls inside its panel, and works on a phone (§3.4).
+4. The **first view grows only by the schema** the kernel already parses at load, measured and recorded; the blocks' renderer, its styles and images load when a dialog opens (§3.5).
+5. Every chart has a **text equivalent**, every image an alternative text, text at 4.5:1 and marks at 3:1 over the dialog surface (§3.7).
+6. Uploaded images carry **no metadata**, enforced by the server; evidence images pass a **publish reminder** (§3.8).
 
 ## 3. Design
 
 ### 3.1 The content model
 
-`detail` keeps its four fields (`title`, `summary`, `points`, `links`), so every published document still parses and renders as today. It gains one optional field:
+`detail` keeps its four fields (`title`, `summary`, `points`, `links`), so every published document parses and renders as today. It gains one optional field, `blocks`: an ordered list of typed blocks (a discriminated union on `kind`, which the admin already renders as a select, §3.10).
 
-- `blocks`: up to 12 blocks, rendered between the points and the links, in the owner's order. Each block is one object of a discriminated union on `kind` (the admin's form already renders unions as a select of options, `server/admin/form.js`), and each may carry a `heading` (up to 32 characters) that names it in the index.
+**Where the rules live** (as spec 011 does for the stage): the schema in `src/kernel/siteContent.ts` holds the shape (kinds, required fields, numbers as numbers, `value ≥ 0`, list lengths); the length budgets live in `src/kernel/layoutBudgets.json` under kind-aware keys (`detail.blocks.bars.items.label`, …) and are enforced by `publishRules.ts`, which also checks what a schema cannot (the `highlight` index inside `items`, at most twelve blocks). Rich-text budgets count visible characters (`visibleLength`).
 
-| `kind` | Fields (limits) | Renders as |
+Every block has a `heading` (up to 32 characters, plain text): the section's title in the dialog and its entry in the index. A chart's heading is its title; there is no second title field.
+
+| `kind` | Fields: limits, plain (P) or rich (R) text | Renders as |
 |---|---|---|
-| `figures` | `items`: 2 to 4 of `{ value` (up to 10 characters: «12», «100 %», «4,2 s»), `label` (up to 60) `}` | A row of figures separated by hairlines; the value in Instrument Sans semibold, proportional figures |
-| `bars` | `title` (up to 60), `unit` (optional, up to 12), `items`: 2 to 8 of `{ label` (up to 28), `value` (a number ≥ 0) `}`, `highlight` (optional index), `caption` (optional, up to 160) | Horizontal bars from one baseline, largest first unless the order is natural; the value printed at each tip |
-| `line` | `title`, `unit` (optional), `points`: 3 to 12 of `{ label` (up to 10), `value` `}`, `caption` (optional) | One series: a 2 px line, the last point marked and labelled |
-| `timeline` | `items`: 2 to 10 of `{ when` (up to 16: «2019–2022»), `title` (up to 60), `text` (rich text, up to 200) `}` | A vertical list joined by a hairline, the period in the accent |
-| `steps` | `items`: 3 to 6 of `{ title` (up to 32), `text` (up to 140) `}` | Columns on a desktop, a list on a phone, numbered with plain figures |
-| `cases` | `items`: 1 to 4 of `{ title` (up to 48), `context` (up to 64: sector · system · role), `problem`, `action` (up to 220 each), `result` (up to 160) `}` | Rows with hairlines; problem, action and result side by side on a desktop |
-| `evidence` | `image` (the admin's media reference, AD-03), `caption` (up to 160), `text` (rich text, optional, up to 300), `redacted` (boolean, §3.7) | The image with its caption beside a short text |
-| `text` | `body` (rich text, up to 900) | A paragraph section, for what fits no other block |
+| `figures` | `items`: 2 to 4 of `value` (P, up to 10: «12», «100 %», «4,2 s») and `label` (P, up to 60) | A row of figures separated by hairlines |
+| `bars` | `unit` (P, optional, up to 12); `items`: 2 to 8 of `label` (P, up to 28) and `value` (number ≥ 0); `highlight` (optional index); `order` (`value` by default, or `given` for an order of its own); `caption` (P, optional, up to 160) | Horizontal bars from one baseline, the value printed at each tip |
+| `line` | `unit` (P, optional, up to 12); `points`: 3 to 12 of `label` (P, up to 10) and `value` (number ≥ 0); `caption` (P, optional, up to 160) | One series from a zero baseline; the last point marked and labelled |
+| `timeline` | `items`: 2 to 10 of `when` (P, up to 16), `title` (P, up to 60), `text` (R, up to 200 visible) | A vertical list joined by a hairline, a short accent tick at each period |
+| `steps` | `items`: 3 to 6 of `title` (P, up to 32) and `text` (P, up to 140) | Columns on a desktop, a list on a phone; plain tabular numbers |
+| `cases` | `items`: 1 to 4 of `title` (P, up to 48), `context` (P, up to 64: sector · system · role), `problem` and `action` (R, up to 220 visible each), `result` (R, up to 160 visible) | Rows with hairlines; problem, action and result side by side on a desktop |
+| `evidence` | `image` (the admin's media reference, AD-03), `caption` (P, up to 160), `text` (R, optional, up to 300 visible), `redacted` (boolean, §3.8) | The image with its caption beside a short text |
+| `text` | `body` (R, up to 900 visible) | A paragraph section |
 
-Numbers are numbers in the document (the schema refuses a string where a value is expected), so the site, not the owner, draws the geometry. Units and labels are text. No block takes HTML other than the rich text the rest of the content already allows (spec 011; the sanitizer of `sanitizeRichText.ts`).
+No block takes HTML other than the rich text the rest of the content allows (`sanitizeRichText.ts`). Numbers are written with the locale's format when rendered (`Intl.NumberFormat`, `es` or `en`).
 
-The limits are the budgets of each field, written in `src/kernel/layoutBudgets.json` like the stage's, so `check:layout --content=stress` fills every block at its budget (§3.8).
+**Defensive rendering.** The renderer never trusts the publish rules alone (a stale document, an older admin): a `highlight` out of range is ignored; one bar or all zeros still draw (bars at zero with their values printed); blocks after the twelfth are dropped; an unknown `kind` is skipped.
 
-### 3.2 The dialog's size
+### 3.2 Example content and the entry bundle
 
-A dialog with blocks is wider and taller than today's: `min(58rem, 100vw − 2·edge)` by `min(88vh, 56rem)`, against `46rem` by `min(76vh, 46rem)` for a dialog without blocks (D-1). The panel, surface, border and close button are spec 023's; nothing else of the shell changes.
+`siteContent.ts` imports `site.example.{en,es}.json` statically and parses them at load (they fill faces the owner has not written), so whatever they hold is in the entry bundle, and `normalizeSections` copies an example face's `detail` into an owner face that has none.
 
-### 3.3 Rendering, index and scroll
+- **The bundled examples carry no blocks.** An owner face never inherits example blocks, and the entry bundle does not grow by example content.
+- **The all-kinds content is a fixture** outside the bundle (`scripts/checks/fixtures/detail-blocks.json`, invented text, `/examples/` images, `redacted: true`), used by the kernel and renderer tests and by `stressContent.mjs` (§3.9).
+- **The schema itself is in the entry**, since the kernel parses content at load: its growth is measured at the build and recorded in `budget.json` (§3.5).
 
-- **Order:** eyebrow, title, summary, points, then the blocks, then the links.
-- **Index:** when three or more blocks carry a `heading` (D-6), a row of in-dialog links sits under the summary, sticky at the top of the scroll area, in sentence case at 13 px; the section in view is marked with a 2 px underline in the accent. A link moves focus to its section's heading, so keyboard and screen-reader users land where sighted users do. On a phone the index scrolls sideways.
-- **Scroll:** the panel's own scroll, as today (`overscroll-behavior: contain`, the page locked behind). `scroll-behavior: smooth` only without `prefers-reduced-motion`.
-- **Focus trap, Escape, backdrop click and focus return** are the dialog's existing contract (`checkBehaviour` in `check-layout.mjs` already tests it) and must keep passing with blocks inside; the trap's focusable list gains the index links and the «Ver como tabla» buttons.
-- **Phone:** one column for every block; figures two per row; charts at full width with their text at 12 px.
+### 3.3 The dialog's size and accent
 
-### 3.4 Loading: the first view does not grow
+A dialog with blocks is `min(58rem, 100vw − 2·edge)` by `min(88vh, 56rem)`; without blocks it keeps `46rem` by `min(76vh, 46rem)` (D-1). The panel, surface, border and close button are spec 023's. The dialog receives the active face's accent as `--section-accent` from `Experience.tsx` (today only the stage and the dock set it), which the charts and ticks use.
 
-The dialog shell stays where it is. The blocks' renderer, its chart code and the timeline live in a separate chunk loaded with `React.lazy` when a dialog with blocks opens; while it loads, the shell shows the title and summary it already has. Images use `loading="lazy"`, `decoding="async"` and their stored `width`/`height`, so nothing shifts when they arrive. `check:budget` must report the same first view within 1 KiB (the lazy import), and the new chunk must not be preloaded by any page.
+### 3.4 Order, index and scroll
 
-### 3.5 Charts in spec 023's language
+- **Order:** eyebrow, title, summary, points, the index, the blocks, the links.
+- **Index:** shown when three or more blocks exist (D-6); one entry per block heading, plus «Enlaces» when the dialog has links (their section takes that heading from `copy.ts`). It sits below the title row, sticky at the top of the scroll area, with right padding that clears the close button (the close button stays in the panel's corner, outside the scroll area, as today).
+- **Navigation:** an index link prevents the default jump, scrolls the panel to its section and moves focus to the section's heading (`tabindex="-1"`), so keyboard and screen-reader users land where sighted users do. `scroll-margin-top` equals the index's height. The current entry is marked with a 2 px underline in the accent, from an `IntersectionObserver` on the headings inside the panel.
+- **Scroll:** the panel's own (`overscroll-behavior: contain`, the page locked). Smooth scrolling only without `prefers-reduced-motion`.
+- **Focus trap:** today's contract (`checkBehaviour`). Its focusable list gains the index links and the «Ver como tabla» buttons and now skips elements that are hidden, inert or not rendered, so a loading or collapsed block never traps focus.
+- **Phone:** one column for every block; figures two per row; the index scrolls sideways.
+
+### 3.5 Loading and the budget
+
+- **The blocks' renderer** (charts, timeline, cases, evidence, index) is a chunk loaded with `React.lazy` when a dialog with blocks opens; meanwhile the shell shows the title, summary and points it already has.
+- **Its styles** live in its own stylesheet, `src/features/faces/blocks/blocks.css`, imported by the chunk, written with the tokens and no Tailwind utilities, so they ship with the chunk and not in the entry stylesheet (Tailwind compiles every utility it finds into the entry). `DetailDialog.css` gains only the wider size.
+- **Images** use `loading="lazy"`, `decoding="async"` and their stored `width` and `height`.
+- **The measure.** Before the build, `check:budget` on `main` gives the baseline (recorded in the build's audit). The acceptance: the first view grows by no more than the schema's measured growth (expected under 2 KiB), and the limit in `budget.json` is then lowered with `--update` to the new figure. If the growth does not fit in today's headroom, the raise is a dated entry in `budget.json` (D-9).
+- **No page may reference the blocks.** `check-budget.mjs` gains a check: no page's preload or stylesheet links name the blocks chunk or its stylesheet (`DetailBlocks-*`).
+
+### 3.6 Charts in spec 023's language
 
 The method is the dataviz skill's, with the site's parameters:
 
-- **Form by job.** Figures for a handful of headline numbers; ranked horizontal bars to compare magnitudes; one line for change over time; a timeline for a sequence of periods. No pie or donut, no dual axis, no area fill, no stacked or multi-series chart in this release (§4).
-- **Colour.** The emphasis form only: the face's accent (`visual.json`) for the data and one context gray, a new token `--color-chart-context` (`#5b6472`), for the bars that are not the point when `highlight` is set. Text never wears the accent: labels, values and axes use the ink tokens (`--color-ink-50` for values, `--color-ink-400` for labels). Gridlines are hairlines at the dialog's hairline colour, solid.
-- **Validated, not eyeballed** (the skill's `validate_palette.js`, dark mode, the dialog surface `#0c0e1e`, each accent against the context gray): separation under colour-vision deficiency between ΔE 17.4 (PRODUCTS, protan) and 36.7 (CONTACT), normal vision between 21.2 and 38.8, marks at 3:1 or more against the surface, for all six example accents. The validator's lightness-band and chroma-floor checks fail for these accents: they are categorical-palette checks, and the faces' accents are muted on purpose (spec 023); the emphasis form does not need them. A categorical chart would need its own palette and decision.
-- **Marks.** Bars 14 px thick (under the skill's 24 px cap), square at the baseline and 4 px rounded at the data end; lines 2 px with round joins; the end point 8 px with a 2 px ring in the surface colour; no stroke around marks.
-- **Text never scales with the drawing.** A chart is drawn at its real pixel width (measured, redrawn on resize), never by stretching a `viewBox`, so its labels stay at 12 px on a phone; bars are HTML rows (label, track, value) whose label moves above the bar on narrow screens. The prototype's first capture shrank the labels to about 9 px through a scaled `viewBox`, which is how this rule was found.
-- **Labels.** Bars print their value at the tip (at most eight bars, so it stays readable); the line labels only its last value; the title names a single series, so no legend box. Axis labels and values at 12 px, never below.
-- **Interaction.** A line's points show their value on hover and on keyboard focus (D-3); bars need none, since every value is printed. Each chart has a «Ver como tabla» button that shows its data as a real table below it.
-- **No decoration.** No gradients, glow, shadows, 3D or animation of the marks; under reduced motion nothing moves at all.
+- **Form by job.** Figures for headline numbers; ranked horizontal bars to compare magnitudes; one line for change over time; a timeline for periods. No pie or donut, dual axis, area fill, stacked or multi-series chart (§4).
+- **Colour.** The emphasis form: the face's accent for the data; one context gray, a new token `--color-chart-context` (`#5b6472`), for the bars that are not the point when `highlight` is set (without `highlight`, every bar is in the accent). Text never wears the accent: values in `--color-ink-50`, labels and axes in `--color-ink-400`; the accent appears only in marks, the timeline's ticks and the index's underline. Gridlines are hairlines, solid.
+- **Validated, not eyeballed** (the skill's `validate_palette.js`, dark mode, surface `#0c0e1e`, each example accent against the context gray): separation under colour-vision deficiency from ΔE 17.4 (PRODUCTS, protan) to 36.7 (CONTACT), normal vision from 21.2 to 38.8, marks at 3:1 or more. Its lightness-band and chroma-floor checks fail for these accents: they are checks for categorical palettes, and spec 023's accents are muted on purpose; the emphasis form does not need them. The owner's own accents (`visual.json`) are not known to the repository: a unit test runs the contrast check on the example accents, and the admin warns on publish when an accent falls under 3:1 against the dialog surface.
+- **Marks.** Bars 14 px thick at every size (under the skill's 24 px cap), square at the baseline, 4 px rounded at the data end, separated by space (they never touch, so the skill's 2 px surface gap is not needed); lines 2 px with round joins; the end point 8 px with a 2 px ring in the surface colour.
+- **Text never scales with the drawing.** A chart is drawn at its real pixel width (measured, redrawn on resize), never by stretching a `viewBox`, so its labels stay at 12 px on a phone. Bars are HTML rows (label, track, value) whose label moves above the bar on narrow screens. The prototype's first capture shrank the labels to about 9 px through a scaled `viewBox`; that is how the rule was found.
+- **Labels.** Bars print their value at the tip (at most eight bars); the line labels only its last value; x labels are thinned (every other, then every third) when they would come closer than 48 px; three horizontal gridlines on clean values from zero. A single series needs no legend box: the heading names it.
+- **Interaction.** The line's points answer hover and keyboard focus with their label and value (D-3). Bars have no tooltip, a named deviation from the skill: every value is printed. Each chart has a «Ver como tabla» button that shows its data as a real table below it.
+- **Numbers.** Figures and axis values in tabular figures, except the large headline values of `figures`, which keep proportional figures (the skill's rule); step numbers are plain tabular figures in the ink, without the accent.
+- **Icons.** The dialog's icons (link arrows, the table toggle) are the fine line icons of the rest of the interface (16 px, 1.5 px stroke), as the owner decided on 2026-12-05 for the whole site.
+- **No decoration.** No gradients, glow, shadows, 3D or animation of the marks.
+- **Styles under the CSP.** `style-src 'self'` has no `'unsafe-inline'`. React's `style` prop goes through the CSSOM, which the policy allows (the stage already sets `--section-accent` that way, `StageView.tsx`); bar widths and chart sizes are set through it or through classes, never as `style` attributes inside HTML or SVG strings.
 
-### 3.6 Accessibility
+### 3.7 Accessibility
 
-- Each chart is an `svg` with `role="img"` and an accessible name that says what it shows and its extreme values; its table is the complete equivalent.
-- Every evidence image has an alternative text (the admin already requires one, AD-03) and a visible caption.
-- Text over the dialog surface meets 4.5:1 (the ink tokens already do: `#a6afbc` is 9.1:1 on the page); chart marks meet 3:1 against the surface (§3.5).
-- Headings form an outline under the dialog's `h2` (`h3` per headed block).
-- axe finds no violation in an open dialog with every block kind, at 1366×768 and 390×844, in both locales.
+- Each chart's SVG has `role="img"` and an accessible name with what it shows and its extremes; its table is the complete equivalent.
+- Every evidence image has an alternative text (AD-03) and a visible caption.
+- Text at 4.5:1 over the dialog surface (the ink tokens: `#a6afbc` is 9.1:1); marks at 3:1 (§3.6).
+- One `h3` per block under the dialog's `h2`.
+- axe finds no violation in an open dialog with every block kind (§3.9).
 
-### 3.7 Evidence images and privacy
+### 3.8 Images: metadata and the evidence reminder
 
-Images come only from the admin's media library (`MediaRefSchema`, stored under their content hash in `/content/media/`), so the CSP does not change (`img-src 'self' data: blob:`). The admin already resizes and encodes them as WebP in the browser; re-encoding through a canvas drops the file's metadata (EXIF, location), which the acceptance checks.
+Images come only from the admin's media library (`MediaRefSchema`, `/content/media/`), so the CSP does not change. The admin's page re-encodes uploads to WebP through a canvas, which writes no metadata; but the server only checks the RIFF/WEBP header and stores the bytes, so a request that bypasses the form could store an EXIF or XMP chunk.
 
-An `evidence` block carries `redacted`, a box the owner ticks to confirm the image shows no RUT or other identity number, no signature, no third person's name or face, no client name, logo or system detail under a confidentiality agreement. The publish rules (`src/kernel/publishRules.ts`) refuse an owner document with an evidence block whose box is not ticked (D-5). The rule is a reminder that makes the owner look, not a detector; the admin shows the same list next to the box.
+- **The server enforces it:** the media upload parses the WebP chunks and refuses a file with an `EXIF` or `XMP ` chunk, with a message (the form never produces one, so only a bypass meets it). The future admin Lambda (ADR 004) uses the same code.
+- **The test:** a unit test feeds a WebP with an EXIF chunk to the media store (refused) and one without (stored); an end-to-end check uploads a GPS-tagged JPEG through the form's `toWebp` path and inspects the stored bytes for `EXIF`/`XMP `.
+- **The evidence reminder (D-5):** an `evidence` block has `redacted`, a box the owner ticks to confirm the image shows no RUT or other identity number, no signature, no third person's name or face, no client name, logo or confidential system detail. The publish rules refuse an owner document with an unticked box; example and fixture content are exempt (their images are the committed neutral ones). The rule checks nothing about the image itself: it makes the owner look, and the admin shows the same list beside the box. Cases follow the idea in text: sector, kind of system and role, never the client or an exploitable detail (the admin's hint).
 
-Cases follow the same idea in text: sector, kind of system and role, never the client or an exploitable detail (the admin's hint under `cases`).
+### 3.9 The machine layer and the gates
 
-### 3.8 The machine layer and the gates
+- **Machine text.** `src/kernel/seo/faceText.ts`, which both renderers use, gains the blocks as plain text entries: figures as «value label», a chart as its rows, a case as its three lines, a timeline as its periods, an image as its alternative text and caption. They appear in the face and profile pages and in `llms.txt` (D-4), not in `renderStaticBody` (the first view's HTML), so the first view does not grow.
+- **`check:layout --content=stress`.** `stressContent.mjs` gives SEGURIDAD's `detail` the twelve-block maximum from the fixture, every kind present, every field at its budget, and a call to action without a target, which opens the detail. A new check clicks it and, with the dialog open:
+  - at 1366×768, 1600×725 and 390×844, in both locales;
+  - fails on horizontal overflow of the scroll area (`scrollWidth > clientWidth`);
+  - fails when any text node inside the dialog has a computed font size under 12 px;
+  - fails when two chart labels' bounding boxes intersect, or a label leaves its chart's box (labels carry `data-chart-label`);
+  - runs axe on the open dialog;
+  - scrolls to the end and checks the last block is reachable.
+- **`checkBehaviour`** keeps its pass on AGENTIC with the built content, and gains a second pass on the stress SEGURIDAD dialog: focus trap with the index links, Escape, focus return.
+- **Known failures** start empty for the new check (`scripts/checks/layout-known.json`).
+- **`check:budget`** as §3.5; **`check:tokens`**: the context gray is a token, no colour literal in the blocks.
 
-- **Static HTML and `llms.txt`** (`src/kernel/seo/`): the blocks' text is published as plain text under the face (figures as «value label», a chart as its table, a case as its three lines, a timeline as its periods), so the evidence is readable without JavaScript and by search engines (D-4). Images appear by their alternative text.
-- **`check:layout`** opens one face's dialog with every block kind at its budget (`--content=stress`), at the default matrix's desktop and phone sizes, and fails on horizontal overflow, text under 12 px, a chart whose labels collide or leave its box, or an axe violation; `checkBehaviour` keeps the keyboard contract with blocks present.
-- **`check:budget`** as §3.4.
-- **`check:tokens`**: the context gray is a token; no colour literal in the block components.
+### 3.10 The admin
 
-### 3.9 The obsidian-cube-designer skill
+The generated form (`server/admin/form.js`, `form-kit.js`, `form-media.js`) renders the blocks with these fixes:
 
-dt-51 planned a skill of our own, so any session or agent designs the site the same way; it was never written. This spec writes it, before the build, and the build is reviewed against it (D-7):
-
-- **Where:** `.claude/skills/obsidian-cube-designer/SKILL.md` in the repository.
-- **Single source:** it points to `docs/visual-direction.md` and spec 023 for the rules and does not copy them, so the rules live in one place.
-- **What it adds:** the procedure (propose two or three directions, discard the most expected one, score with the prohibited list and the nine harmony rules of spec 023's audit before delivering), the chart and image rules of this spec, and examples: the approved captures of spec 023 and this spec's prototype.
-- **Review, not source:** the installed apple-design skill stays a reviewer (spec 023); this skill is the source.
-
-### 3.10 The prototype
-
-A scratch page, outside the repository, renders the SEGURIDAD dialog with invented content (no real client, figure or certificate): the index, the method in five steps, four figures, a ranked bar chart with one highlighted category, a line, two anonymised cases, an evidence image with its data covered, and the links. It uses the site's token values, its two fonts and the dialog's surface over a capture of the real SEGURIDAD face. The owner looks at it before deciding; it is not a design to copy verbatim, and the build follows this spec, not the scratch page.
+- the union's label comes from the schema's metadata title (today it is hard-coded as «Plantilla»);
+- the union's per-option stash follows an item when the list is reordered or an item removed (today it is keyed by path);
+- number inputs take `min`, `max` and `step` from the schema, and clearing an optional number removes the key instead of writing 0;
+- a `description` metadata field shows a hint under any field (today hints exist only for rich text), used for the cases, the evidence box and the figures;
+- folded list items preview the block's kind and heading;
+- a validation error inside a folded item opens it.
 
 ### 3.11 Each face's intended use
 
-Content stays the owner's (ADR 005); these are the uses the block kinds were chosen for, not text.
+Content stays the owner's (ADR 005); these are the uses the kinds were chosen for.
 
 | Face | Blocks |
 |---|---|
-| SEGURIDAD | The ethical hacking method (`steps`); figures (assessments, critical findings closed before production, teaching cohorts); findings by category (`bars`); time to fix (`line`); anonymised cases; the teaching certificate (`evidence`, redacted); links to the Panel Operativo's assessment report and threat model |
-| PRODUCTOS | Figures of Iron Bastion and the Panel Operativo (tests, users, releases); a case per product; screenshots as `evidence` |
-| SISTEMAS | The trajectory (`timeline`); figures (years, systems in production); a migration as a case |
+| SEGURIDAD | The ethical hacking method (`steps`); figures (assessments, critical findings closed before production, teaching cohorts); findings by category (`bars`); time to fix (`line`); anonymised cases; the teaching certificate (`evidence`); the links to the Panel Operativo's assessment report and threat model |
+| PRODUCTOS | Figures of Iron Bastion and the Panel Operativo; a case per product; screenshots as `evidence` |
+| SISTEMAS | The trajectory (`timeline`); figures; a migration as a case |
 | AGÉNTICO | The method's loop (`steps`); figures from the repository (specs, audits, tests) |
 | INVESTIGACIÓN | The preprint's argument (`text`); its timeline |
 | CONTACTO | Usually none; the face already is the action |
+
+### 3.12 The prototype
+
+A scratch page outside the repository renders the SEGURIDAD dialog with invented content (no real client, figure or certificate) over a capture of the real face: the index, five method steps, four figures, ranked bars with one highlighted category, a line, two cases, a covered certificate and the links. It showed two faults this revision fixes: chart labels shrinking with a scaled `viewBox` (§3.6), and the sticky index running under the close button (§3.4). The build follows this spec, not the scratch page.
 
 ## 4. Non-goals
 
 - Multi-series, stacked, categorical, pie or donut charts; maps; animated charts.
 - Images from outside the admin's library; video.
-- A separate deep-dive page per face (the dialog is the long form; `docs/visual-direction.md`, Deep-dive Pages).
-- The owner's text, figures and images: his, entered in the admin after the build.
+- A separate deep-dive page per face.
+- The owner's text, figures and images: his, in the admin after the build.
 - The CV request form (sg-02).
 
 ## 5. Risks
 
-- **Overloaded dialogs.** Twelve blocks can become a dashboard, which `docs/visual-direction.md` prohibits («busy sci-fi dashboards»). The limits, one chart kind per job and the skill's review keep it an editorial page; the owner sees the stress capture.
-- **Unverifiable figures.** A number without a source reads as marketing. The admin's hint asks for figures the owner can back; the guion (dt-52) is where he says where each comes from.
-- **Confidentiality.** §3.7; the box makes the owner look, it does not prove the image is clean.
-- **The dialog's chunk on a slow connection.** The shell shows title and summary at once; the blocks follow.
+- **Overloaded dialogs.** Twelve blocks can become a dashboard, which `docs/visual-direction.md` prohibits. The closed kinds, the limits and the skill's review keep it an editorial page; the owner sees the stress capture.
+- **Unverifiable figures.** A number without a source reads as marketing; the admin's hint asks for figures the owner can back, and the design script (dt-52) records where each comes from.
+- **Confidentiality.** §3.8: the box makes the owner look; it does not prove the image is clean.
+- **The chunk on a slow connection.** The shell shows title, summary and points at once.
 
 ## 6. Stages
 
 | Stage | Content | Exit |
 |---|---|---|
-| S0 | The skill (§3.9) | Written, reviewed by the owner with the prototype |
-| S1 | Kernel: `detail.blocks`, budgets, publish rules; admin form; examples with every block kind (invented, example domain images) | Kernel and admin tests; `check:admin` round-trips the blocks |
-| S2 | Rendering: the lazy blocks chunk, charts, index, wider dialog, phone | Unit tests of the chart geometry (scales, ordering, label placement); captures |
-| S3 | Gates and machine layer: `check:layout` dialog checks with stress content, `check:budget`, `check:tokens`, static HTML and `llms.txt` | All gates green, including `--content=stress` and `--full` |
-| S4 | Documents: `docs/visual-direction.md` (charts and images), `docs/architecture.md`, spec 011's note on the dialog, `specs/README.md` | `check:docs` |
+| S1 | Kernel: `detail.blocks`, budgets, publish rules (highlight, count, evidence box, accent warning), defensive limits; the fixture; `faceText.ts` | Kernel tests; the bundled examples unchanged |
+| S2 | Admin: the form fixes of §3.10; the server's metadata refusal | `check:admin` round-trips every kind; media store tests |
+| S3 | Rendering: the lazy chunk and its stylesheet, charts, index, wider dialog, accent, focus trap filter | Unit tests (geometry, scales, label thinning, tables, accessible names, defensive cases); captures |
+| S4 | Gates: `stressContent.mjs`, the dialog check, `checkBehaviour`'s second pass, `check-budget.mjs`'s chunk check, `budget.json` | Every gate green, including `--content=stress` with `--full` |
+| S5 | Documents: `docs/visual-direction.md` (charts and images), `docs/architecture.md`, spec 011's note on the dialog, `specs/README.md` | `check:docs` |
 
 ## 7. Acceptance
 
-1. A published document without `blocks` renders exactly as before (a snapshot of today's dialog per face).
-2. Every block kind validates its limits in the kernel, round-trips through the admin's form (`check:admin`) and renders in the dialog in both locales.
-3. `check:layout --content=stress` (default and `--full`) opens a dialog with every block at its budget and finds no overflow, no text under 12 px, no collided or clipped chart label and no axe violation, at 1366×768, 1600×725 and 390×844; `checkBehaviour` passes with blocks.
-4. `check:budget`: the first view within 1 KiB of the build before this change; the blocks chunk is not preloaded.
-5. Each chart's accessible name and table match its data (unit test); the line's points answer hover and keyboard focus.
-6. An owner document with an unticked `evidence.redacted` is refused by the publish rules; an image uploaded through the admin has no EXIF block (checked on a test image with a GPS tag).
-7. The static HTML and `llms.txt` carry the blocks' text (unit tests in `src/kernel/seo/`).
-8. `check:tokens` 0, `check:docs` 0, lint, types and tests green; the owner reviews captures of the SEGURIDAD dialog with example content at 1366×768 and 390×844 before the merge.
+1. **Unchanged without blocks:** a document without `blocks` renders as before. A unit test snapshots the dialog's DOM for each example face's detail on `main` before S3 and compares it after.
+2. **Every kind** validates its shape (schema) and budgets (publish rules), round-trips through the admin (`check:admin`), and renders in both locales; the defensive cases of §3.1 have tests.
+3. **The stress check:** `check:layout --content=stress` (default and `--full`) passes the dialog check of §3.9 at 1366×768, 1600×725 and 390×844; `checkBehaviour` passes both passes.
+4. **The budget:** the first view grows by no more than the schema's measured growth against the recorded baseline; the limit is lowered with `--update` (or raised by a dated entry under D-9); no page references the blocks chunk or its stylesheet.
+5. **Charts:** each chart's accessible name and table match its data; the line's points answer hover and focus; labels stay at 12 px at 390 px (unit test of the label thinning plus the stress check).
+6. **Images:** the media store refuses a WebP with an EXIF or XMP chunk; a GPS-tagged JPEG uploaded through the form is stored without either; an owner document with an unticked `evidence.redacted` is refused, an example one is not.
+7. **Machine text:** the face pages and `llms.txt` carry the blocks' text; `renderStaticBody` does not (tests in `src/kernel/seo/`).
+8. **The rest:** `check:tokens` 0, `check:docs` 0, lint, types and the full suite green, with the new tests: the kernel's blocks and budgets, publish rules, the fixture, the media store, `faceText`, the chart geometry and thinning, the focus trap filter, the index navigation, the defensive renderer and `stressContent`. The owner reviews captures of the SEGURIDAD dialog with the fixture at 1366×768 and 390×844 before the merge.
 
 ## 8. Decisions for the owner
 
-- **D-1. The dialog's size with blocks.** (a) Wider and taller only when the face has blocks (58 rem by 88 vh); (b) one size for every dialog. Recommended: (a): a face without blocks keeps today's reading width.
-- **D-2. The chart kinds of the first release.** (a) Figures, bars, line and timeline; (b) also a meter and a segmented bar. Recommended: (a); the others when a face needs them.
-- **D-3. Hover on charts.** (a) The line's points answer hover and focus, the bars print their values, every chart has its table; (b) tables only, no hover. Recommended: (a).
-- **D-4. The blocks in the static HTML and `llms.txt`.** (a) Yes, as text; (b) only in the dialog. Recommended: (a): the evidence is what search engines and readers without JavaScript should find.
-- **D-5. Evidence images.** (a) The «datos tapados» box is required to publish; (b) a written guide only. Recommended: (a).
-- **D-6. The index.** (a) Shown when three or more blocks carry a heading; (b) always; (c) never. Recommended: (a).
-- **D-7. The skill.** (a) Written first (S0) and used to review the build; (b) later, separately. Recommended: (a): the owner asked to extend the philosophy, and writing it down first is how it extends without drifting.
-- **D-8. Which faces.** (a) All six can use blocks from the build on; the owner fills SEGURIDAD first; (b) SEGURIDAD only in this build. Recommended: (a): the model is the same for all, and an empty `blocks` changes nothing.
+- **D-1. The dialog's size with blocks.** (a) Wider and taller only when the face has blocks (58 rem by 88 vh); (b) one size for every dialog. Recommended: (a).
+- **D-2. The chart kinds of the first release.** (a) Figures, bars, line and timeline; (b) also a meter and a segmented bar. Recommended: (a).
+- **D-3. Reading chart values.** (a) The line's points answer hover and focus, the bars print their values, every chart has its table; (b) tables only. Recommended: (a).
+- **D-4. The blocks' text for machines.** (a) In the face and profile pages and `llms.txt`, not in the first view's HTML; (b) only in the dialog. Recommended: (a).
+- **D-5. The evidence reminder.** (a) The «datos tapados» box is required to publish owner content; it checks nothing about the image, it makes the owner look; (b) a written guide only. Recommended: (a).
+- **D-6. The index.** (a) Shown with three or more blocks; (b) always; (c) never. Recommended: (a).
+- **D-7. Which faces.** (a) All six can use blocks from the build on; the owner fills SEGURIDAD first; (b) SEGURIDAD only. Recommended: (a).
+- **D-8. The design skill.** (a) The build is reviewed against the obsidian-cube-designer skill (written on its own branch) before the merge; (b) no skill review. Recommended: (a).
+- **D-9. If the schema's growth does not fit the first-view headroom.** (a) Raise the limit by the measured amount in a dated entry; (b) move the blocks' schema out of the load-time parse (a larger change to the kernel). Recommended: (a): an expected growth under 2 KiB does not justify reshaping the kernel.
 
 ## 9. Files
 
-- **Kernel:** `src/kernel/siteContent.ts` (`detail.blocks`), `src/kernel/layoutBudgets.json`, `src/kernel/publishRules.ts`, `src/kernel/seo/renderSeo.ts`, `src/kernel/seo/renderMachine.ts`, their tests.
-- **Interface:** `src/features/faces/DetailDialog.tsx` and `.css`; new `src/features/faces/blocks/` (the lazy chunk: `DetailBlocks.tsx`, `BarChart.tsx`, `LineChart.tsx`, `Timeline.tsx`, `Figures.tsx`, `Steps.tsx`, `Cases.tsx`, `Evidence.tsx`, `chartScale.ts` and tests); `src/styles/tokens.css` (`--color-chart-context`); `src/features/content/copy.ts` (index, «Ver como tabla»).
-- **Admin:** `server/admin/form.js` if the union needs it; the hints of `cases` and `evidence`.
-- **Content examples:** `public/content/site.example.{es,en}.json` (one face with every block kind, invented content, `/examples/` images).
-- **Gates:** `scripts/check-layout.mjs` (the dialog under stress content), its tests.
-- **Skill:** `.claude/skills/obsidian-cube-designer/SKILL.md`.
-- **Documents:** `docs/visual-direction.md`, `docs/architecture.md`, spec 011 (a note on the dialog), `specs/README.md`, `AGENTS.md` if it lists the skills.
+- **Kernel:** `src/kernel/siteContent.ts` (`detail.blocks`), `src/kernel/layoutBudgets.json`, `src/kernel/publishRules.ts`, `src/kernel/seo/faceText.ts`, `src/kernel/seo/renderMachine.ts` and `renderSeo.ts` (only through `faceText`), their tests.
+- **Interface:** `src/app/Experience.tsx` (the accent to the dialog), `src/features/faces/DetailDialog.tsx` and `.css` (size, the lazy import, the focus trap filter); new `src/features/faces/blocks/` (`DetailBlocks.tsx`, `blocks.css`, `BarChart.tsx`, `LineChart.tsx`, `Timeline.tsx`, `Figures.tsx`, `Steps.tsx`, `Cases.tsx`, `Evidence.tsx`, `DialogIndex.tsx`, `chartScale.ts`, their tests); `src/styles/tokens.css` (`--color-chart-context`); `src/features/content/copy.ts` (index, «Enlaces», «Ver como tabla»).
+- **Admin and server:** `server/admin/form.js`, `form-kit.js`, `form-media.js`; the media store and its tests (`server/media/`); the content's JSON schema as the admin serves it.
+- **Fixtures and gates:** `scripts/checks/fixtures/detail-blocks.json`, `scripts/checks/stressContent.mjs` and `stressContent.test.ts`, `scripts/check-layout.mjs`, `scripts/checks/layout-known.json`, `scripts/check-budget.mjs`, `scripts/checks/budget.json`, `scripts/check-admin.mjs`.
+- **Documents:** `docs/visual-direction.md`, `docs/architecture.md`, spec 011 (a note on the dialog), `specs/README.md`.
 
 ## 10. Estimate
 
-S0 half a session; S1 one session; S2 one and a half to two sessions; S3 one session; S4 half a session. About four to five sessions, plus the independent audits (of this draft, and of the built diff) and the owner's review of captures. The owner's own content (figures, cases, the certificate) is separate and his.
+S1 one session; S2 one session; S3 two sessions (components, their stylesheet and the chart geometry); S4 one session; S5 half a session. About five and a half sessions, plus audit 2 of this draft, the audit of the built diff, and the owner's review of captures. The owner's content (figures, cases, the certificate) is separate and his.
