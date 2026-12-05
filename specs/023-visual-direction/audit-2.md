@@ -93,6 +93,10 @@ Build of `feat/world-palettes-023` with this section's fixes, the owner's conten
 
 **Gates after this section's fixes** (2026-12-03, the owner's content): `npm test` 494 pass in 58 files; `lint`, `tsc` (app and tests), `typecheck:server`, `check:tokens` (0 in 109 files), `check:docs`, `check:privacy`, `check:admin` pass; `check:budget` 586.4 KiB (`es/seguridad.html`) against 591.0; `check:layout -- --full` and `check:layout -- --worlds` pass with no known failures (layout, axe, the degradation and behaviour checks, and the name and the role over every world: 0 failures).
 
+## Rode along: the direct e-mail (2026-12-04)
+
+The owner asked for a fast way to write to him for people with little time: «Correo» in the top bar only went to CONTACT, which offered GitHub and LinkedIn. He chose a direct e-mail now and the contact form later, as its own work (`docs/roadmap.md`). When CONTACT has an e-mail channel with an allowed `mailto:` (`contactEmail.ts`), «Correo» is that link, with no new tab; without one it still goes to the face. The e-mail row has a «Copiar» button beside its link (`templates/CopyAddress.tsx`): it copies the bare address, says «Copiado» or «No se pudo copiar» in a polite live region, and returns after 2 s. The schema, `safeHref` and the publish rules already accepted a `mailto:` channel, and the examples already carry one (`owner@example.com`). The owner's address is typed in the admin, never committed. Not part of spec 023's design: it ships in the same deploy, after its own independent audit.
+
 ## Left for the owner
 
 - Review of the captures of the six faces (acceptance 8).

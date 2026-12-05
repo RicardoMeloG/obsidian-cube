@@ -1,4 +1,5 @@
 import type { ResolvedFace } from '@/kernel/visualContent'
+import type { InterfaceCopy } from '@/features/content/copy'
 import { Case } from './templates/Case'
 import { Catalog } from './templates/Catalog'
 import { Channels } from './templates/Channels'
@@ -10,12 +11,13 @@ type StageCompositionProps = {
   face: ResolvedFace
   counter: string
   onOpenDetail: (trigger?: HTMLElement) => void
+  copy?: InterfaceCopy
 }
 
 // The face's composition: the template its content chose (spec 011, AD-01).
-export function StageComposition({ face, counter, onOpenDetail }: StageCompositionProps) {
+export function StageComposition({ face, counter, onOpenDetail, copy }: StageCompositionProps) {
   const { composition } = face
-  const shared = { face, counter, onOpenDetail }
+  const shared = { face, counter, onOpenDetail, copy }
   switch (composition.template) {
     case 'showcase':
       return <Showcase {...shared} composition={composition} />

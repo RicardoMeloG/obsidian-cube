@@ -72,4 +72,49 @@
     stroke-width: 1.5;
     color: var(--ink-3);
   }
+
+  /* The e-mail row (2026-12-04): its link and, beside it, the copy button,
+     under one hairline. The button is a sibling of the link, never inside it. */
+  .ch-channel--copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5em;
+    border-bottom: 1px solid var(--hair);
+    transition: border-color 180ms;
+  }
+
+  .ch-channel--copy > a {
+    border-bottom: 0;
+  }
+
+  .ch-channel--copy:has(a:hover) {
+    border-bottom-color: var(--hair-accent);
+  }
+
+  .ch-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 32px;
+    padding: 0.3em 0.5em;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--fs-control);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .ch-copy:hover {
+    color: var(--ink);
+  }
+
+  .ch-copy svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
+    flex: none;
+  }
 }

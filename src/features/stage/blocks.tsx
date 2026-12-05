@@ -4,6 +4,7 @@ import type { Composition, TemplateId } from '@/kernel/compositions'
 import { safeHref } from '@/kernel/links'
 import type { FaceCta } from '@/kernel/siteContent'
 import type { ResolvedFace } from '@/kernel/visualContent'
+import type { InterfaceCopy } from '@/features/content/copy'
 import { RichText } from '@/features/content/RichText'
 import { splitTitleIntoTwoLines } from '@/features/content/splitTitle'
 import { cx } from '@/ui/cx'
@@ -16,6 +17,8 @@ export type TemplateProps<T extends TemplateId> = {
   face: ResolvedFace
   counter: string
   onOpenDetail: (trigger?: HTMLElement) => void
+  // Interface strings (not content); absent in tests that render content only.
+  copy?: InterfaceCopy
 }
 
 // The few blocks every template is built from (panel, heading, chips, labels,

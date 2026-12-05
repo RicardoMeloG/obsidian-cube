@@ -21,7 +21,7 @@ Loaded on demand. The stages to the first release, what is open after it, and th
 
 ## Open after the release, in order
 
-1. The contact form and the CV request behind a captcha, with their abuse controls (security stage).
+1. The contact form and the CV request behind a captcha, with their abuse controls (security stage). Until then (owner, 2026-12-04) the fast way in is a direct e-mail: CONTACT's e-mail channel, which the owner types in the admin, makes the top bar's «Correo» open the visitor's mail app in one click, and its row offers to copy the address. The address is content, never in the repository; being visible, it can draw spam.
 2. A performance gate (spec 019, draft) and the scene's remaining cost (the additive rings of the load audit's C-5).
 3. Layered security shown with evidence (spec 016, analysis): the owner decides its proposals.
 4. The Cognito admin (ADR 004), slices below.

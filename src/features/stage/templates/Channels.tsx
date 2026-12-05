@@ -6,6 +6,7 @@ import { FaceActions, Heading } from '../blocks'
 import { rise } from '../motion'
 import type { TemplateProps } from '../blocks'
 import { GithubMark, LinkedinMark, StageIcon } from '../StageIcon'
+import { CopyAddress } from './CopyAddress'
 import './channels.css'
 
 const CHANNEL_ICONS: Record<ChannelKind, ReactNode> = {
@@ -17,7 +18,7 @@ const CHANNEL_ICONS: Record<ChannelKind, ReactNode> = {
 
 // channels — the ways to reach the owner as large rows. The CV request form
 // arrives with the security stage (spec 011, E-7).
-export function Channels({ composition, face, counter, onOpenDetail }: TemplateProps<'channels'>) {
+export function Channels({ composition, face, counter, onOpenDetail, copy }: TemplateProps<'channels'>) {
   return (
     <div className="ch-left" style={rise(0)}>
       <Heading face={face} counter={counter} />
@@ -32,18 +33,28 @@ export function Channels({ composition, face, counter, onOpenDetail }: TemplateP
         {composition.channels.flatMap((channel, index) => {
           const href = safeHref(channel.href)
           return href ? [{ channel, href, index }] : []
-        }).map(({ channel, href, index }) => (
-          <li key={index}>
+        }).map(({ channel, href, index }) => {
+          // An e-mail row also offers to copy the address (2026-12-04).
+          const copyable = copy && channel.kind === 'email' && /^mailto:/i.test(href)
+          return (
+          <li key={index} className={copyable ? 'ch-channel--copy' : undefined}>
             <a className="focus-ring" href={href} target={/^https:/i.test(href) ? '_blank' : undefined} rel="noreferrer">
               <span className="st-tile">{CHANNEL_ICONS[channel.kind]}</span>
               <span>
                 <strong>{channel.label}</strong>
                 <small>{channel.text}</small>
               </span>
-              <ArrowUpRight aria-hidden size={18} strokeWidth={1.6} />
+              <ArrowUpRight aria-hidden size={16} strokeWidth={1.5} />
             </a>
+            {copyable && (
+              <CopyAddress
+                href={href}
+                labels={{ copy: copy.copyAddress, copyLabel: copy.copyAddressLabel, copied: copy.copied, failed: copy.copyFailed }}
+              />
+            )}
           </li>
-        ))}
+          )
+        })}
       </ul>
       <FaceActions face={face} onOpenDetail={onOpenDetail} />
     </div>
