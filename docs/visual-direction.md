@@ -21,9 +21,8 @@ Name: Obsidian Technical Luxury.
 The design should read as premium because it is precise, not because it is decorated. Use restraint:
 
 - Use open surfaces: the composition's text sits on the scene over a soft dark veil, with fine hairlines between rows; reflection and glass belong to the cube, not to the panels (spec 023).
-- Use copper/gold only as a micro-accent: active states and thin rules. Numbers are text in the face accent, and the panels and the dialog have no corner marks (spec 023); the cube's frame keeps its brackets.
-- Use ice-blue for technical signal: glyphs, focus lines, status, and spatial depth.
-- Prefer custom geometric glyphs over generic icon packs when the symbol is part of the cube language.
+- The face accent is what marks each face: its eyebrow, labels, icons, numbers and primary button (Cube Rules). Copper is PRODUCTS' accent, not an accent of the whole interface. The panels and the dialog have no corner marks (spec 023); the cube's frame keeps its brackets.
+- Ice-blue belongs to the scene's light (glints, spatial depth), not to the interface's accents.
 - Avoid filling empty space with decoration unless it reinforces navigation, structure, or hierarchy.
 
 ## Cube Rules
@@ -177,7 +176,6 @@ The nine rules every visual change is judged against. They were written in the p
 - Bloom-driven glow.
 - Stock-like imagery that does not reveal useful meaning.
 - Gold ornament used as luxury decoration without structural purpose.
-- Icon styles that do not match the cube glyph geometry.
 - Per-face divergence beyond accent color and inner glyph: the frame, bevel, brackets and typography are shared by all six faces (ADR 003).
 - Six identical compositions. Each face picks its template (spec 011) so the walk across the cube does not feel like the same poster six times.
 - Full-page section overlays that hide the cube (the cube must remain visible in the primary experience).

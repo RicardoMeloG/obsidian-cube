@@ -17,3 +17,14 @@
 | K-16, K-17 | low | The procedure's verify step lacked sizes and a capture method; scoring had no form; bullets repeated; the description was long and its repository scope came late. | Step 5 links the document's reference sizes and names the capture route. A one-line scoring template was added and duplicates removed. The description starts with the repository's scope and is shorter. |
 | K-18 | low | The should-not prompts were too easy. | Replaced with near-misses (the contrast threshold, a translation, the budget) and two near-miss should-trigger prompts added (the dock at 390 px, an icon for a new face). |
 | K-19 | low | dt-57 was cited as if it were in the repository. | The README says the item lives on the owner's panel, outside the repository. |
+
+## The owner's decisions on the open points (2026-12-05)
+
+Ricardo decided the four questions the audit left for him, each as recommended. This makes the follow-up commit a large change (it touches `AGENTS.md` and ADR 003), with its own short independent audit:
+
+1. **Icons:** fine line icons win. `docs/visual-direction.md` drops «icon styles that do not match the cube glyph geometry» and «prefer custom geometric glyphs»; AGENTIC keeps its own glyph.
+2. **Reduced motion:** the worlds stop or nearly stop for visitors who ask for it. It is a separate code change, not part of this branch; the skill says it is decided and pending.
+3. **Copper and ice:** the document's lines now say that the face accent marks each face; copper is PRODUCTS' accent, and ice-blue belongs to the scene's light.
+4. **ADR 003** gains a dated note: titles are one colour since spec 023 T-2, and the icons rule above. **AGENTS.md** names the skill under Other References, as Claude's skill, with `docs/visual-direction.md` as the source for every agent.
+
+Harmony Rules 1, 5 and 6 stay marked as reconstructed until he confirms them.

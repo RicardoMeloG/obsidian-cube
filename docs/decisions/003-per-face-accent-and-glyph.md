@@ -31,3 +31,4 @@ Per-face accent color and inner glyph are the rule, not an experiment.
 ## Later notes
 
 - 2026-10-13: `cubeSections.ts` no longer exists. The face catalog is `src/kernel/faces.ts` (ADR 005) and the default accents are `public/content/visual.example.json`, which the kernel reads (spec 010, audit-2 B-12).
+- 2026-12-05: since spec 023 (T-2, 2026-11-28) the face title is one colour: its second line is set apart by italic, not by the accent. The accent drives the eyebrow, the labels, the icons, the numbers and the primary button. Outside the cube, the faces' icons are fine line icons, and AGENTIC uses its own cube glyph instead of Sparkles. On 2026-12-05 the owner chose that rule over «icon styles that match the cube glyph geometry», which `docs/visual-direction.md` no longer prohibits.
