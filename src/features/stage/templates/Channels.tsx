@@ -6,6 +6,7 @@ import { FaceActions, Heading } from '../blocks'
 import { rise } from '../motion'
 import type { TemplateProps } from '../blocks'
 import { GithubMark, LinkedinMark, StageIcon } from '../StageIcon'
+import { mailtoAddress } from '../contactEmail'
 import { CopyAddress } from './CopyAddress'
 import './channels.css'
 
@@ -35,9 +36,10 @@ export function Channels({ composition, face, counter, onOpenDetail, copy }: Tem
           return href ? [{ channel, href, index }] : []
         }).map(({ channel, href, index }) => {
           // An e-mail row also offers to copy the address (2026-12-04).
-          const copyable = copy && channel.kind === 'email' && /^mailto:/i.test(href)
+          // Only one plain address is copied; anything else keeps the link alone.
+          const address = copy && channel.kind === 'email' ? mailtoAddress(href) : undefined
           return (
-          <li key={index} className={copyable ? 'ch-channel--copy' : undefined}>
+          <li key={index} className={address ? 'ch-channel--copy' : undefined}>
             <a className="focus-ring" href={href} target={/^https:/i.test(href) ? '_blank' : undefined} rel="noreferrer">
               <span className="st-tile">{CHANNEL_ICONS[channel.kind]}</span>
               <span>
@@ -46,9 +48,9 @@ export function Channels({ composition, face, counter, onOpenDetail, copy }: Tem
               </span>
               <ArrowUpRight aria-hidden size={16} strokeWidth={1.5} />
             </a>
-            {copyable && (
+            {address && copy && (
               <CopyAddress
-                href={href}
+                address={address}
                 labels={{ copy: copy.copyAddress, copyLabel: copy.copyAddressLabel, copied: copy.copied, failed: copy.copyFailed }}
               />
             )}

@@ -169,3 +169,20 @@ describe('links the machine files refuse (dp-06)', () => {
     expect(renderProfilePage(hostile)).not.toContain('javascript:')
   })
 })
+
+// The direct e-mail (2026-12-04): CONTACT's e-mail channel is public by the
+// owner's choice. llms.txt and the profile page list the face's channels, so
+// they carry the mailto; the static fallback page lists only web links and
+// site paths, and the JSON-LD only profiles.
+describe("CONTACT's e-mail channel", () => {
+  it('is published in llms.txt, not in the static fallback page', () => {
+    expect(renderLlmsTxt(es)).toContain('mailto:owner@example.com')
+    expect(renderLlmsTxt(en)).toContain('mailto:owner@example.com')
+    expect(renderStaticBody(es, 'contact')).not.toContain('mailto:')
+  })
+
+  it('is in the profile page, not in its JSON-LD', () => {
+    expect(renderProfilePage(es)).toContain('mailto:owner@example.com')
+    expect(JSON.stringify(buildProfileJsonLd(es))).not.toContain('mailto:')
+  })
+})

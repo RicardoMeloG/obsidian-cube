@@ -52,6 +52,11 @@
     transform: translateX(0.2em);
   }
 
+  /* In the e-mail row the row moves, so link, button and hairline go together. */
+  .ch-channel--copy > a:hover {
+    transform: none;
+  }
+
   .ch-channels a > span:nth-child(2) {
     display: grid;
     gap: 0.15em;
@@ -81,15 +86,16 @@
     align-items: center;
     gap: 0.5em;
     border-bottom: 1px solid var(--hair);
-    transition: border-color 180ms;
+    transition: border-color 180ms, transform 180ms;
   }
 
   .ch-channel--copy > a {
     border-bottom: 0;
   }
 
-  .ch-channel--copy:has(a:hover) {
+  .ch-channel--copy:has(> a:hover) {
     border-bottom-color: var(--hair-accent);
+    transform: translateX(0.2em);
   }
 
   .ch-copy {
@@ -116,5 +122,34 @@
     height: 16px;
     stroke-width: 1.5;
     flex: none;
+  }
+
+  /* The three words share one cell: the button keeps the width of the longest
+     and the row never reflows when the word changes. */
+  .ch-copy__text {
+    display: grid;
+  }
+
+  .ch-copy__text > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .ch-copy__text > [data-on] {
+    visibility: visible;
+  }
+
+  /* On a phone the button is its icon (min 32 px square); its name and the
+     status region still say everything. */
+  @variant phone {
+    .ch-copy {
+      justify-content: center;
+      min-width: 32px;
+      padding: 0.3em;
+    }
+
+    .ch-copy__text {
+      display: none;
+    }
   }
 }

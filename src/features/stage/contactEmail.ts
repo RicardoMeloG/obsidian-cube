@@ -15,12 +15,18 @@ export function emailChannelHref(sections: readonly ResolvedFace[]): string | un
   return undefined
 }
 
-/** The bare address of a `mailto:` link: no scheme, no query, decoded. */
-export function mailtoAddress(href: string): string {
-  const address = href.replace(/^mailto:/i, '').split('?')[0]
+/**
+ * The one bare address of a `mailto:` link (no scheme, query or fragment,
+ * decoded), or undefined when it is not exactly one plain address: then there
+ * is nothing safe to copy and the copy button is not offered.
+ */
+export function mailtoAddress(href: string): string | undefined {
+  const raw = href.replace(/^mailto:/i, '').split(/[?#]/)[0]
+  let address: string
   try {
-    return decodeURIComponent(address)
+    address = decodeURIComponent(raw)
   } catch {
-    return address
+    return undefined
   }
+  return /^[^\s@,]+@[^\s@,]+$/.test(address) ? address : undefined
 }
