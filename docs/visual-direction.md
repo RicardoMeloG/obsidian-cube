@@ -109,6 +109,7 @@ Surface rules (for the composition's blocks; spec 023, which supersedes the glas
 - Chips are text: dot-separated, in the tertiary colour. Numbers are tabular figures in the accent, without a circle. A status is a word in its colour, not a badge.
 - Icons are line icons at 16 px with a 1.5 px stroke, in the accent, with no tile, border or circle; the AGENTIC face's icon is its own cube glyph, not Sparkles. Brand logos keep their shapes.
 - Repeated rows share one interaction model and visual grammar.
+- The top bar's links and the dock keep their glass: they are controls over the scene, not reading surfaces, so the panel rule does not reach them (spec 023, §3.3).
 
 ## Deep-dive Pages (Secondary)
 
@@ -152,15 +153,15 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 
 ## Harmony Rules
 
-The nine rules every visual change is judged against. The owner agreed them in the palette and style labs (2026-11-26 to 28), and an outside design audit (spec 023, §9 and `audit-2.md`) applied them to every face:
+The nine rules every visual change is judged against. They were written in the palette and style labs (2026-11-26 to 28; the lab notes are not in the repository) and are reconstructed here from those notes and from the findings of spec 023 (§1). The outside design audits (spec 023, §9 and `audit-2.md`) applied rules 1 and 3 to 9; rule 2 is set aside by the owner's standing choice to keep the amount of violet for now (spec 023, T-3). The wording of rules 1, 5 and 6 is pending the owner's confirmation.
 
 1. Premium on dark: low saturation, little colour, deep tones for the ambient, no neon glow, no gradient on text, solid fills.
-2. Colour means something (an action, a state, the face) rather than decorating. The owner keeps today's amount of violet as part of the look (spec 023, T-3); a new surface does not add more.
+2. Colour means something (an action, a state, the face) rather than decorating, about a tenth of the interface. Not applied today: the owner keeps the current amount of violet as part of the look (spec 023, T-3).
 3. One colour per title: no two-tone titles. The second line of a face title is set apart by italic, not by colour.
-4. No generic AI-interface look: glass panels framing content, cards inside cards, line icons inside rounded tiles, numbered circles, pill chips, tracked uppercase labels, one even spacing everywhere, Sparkles as the AI symbol.
+4. No generic AI-interface look: the patterns listed under Prohibited Visual Patterns, and one even spacing everywhere.
 5. Spacing with rhythm: what belongs together sits close, and groups have more air between them; the spacing scales with the screen height so nothing scrolls inside a column.
 6. Few typefaces and a clear scale: weight and size carry the hierarchy; no light weights at small sizes.
-7. Legibility: nothing below 12 px on any layout; text that carries meaning meets 4.5:1 against what is really behind it (over the scene, not over a flat colour), and small text in a custom colour aims for 7:1.
+7. Legibility: nothing below 12 px on any layout; text that carries meaning meets 4.5:1 against what is really behind it (over the scene, not over a flat colour; `scripts/check-stage-contrast.mjs` enforces 4.5:1 at the 5th percentile), and small text in a custom colour aims for 7:1.
 8. Consistency: one capitalisation convention (sentence case), one icon language (same size and stroke), alignment that shows hierarchy.
 9. Every label says something true and does not repeat what sits next to it.
 

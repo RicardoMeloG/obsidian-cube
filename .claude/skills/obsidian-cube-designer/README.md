@@ -1,6 +1,6 @@
 # obsidian-cube-designer
 
-The project skill that applies `docs/visual-direction.md` to every visual change of the site (pending-work panel, dt-51 and dt-57). Claude Code loads it from `.claude/skills/` when a task matches its description. Any other agent can read `SKILL.md` directly.
+The project skill that applies `docs/visual-direction.md` to every visual change of the site. It is tracked as dt-51 and dt-57 on the owner's pending-work panel, which lives outside this repository. Claude Code loads it from `.claude/skills/` when a task matches its description; any other agent can read `SKILL.md` directly. Its independent audit and the answers are in `AUDIT.md`.
 
 ## Where it lives
 
@@ -15,11 +15,13 @@ The description should load the skill for design work on this site and stay quie
 Should trigger:
 
 1. «el título de Productos se ve muy plano, ¿le podemos dar más presencia sin que vuelva a parecer hecho por IA?»
-2. "Add a small bar chart of the ethical-hacking findings by severity to the Security face's detail dialog."
-3. «revisa estas capturas de la cara Contacto a 390 px y dime qué rompe la dirección visual»
+2. «el dock se ve apretado a 390 px, ¿podemos quitar una etiqueta?»
+3. «agrega un ícono para una cara nueva»
+4. "Add a small bar chart of the findings by severity to the Security face's detail dialog."
+5. «revisa estas capturas de Contacto a 390 px y dime qué rompe la dirección visual»
 
-Should not trigger:
+Should not trigger (near-misses):
 
-1. «el deploy falló en npm audit por minimatch, arréglalo en una rama» (a dependency fix, not design).
-2. "Write the Telegram notifier Lambda for spec 024 with the SES event parsing and the rate limits." (infrastructure)
-3. «¿qué responde la API de check:live cuando la página 404 no trae CSP?» (a gate question; visual words appear, but no design decision)
+1. «sube el umbral del chequeo de contraste de 4,5 a 5» (a gate change, not a design decision).
+2. «traduce el resumen de Productos al español» (content).
+3. «¿por qué el presupuesto de la primera vista se pasa por 3 KiB?» (a budget investigation).
