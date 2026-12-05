@@ -131,7 +131,34 @@ async function watchedPage(browser, problems, options = {}) {
   page.on('response', (response) => {
     if (response.status() >= 400) problems.push(`HTTP ${response.status()}: ${response.url()}`)
   })
-  return { context, page, close }
+  // The page draws the bundled example first and fetches the published
+  // content beside it, so the stage can be idle before the content arrives (on
+  // a cold cache, the first run after a deploy). Leaving the page then aborts
+  // the fetch, and the page reports the aborted load in the console ("Could
+  // not load site content … Failed to fetch"): noise made by the test, not a
+  // failure of the site (dt-47). So a use case waits for the page's fetches to
+  // end before it reads the content or moves on, as a visitor reads a page
+  // before leaving it. A fetch that really fails still fails the case: its
+  // error, status or console line is recorded above. The quiet spell covers a
+  // fetch that starts when another ends (visual.json, then the example).
+  const inFlight = new Set()
+  page.on('request', (request) => {
+    if (['fetch', 'xhr'].includes(request.resourceType())) inFlight.add(request)
+  })
+  page.on('requestfinished', (request) => inFlight.delete(request))
+  page.on('requestfailed', (request) => inFlight.delete(request))
+  const settle = async (timeout = 30000, quiet = 300) => {
+    const until = Date.now() + timeout
+    let quietSince = 0
+    while (Date.now() < until) {
+      if (inFlight.size) quietSince = 0
+      else if (!quietSince) quietSince = Date.now()
+      else if (Date.now() - quietSince >= quiet) return
+      await page.waitForTimeout(50)
+    }
+    problems.push(`still loading after ${timeout / 1000} s: ${[...inFlight].map((request) => request.url()).join(', ')}`)
+  }
+  return { context, page, close, settle }
 }
 
 let blocked = false
@@ -140,9 +167,11 @@ async function useCase(id, title, run) {
   if (ONLY && !ONLY.includes(id)) return
   if (blocked) return
   const problems = []
+  // What a case saw without judging it, printed under its result.
+  const notes = []
   const started = Date.now()
   try {
-    await run(problems)
+    await run(problems, notes)
   } catch (error) {
     problems.push(`stopped: ${error.message.split('\n')[0].slice(0, 200)}`)
   }
@@ -156,6 +185,7 @@ async function useCase(id, title, run) {
   results.push({ id, title, problems, seconds: ((Date.now() - started) / 1000).toFixed(1) })
   console.log(`${problems.length ? 'FAIL' : 'ok  '} ${id} ${title} (${results.at(-1).seconds} s)`)
   for (const problem of problems) console.log(`       ${problem}`)
+  for (const note of notes) console.log(`       note: ${note}`)
 }
 
 const expect = (problems, ok, message) => {
@@ -228,7 +258,7 @@ try {
 
   // CU-03: someone receives a shared link to a face and switches the language.
   await useCase('CU-03', 'Shared link to a face: opens on it, the language switch keeps the face', async (problems) => {
-    const { context, page, close } = await watchedPage(noWebglBrowser, problems, { locale: 'es-CL' })
+    const { context, page, close, settle } = await watchedPage(noWebglBrowser, problems, { locale: 'es-CL' })
     await page.goto(`${BASE}/es/productos?intro=0`)
     await idle(page, 'products')
     expect(problems, (await page.title()) !== '', 'empty title')
@@ -239,6 +269,7 @@ try {
       .catch(() => false)
     expect(problems, switched, `language switch went to ${page.url()}`)
     // A later visit to the bare address remembers English.
+    await settle()
     await page.goto(`${BASE}/?intro=0`)
     await idle(page)
     await page.waitForTimeout(500)
@@ -350,7 +381,7 @@ try {
   })
 
   // CU-10: a reviewer checks the security posture from the outside.
-  await useCase('CU-10', 'Security from outside: headers, HTTPS only, nothing private reachable', async (problems) => {
+  await useCase('CU-10', 'Security from outside: headers, HTTPS only, nothing private reachable', async (problems, notes) => {
     const response = await fetch(`${BASE}/`)
     const header = (name) => response.headers.get(name) ?? ''
     expect(problems, /default-src 'self'/.test(header('content-security-policy')), 'no enforced Content-Security-Policy')
@@ -377,6 +408,21 @@ try {
       expect(problems, !leaked, `${path} serves private content`)
       const notFound = response.status === 404 && body.includes('<h1>404</h1>')
       expect(problems, notFound || response.status === 403, `${path} answered ${response.status} instead of the 404 page or a refusal`)
+      // The edge function that adds the security headers does not run on an
+      // error response (dt-31), so the 404 page brings its own policy, and the
+      // run records which of the edge's headers a 404 carries: a change on
+      // CloudFront's side shows here (dt-39).
+      if (notFound) expect(problems, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'/.test(body), `${path}: the 404 page lacks its own Content-Security-Policy`)
+      // The note is written whatever the answer: a refusal (403 from the WAF)
+      // instead of the 404 page says so, rather than leaving no note at all.
+      if (path === '/no-such-page') {
+        const edge = ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options'].filter((name) => response.headers.has(name))
+        notes.push(
+          notFound
+            ? `a 404 carries ${edge.length ? edge.join(', ') : 'none'} of the edge's security headers; its own policy is in the page (dt-31)`
+            : `${path} answered ${response.status}, not the 404 page, so the edge headers of a 404 were not seen this run (dt-31)`,
+        )
+      }
     }
     // The bucket is never listed, whatever the root looks like.
     for (const path of ['/?list-type=2', '//?list-type=2', '//']) {
@@ -387,26 +433,35 @@ try {
 
   // CU-11: the owner's rules: the CV is never on the site, no tracking.
   await useCase('CU-11', 'Owner rules: no CV to download, no third-party trackers, no cookies', async (problems) => {
-    const { context, page, close } = await watchedPage(noWebglBrowser, problems)
     const hosts = new Set()
-    page.on('request', (request) => hosts.add(new URL(request.url()).host))
+    let cookies = 0
+    // Each address opens in a fresh context, as a first visit. A second page
+    // in the same tab takes the font from the first one's memory, and Chrome
+    // warns 3 s after its load that the preload went unused: the site's own
+    // warning on a reload (dt-47, recorded as debt), which slow content would
+    // otherwise reach while settle() waits. Nothing is excused for it.
     for (const path of ['/contact?intro=0', '/es/contacto?intro=0']) {
+      const { context, page, close, settle } = await watchedPage(noWebglBrowser, problems)
+      page.on('request', (request) => hosts.add(new URL(request.url()).host))
       await page.goto(`${BASE}${path}`)
       await idle(page, 'contact')
+      // The links are read from the published content, not the bundled example.
+      await settle()
       const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')))
       const cv = links.filter((href) => /\.(pdf|docx?)(\?|$)|curr[ií]cul|resume|\bcv\b/i.test(href))
       expect(problems, cv.length === 0, `CV link on ${path}: ${cv.join(', ')}`)
+      cookies += (await context.cookies()).length
+      await close()
     }
     const own = new URL(BASE).host
     const foreign = [...hosts].filter((host) => host !== own)
     expect(problems, foreign.length === 0, `requests to other hosts: ${foreign.join(', ')}`)
-    expect(problems, (await context.cookies()).length === 0, 'the site set cookies')
-    await close()
+    expect(problems, cookies === 0, 'the site set cookies')
   })
 
   // CU-12: every address in both languages opens clean, on a desktop.
   await useCase('CU-12', 'Every page in both languages opens with a clean console', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, { softwareWebgl: true })
+    const { context, page, close, settle } = await watchedPage(softwareBrowser, problems, { softwareWebgl: true })
     context.setDefaultTimeout(120000)
     const faces = { en: ['', 'agentic', 'products', 'systems', 'security', 'research', 'contact'], es: ['', 'agentico', 'productos', 'sistemas', 'seguridad', 'investigacion', 'contacto'] }
     for (const [locale, slugs] of Object.entries(faces)) {
@@ -415,6 +470,7 @@ try {
         const response = await page.goto(`${BASE}${path}?intro=0`)
         expect(problems, response.status() === 200, `${path} answered ${response.status()}`)
         await idle(page)
+        await settle()
         await page.waitForTimeout(1200)
       }
     }

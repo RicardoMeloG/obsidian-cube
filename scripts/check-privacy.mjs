@@ -15,14 +15,17 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
+// Any letter or digit, not only ASCII: an address with an accent in its name
+// or domain (josé@…, …@bücher.de) is still an address (dt-39).
+const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu
 // Domains reserved for examples and tests (RFC 2606): example.com, .org and
 // .net with their subdomains, and anything under .test, .example, .invalid or
 // .localhost. Then GitHub's noreply addresses (a user's, and GitHub's own for
-// web merges) and Claude's co-author.
+// web merges) and Claude's co-author. A subdomain takes the same letters and
+// digits as the pattern above.
 const ALLOWED_EMAIL = [
-  /@([a-z0-9-]+\.)*example\.(com|org|net)$/i,
-  /@([a-z0-9-]+\.)+(test|example|invalid|localhost)$/i,
+  /@([\p{L}\p{N}-]+\.)*example\.(com|org|net)$/iu,
+  /@([\p{L}\p{N}-]+\.)+(test|example|invalid|localhost)$/iu,
   /@users\.noreply\.github\.com$/i,
   /^noreply@github\.com$/i,
   /^noreply@anthropic\.com$/i,
