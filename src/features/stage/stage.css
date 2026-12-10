@@ -33,6 +33,14 @@
     --gap-heading: clamp(4px, 0.8vh, 8px);
     --row-min: clamp(22px, 3.2vh, 28px);
     --row-pad: clamp(8px, 1.5vh, 14px);
+    /* On a short desktop (desktop-short, under 900 px tall) the gaps and the
+       row padding shrink faster with the height, so every field at its budget
+       still fits (check:layout --content=stress). Both equal the values above
+       at 900 px, so nothing jumps at the boundary. */
+    @variant desktop-short {
+      --gap-group: max(8px, calc(5.4vh - 27.9px));
+      --row-pad: max(6px, calc(3.1vh - 14.4px));
+    }
 
     position: absolute;
     inset: 0;
@@ -274,6 +282,11 @@
     gap: var(--gap-group);
     padding: 1.6em 1.6em 1.35em;
     background: radial-gradient(ellipse 85% 75% at 50% 50%, var(--veil), transparent 78%);
+
+    /* A short desktop trims the panel's top and bottom with the height. */
+    @variant desktop-short {
+      padding-block: clamp(0.7em, calc(5.2vh - 24px), 1.6em) clamp(0.65em, calc(4.4vh - 20px), 1.35em);
+    }
   }
 
   /* Column caps (spec 023): on ultra-wide screens the blocks stop widening,
@@ -338,6 +351,12 @@
     font-weight: 500;
     line-height: 1.02;
     letter-spacing: -0.01em;
+
+    /* A short desktop eases the title down with the height: 2.8em at 900 px
+       tall, about 2.25em at 675 px, never under 2.2em. */
+    @variant desktop-short {
+      font-size: clamp(2.2em, calc(2.8em + 3.2vh - 28.8px), 2.8em);
+    }
   }
 
   .st-title--m {
