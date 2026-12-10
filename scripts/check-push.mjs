@@ -9,7 +9,7 @@
 //   - a commit's author or committer is not GitHub's noreply address (dt-24).
 import { existsSync, readFileSync } from 'node:fs'
 import {
-  auditModels, changedPaths, classify, codeDiff, diffHash, fullDiff, identities, ignoredPaths, messages, namesSpec, privateIdentities,
+  auditModels, changedPaths, classify, codeDiff, diffHash, fullDiff, identities, ignoredPaths, messages, missingAudits, namesSpec, privateIdentities,
   pushBase, SECRET_NAME, secretLines, ZERO,
 } from './lib/push-gate.mjs'
 
@@ -46,9 +46,9 @@ for (const line of input.split(/\r?\n/).filter(Boolean)) {
     } catch {
       problems.push(`${where}: ${record} is not valid JSON; run the audit again`)
     }
-    const missing = models.filter((model) => !done?.models?.some((run) => run.model === model && Array.isArray(run.findings)))
+    const missing = missingAudits(done, models, { standIn: !process.env.AUDIT_MODELS })
     if (missing.length) {
-      problems.push(`${where}: ${level}: ${code.length} code file(s) changed and no audit of this exact diff by ${missing.join(', ')}. Run: npm run audit:change (then verify every finding)`)
+      problems.push(`${where}: ${level}: ${code.length} code file(s) changed and no audit of this exact diff by ${missing.join(', ')}, nor by aXet with models of two providers. Run: npm run audit:change, or npm run audit:change -- --via=axet once per model (then verify every finding)`)
     }
   }
   if (major.length && !namesSpec(messages(base, localSha))) {

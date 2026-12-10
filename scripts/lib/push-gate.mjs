@@ -165,3 +165,16 @@ export function ignoredPaths(paths) {
 
 export const DEFAULT_MODELS = ['qwen3.8:27b', 'gemma4:31b']
 export const auditModels = () => (process.env.AUDIT_MODELS ? process.env.AUDIT_MODELS.split(',').map((m) => m.trim()).filter(Boolean) : DEFAULT_MODELS)
+
+// aXet stands in for the local pair (spec 012, D-6): its passes are recorded as
+// "axet:<model>" with the model's provider, and two passes by models of two
+// providers count as two independent readers. An explicit AUDIT_MODELS list is
+// exact and admits no stand-in.
+export const AXET_PREFIX = 'axet:'
+export function missingAudits(record, models, { standIn = true } = {}) {
+  const runs = (record?.models ?? []).filter((run) => Array.isArray(run.findings))
+  const missing = models.filter((model) => !runs.some((run) => run.model === model))
+  if (missing.length === 0 || !standIn) return missing
+  const providers = new Set(runs.filter((run) => run.model.startsWith(AXET_PREFIX) && run.provider).map((run) => run.provider))
+  return providers.size >= 2 ? [] : missing
+}

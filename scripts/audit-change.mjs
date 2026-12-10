@@ -9,6 +9,7 @@
 //   npm run audit:change -- --remote=origin --branch=main
 //   npm run audit:change -- --again           # rerun models already done
 //   AUDIT_MODELS=qwen3.8:27b,gemma4:31b       # the default pair
+//   npm run audit:change -- --via=axet        # one pass by the model selected in aXet (D-6)
 //
 // A model that already answered for this exact diff is not run again, so a
 // failed run is repeated alone.
@@ -18,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { auditModels, changedPaths, classify, codeDiff, diffHash, git, pushBase } from './lib/push-gate.mjs'
 import { fitsOnGpu, gpuMemory, gpuProcesses, modelSizeMb } from './lib/gpu-guard.mjs'
 import { CUT_MARK, diffChunks } from './lib/diff-chunks.mjs'
+import { axetPass } from './lib/axet.mjs'
 
 const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
 const remote = option('remote', 'origin')
@@ -51,7 +53,7 @@ const rules = [
   section(agents, 'Admin and backend rules:', '\n## '),
 ].join('\n')
 
-const promptFor = (piece, index) => `You are an independent code reviewer with no prior context. The DIFF below is what is about to be pushed to a public repository. The RULES are the project's declared rules.
+const promptFor = (piece, index, total = pieces.length) => `You are an independent code reviewer with no prior context. The DIFF below is what is about to be pushed to a public repository. The RULES are the project's declared rules.
 
 Report real defects you can prove from the diff:
 - bugs: wrong logic, unhandled failure that loses or corrupts data, wrong edge case;
@@ -69,7 +71,7 @@ Return ONLY JSON: {"findings":[{"file":"...","code":"exact quote","problem":"one
 RULES:
 ${rules}
 
-DIFF (${base.slice(0, 7)}..${head.slice(0, 7)}, part ${index + 1} of ${pieces.length}):
+DIFF (${base.slice(0, 7)}..${head.slice(0, 7)}, part ${index + 1} of ${total}):
 ${piece}`
 
 // One model at a time, unloaded when done, so the two never share the GPU.
@@ -123,6 +125,32 @@ try {
   // an unreadable record is replaced
 }
 console.log(`audit:change: ${level}, ${code.length} code file(s), ${diff.length} characters in ${pieces.length} part(s)`)
+const save = (runs) => writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models: runs }, null, 1))
+
+// aXet reads the whole diff at once (a 128k context): one pass per call, by
+// the model selected in its panel; the gate wants two providers.
+if (process.argv.includes('--via=axet')) {
+  try {
+    process.loadEnvFile()
+  } catch {
+    // no .env: AXET_BRIDGE may come from the shell
+  }
+  const parse = (text) => {
+    const findings = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? '').findings
+    if (!Array.isArray(findings)) throw new Error(`no findings list in: ${text.slice(0, 200)}`)
+    return findings
+  }
+  const { run, already } = await axetPass({ prompt: promptFor(diff, 0, 1), hash, previous, parse })
+  const runs = [...previous.filter((other) => other.model !== run.model), run]
+  save(runs)
+  console.log(`${run.model} (${run.provider}): ${already ? 'already audited this diff, ' : ''}${run.findings ? `${run.findings.length} finding(s)` : `no usable answer (${run.error})`}${already ? '' : ` in ${run.seconds}s`}`)
+  for (const finding of run.findings ?? []) console.log(`  [${finding.severity}] ${finding.file}: ${finding.problem}\n      ${finding.code}`)
+  const providers = new Set(runs.filter((other) => other.model.startsWith('axet:') && Array.isArray(other.findings)).map((other) => other.provider))
+  if (providers.size < 2) console.log(`audit:change: aXet passes by ${[...providers].join(', ') || 'no provider'}; select a model of another provider in the aXet panel and run again`)
+  console.log(`audit:change: ${record}. Verify every finding; fix it or answer it in the commit.`)
+  process.exit(run.findings ? 0 : 1)
+}
+
 const runs = []
 for (const model of auditModels()) {
   const done = previous.find((run) => run.model === model && Array.isArray(run.findings))
@@ -137,7 +165,7 @@ for (const model of auditModels()) {
   if (!room.fits) {
     console.error(`audit:change: ${model} does not fit on the GPU now (${room.reason}). Wait for this job to end, then run again:`)
     for (const line of gpuProcesses()) console.error(`  ${line}`)
-    if (runs.length) writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models: runs }, null, 1))
+    if (runs.length) save([...previous.filter((other) => !auditModels().includes(other.model)), ...runs])
     process.exit(2)
   }
   console.log(`${model}: GPU ${room.reason}`)
@@ -156,6 +184,6 @@ for (const model of auditModels()) {
   for (const finding of run.findings ?? []) console.log(`  [${finding.severity}] ${finding.file}: ${finding.problem}\n      ${finding.code}`)
 }
 
-writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models: runs }, null, 1))
+save([...previous.filter((other) => !auditModels().includes(other.model)), ...runs])
 console.log(`audit:change: ${record}. Verify every finding; fix it or answer it in the commit.`)
 if (runs.some((run) => !run.findings)) process.exit(1)

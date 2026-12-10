@@ -2,7 +2,7 @@
 // The proportional gates of a push (spec 012): each rule with a case that
 // breaks it and one that passes.
 import { describe, expect, it } from 'vitest'
-import { addedLines, classify, diffHash, namesSpec, privateIdentities, SECRET_NAME, secretLines } from '../lib/push-gate.mjs'
+import { addedLines, classify, diffHash, missingAudits, namesSpec, privateIdentities, SECRET_NAME, secretLines } from '../lib/push-gate.mjs'
 
 describe('classify', () => {
   it('documentation only is an adjustment', () => {
@@ -115,6 +115,34 @@ describe('spec reference', () => {
 
   it('refuses messages that name neither', () => {
     expect(namesSpec(['fix: small thing', 'chore: specification of nothing'])).toBe(false)
+  })
+})
+
+describe('audits a push needs (D-6: aXet stands in for the local pair)', () => {
+  const local = ['qwen3.8:27b', 'gemma4:31b']
+  const run = (model: string, provider?: string, findings: unknown[] | null = []) => ({ model, provider, findings })
+
+  it('the local pair passes; one local model alone does not', () => {
+    expect(missingAudits({ models: [run('qwen3.8:27b'), run('gemma4:31b')] }, local)).toEqual([])
+    expect(missingAudits({ models: [run('qwen3.8:27b')] }, local)).toEqual(['gemma4:31b'])
+  })
+
+  it('two aXet passes by models of two providers pass', () => {
+    expect(missingAudits({ models: [run('axet:gpt-6.1-terra', 'openai'), run('axet:claude-sonnet-5.5', 'anthropic')] }, local)).toEqual([])
+  })
+
+  it('aXet passes by one provider, or a pass without an answer, do not', () => {
+    expect(missingAudits({ models: [run('axet:gpt-6.1-terra', 'openai'), run('axet:gpt-6.1-mini', 'openai')] }, local)).toEqual(local)
+    expect(missingAudits({ models: [run('axet:gpt-6.1-terra', 'openai'), run('axet:claude-sonnet-5.5', 'anthropic', null)] }, local)).toEqual(local)
+  })
+
+  it('an explicit model list admits no stand-in', () => {
+    const record = { models: [run('axet:gpt-6.1-terra', 'openai'), run('axet:claude-sonnet-5.5', 'anthropic')] }
+    expect(missingAudits(record, local, { standIn: false })).toEqual(local)
+  })
+
+  it('no record means every model is missing', () => {
+    expect(missingAudits(null, local)).toEqual(local)
   })
 })
 
