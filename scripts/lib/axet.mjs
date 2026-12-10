@@ -1,76 +1,113 @@
-// aXet as the change auditor (spec 012, D-6). aXet is a VS Code agent (a Cline
-// fork) with free models; it has no API, so a bridge script outside this
-// repository (AXET_BRIDGE, in .env) writes the request to a file, opens aXet's
-// vscode:// task link and waits for the answer. aXet runs whichever model is
-// selected in its panel: the model is read from VS Code's state before the
-// pass and checked against the model the finished task records.
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// aXet as the change auditor (spec 012, D-6). aXet is a VS Code agent with free
+// models and no API. A bridge outside this repository (AXET_BRIDGE in .env)
+// opens dedicated VS Code instances (AXET_INSTANCES), each signed in with its
+// own model, hands each the request and reports what it answered and which
+// model answered. Each instance reads the request in its own clean worktree of
+// this repository at the audited commit (AXET_WORKTREES), so it can read the
+// code around the diff and never sees the working folder's private files.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { AXET_PREFIX } from './push-gate.mjs'
+import { AXET_PREFIX, git } from './push-gate.mjs'
 
-const storage = () => join(process.env.APPDATA ?? '', 'Code', 'User', 'globalStorage')
+export const axetInstances = (list = process.env.AXET_INSTANCES) => (list ?? '').split(',').map((name) => name.trim()).filter(Boolean)
 
-// The model selected for Act mode, as VS Code last saved it.
-export async function selectedModel() {
-  const { DatabaseSync } = await import('node:sqlite')
-  const db = new DatabaseSync(join(storage(), 'state.vscdb'), { readOnly: true })
-  try {
-    const row = db.prepare("SELECT value FROM ItemTable WHERE key = 'Ntt-Data.axet-plugin'").get()
-    const info = row ? JSON.parse(row.value).actModeAxetModelInfo : null
-    return info?.id ? { id: info.id, name: info.name, provider: info.providerSlug } : null
-  } finally {
-    db.close()
-  }
-}
-
-// The model a finished aXet task ran with, from aXet's own history.
-export function taskModelId(taskId) {
-  const history = JSON.parse(readFileSync(join(storage(), 'ntt-data.axet-plugin', 'state', 'taskHistory.json'), 'utf8'))
-  return history.find((task) => String(task.id) === String(taskId))?.modelId ?? null
-}
-
-// The bridge prints "tarea aXet <id>" and the answer; exit 2 means aXet waits
-// for a person, 3 that the time ran out.
-export function delegate(prompt, hash) {
-  const bridge = process.env.AXET_BRIDGE
-  if (!bridge || !existsSync(bridge)) throw new Error('AXET_BRIDGE (in .env) must name the bridge script, delegar.ps1')
-  mkdirSync('audit-runs', { recursive: true })
-  const file = resolve(`audit-runs/axet-request-${hash}.md`)
-  writeFileSync(file, prompt)
-  try {
-    return execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', bridge, '-ArchivoPedido', file, '-MaxMinutos', '20'], {
-      encoding: 'utf8',
-      maxBuffer: 16 * 1024 * 1024,
-    })
-  } catch (error) {
-    throw new Error(`the bridge stopped (exit ${error.status}): ${String(error.stdout ?? '').trim().split('\n').slice(-3).join(' ')}`)
-  }
-}
-
-export const AXET_RULES = `You are working through a file handed to you. Do not run commands, do not open or edit any file other than the one you are told to write, and do not look at the workspace: answer only from the text below.
+export const AXET_RULES = `You are auditing a change to the repository in the open folder, which is checked out at the audited commit. You may read files in the open folder to check a claim. Do not run commands, do not create or edit files, and do not use the browser or MCP tools: your only output is the result of attempt_completion, and that result is ONLY the JSON asked for below.
 
 `
 
-// One pass with the selected model; the run is shaped like a local model's.
-export async function axetPass({ prompt, hash, previous, parse }) {
-  const model = await selectedModel()
-  if (!model) throw new Error('no aXet model found in VS Code; open VS Code with the aXet panel in Act mode')
-  const name = `${AXET_PREFIX}${model.name}`
-  const done = previous.find((run) => run.model === name && Array.isArray(run.findings))
-  if (done) return { run: done, already: true }
-  const started = Date.now()
-  const run = { model: name, provider: model.provider, modelId: model.id, findings: null, parts: 1 }
-  try {
-    const output = delegate(AXET_RULES + prompt, hash)
-    const task = /tarea aXet (\d+)/.exec(output)?.[1]
-    const ran = task ? taskModelId(task) : null
-    if (ran !== model.id) throw new Error(`the task ran with model ${ran ?? 'unknown'}, not the selected ${model.id}; keep one model selected during a pass`)
-    run.task = task
-    run.findings = parse(output.slice(output.indexOf('=== TERMINADA')))
-  } catch (error) {
-    run.error = error.message
+// A linked worktree of this repository whose top folder is `folder` itself: a
+// plain folder inside a worktree, the main working folder or another
+// repository's worktree never qualifies.
+const same = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase()
+export function isOwnLinkedWorktree(folder, porcelain, toplevel) {
+  const listed = porcelain.split(/\r?\n/).filter((line) => line.startsWith('worktree ')).map((line) => line.slice('worktree '.length))
+  return listed.slice(1).some((path) => same(path, folder)) && same(toplevel, folder)
+}
+
+// A clean checkout of `head` for one instance. An existing folder is reset and
+// cleaned only if it is one of this repository's linked worktrees.
+export function prepareWorktree(name, head, root = process.env.AXET_WORKTREES) {
+  if (!root) throw new Error('AXET_WORKTREES (in .env) must name the folder that holds the aXet worktrees')
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error(`aXet instance names are lowercase letters, digits and dashes: ${name}`)
+  const folder = resolve(root, `axet-${name}`)
+  if (!existsSync(folder)) git('worktree', 'add', '--detach', folder, head)
+  else {
+    if (!isOwnLinkedWorktree(folder, git('worktree', 'list', '--porcelain'), git('-C', folder, 'rev-parse', '--show-toplevel'))) {
+      throw new Error(`${folder} is not a linked worktree of this repository; move it away`)
+    }
+    git('-C', folder, 'checkout', '--detach', '--force', head)
+    git('-C', folder, 'clean', '-fdx', '--quiet', '-e', '.axetpluginenv')
   }
-  run.seconds = Math.round((Date.now() - started) / 1000)
-  return { run, already: false }
+  // aXet's token savers rewrite what it reads; an audit wants the plain files.
+  writeFileSync(join(folder, '.axetpluginenv'), 'AXET_GRAPHIFY_DISABLED=1\nAXET_RTK_DISABLED=1\n')
+  mkdirSync(join(folder, '.axet-audit'), { recursive: true })
+  return folder
+}
+
+// The bridge prints one JSON line on stdout and its progress on stderr.
+function bridge(args) {
+  return new Promise((done) => {
+    const child = spawn(process.execPath, [process.env.AXET_BRIDGE, ...args], { stdio: ['ignore', 'pipe', 'inherit'] })
+    let out = ''
+    child.stdout.setEncoding('utf8') // a character split between two reads stays whole
+    child.stdout.on('data', (chunk) => (out += chunk))
+    child.on('error', (error) => done({ error: error.message }))
+    child.on('close', () => {
+      try {
+        done(JSON.parse(out.trim().split('\n').at(-1)))
+      } catch {
+        done({ error: `the bridge printed no JSON: ${out.slice(0, 200)}` })
+      }
+    })
+  })
+}
+
+// A bridge answer as an audit run, shaped like a local model's. A run whose
+// model is unknown keeps the instance name and no provider, so the gate never
+// counts it.
+/** @typedef {{ model: string, provider?: string, modelId?: string, instance?: string, task?: string, findings: unknown[] | null, seconds?: number, error?: string }} AuditRun */
+/** @returns {AuditRun} */
+export function toRun(result, parse) {
+  /** @type {AuditRun} */
+  const run = {
+    model: `${AXET_PREFIX}${result.modelo?.nombre ?? result.instancia}`,
+    provider: result.modelo?.proveedor,
+    modelId: result.modelo?.id,
+    instance: result.instancia,
+    task: result.tarea,
+    findings: null,
+    seconds: result.segundos,
+  }
+  if (result.estado !== 'terminada') run.error = `${result.estado ?? 'error'}: ${result.detalle ?? result.error ?? 'no answer'}`
+  else {
+    try {
+      run.findings = parse(result.respuesta ?? '')
+    } catch (error) {
+      run.error = error.message
+    }
+  }
+  return run
+}
+
+// Every instance at once; one whose model already audited this diff is skipped.
+export async function axetAudit({ prompt, hash, head, previous, parse }) {
+  if (!process.env.AXET_BRIDGE || !existsSync(process.env.AXET_BRIDGE)) throw new Error('AXET_BRIDGE (in .env) must name the bridge script, axet.mjs')
+  const names = axetInstances()
+  if (names.length === 0) throw new Error('AXET_INSTANCES (in .env) must list the bridge instances, e.g. openai,anthropic')
+  const status = await bridge(['estado', '--json'])
+  if (!Array.isArray(status)) throw new Error(`the bridge did not report its instances: ${status.error ?? ''}`)
+  return Promise.all(names.map(async (name) => {
+    const model = status.find((row) => row.instancia === name)?.modelo
+    const done = model && previous.find((run) => run.model === `${AXET_PREFIX}${model.nombre}` && Array.isArray(run.findings))
+    if (done) return { run: done, already: true }
+    try {
+      const request = `.axet-audit/request-${hash}.md`
+      writeFileSync(join(prepareWorktree(name, head), request), AXET_RULES + prompt)
+      const result = await bridge(['auditar', '--instancia', name, '--carpeta', resolve(process.env.AXET_WORKTREES, `axet-${name}`), '--pedido', request, '--minutos', '20'])
+      return { run: toRun({ instancia: name, ...result }, parse), already: false }
+    } catch (error) {
+      return { run: toRun({ instancia: name, estado: 'error', detalle: error.message }, parse), already: false }
+    }
+  }))
 }

@@ -48,7 +48,7 @@ for (const line of input.split(/\r?\n/).filter(Boolean)) {
     }
     const missing = missingAudits(done, models, { standIn: !process.env.AUDIT_MODELS })
     if (missing.length) {
-      problems.push(`${where}: ${level}: ${code.length} code file(s) changed and no audit of this exact diff by ${missing.join(', ')}, nor by aXet with models of two providers. Run: npm run audit:change, or npm run audit:change -- --via=axet once per model (then verify every finding)`)
+      problems.push(`${where}: ${level}: ${code.length} code file(s) changed and no audit of this exact diff by ${missing.join(', ')}${process.env.AUDIT_MODELS ? '' : ', nor by aXet with models of two providers'}. Run: npm run audit:change${process.env.AUDIT_MODELS ? '' : ' (or with -- --via=axet)'}, then verify every finding`)
     }
   }
   if (major.length && !namesSpec(messages(base, localSha))) {

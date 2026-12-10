@@ -9,17 +9,19 @@
 //   npm run audit:change -- --remote=origin --branch=main
 //   npm run audit:change -- --again           # rerun models already done
 //   AUDIT_MODELS=qwen3.8:27b,gemma4:31b       # the default pair
-//   npm run audit:change -- --via=axet        # one pass by the model selected in aXet (D-6)
+//   npm run audit:change -- --via=axet        # one pass per aXet instance, all at once (D-6)
 //
 // A model that already answered for this exact diff is not run again, so a
 // failed run is repeated alone.
 //
 // Needs Ollama on 127.0.0.1:11434 with the models pulled.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { auditModels, changedPaths, classify, codeDiff, diffHash, git, pushBase } from './lib/push-gate.mjs'
+import {
+  auditModels, changedPaths, classify, codeDiff, diffHash, git, ignoredPaths, mergeRuns, missingAudits, pushBase, SECRET_NAME, secretLines,
+} from './lib/push-gate.mjs'
 import { fitsOnGpu, gpuMemory, gpuProcesses, modelSizeMb } from './lib/gpu-guard.mjs'
 import { CUT_MARK, diffChunks } from './lib/diff-chunks.mjs'
-import { axetPass } from './lib/axet.mjs'
+import { axetAudit } from './lib/axet.mjs'
 
 const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
 const remote = option('remote', 'origin')
@@ -118,37 +120,63 @@ async function askTwice(model, prompt) {
 
 mkdirSync('audit-runs', { recursive: true })
 const record = `audit-runs/change-${hash}.json`
-let previous = []
-try {
-  previous = existsSync(record) && !process.argv.includes('--again') ? JSON.parse(readFileSync(record, 'utf8')).models ?? [] : []
-} catch {
-  // an unreadable record is replaced
+const stored = () => {
+  try {
+    return existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')).models ?? [] : []
+  } catch {
+    return [] // an unreadable record is replaced
+  }
 }
+// --again only decides what is run again; every save merges into what is on
+// disk at that moment, so another model's runs, or another run's, are kept.
+const previous = process.argv.includes('--again') ? [] : stored()
 console.log(`audit:change: ${level}, ${code.length} code file(s), ${diff.length} characters in ${pieces.length} part(s)`)
-const save = (runs) => writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models: runs }, null, 1))
+const AXET_MAX_CHARACTERS = 300_000
+const save = (fresh) => {
+  const models = mergeRuns(stored(), fresh)
+  writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models }, null, 1))
+  return models
+}
 
-// aXet reads the whole diff at once (a 128k context): one pass per call, by
-// the model selected in its panel; the gate wants two providers.
+// aXet reads the whole diff at once (a 128k context), one pass per dedicated
+// VS Code instance, all at once; the gate wants models of two providers.
 if (process.argv.includes('--via=axet')) {
   try {
     process.loadEnvFile()
   } catch {
-    // no .env: AXET_BRIDGE may come from the shell
+    // no .env: the AXET_* settings may come from the shell
   }
   const parse = (text) => {
     const findings = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? '').findings
     if (!Array.isArray(findings)) throw new Error(`no findings list in: ${text.slice(0, 200)}`)
     return findings
   }
-  const { run, already } = await axetPass({ prompt: promptFor(diff, 0, 1), hash, previous, parse })
-  const runs = [...previous.filter((other) => other.model !== run.model), run]
-  save(runs)
-  console.log(`${run.model} (${run.provider}): ${already ? 'already audited this diff, ' : ''}${run.findings ? `${run.findings.length} finding(s)` : `no usable answer (${run.error})`}${already ? '' : ` in ${run.seconds}s`}`)
-  for (const finding of run.findings ?? []) console.log(`  [${finding.severity}] ${finding.file}: ${finding.problem}\n      ${finding.code}`)
-  const providers = new Set(runs.filter((other) => other.model.startsWith('axet:') && Array.isArray(other.findings)).map((other) => other.provider))
-  if (providers.size < 2) console.log(`audit:change: aXet passes by ${[...providers].join(', ') || 'no provider'}; select a model of another provider in the aXet panel and run again`)
+  // The diff leaves this machine: the push gate's secret checks run first.
+  const leaks = [
+    ...code.filter((path) => SECRET_NAME.test(path)).map((path) => `${path} is named like a key, database or environment file`),
+    ...ignoredPaths(code).map((path) => `${path} matches an ignore rule`),
+    ...secretLines(diff).map(({ file, text }) => `${file} adds a line that looks like a secret: ${text.trim().slice(0, 60)}`),
+  ]
+  if (leaks.length) {
+    console.error(`audit:change: the diff is not sent to aXet:\n${leaks.map((leak) => `  - ${leak}`).join('\n')}`)
+    process.exit(1)
+  }
+  // Beyond about 75k tokens aXet would condense or cut the diff without saying so.
+  if (diff.length > AXET_MAX_CHARACTERS) {
+    console.error(`audit:change: ${diff.length} characters is more than aXet reads whole (${AXET_MAX_CHARACTERS}); use the local models or split the push`)
+    process.exit(1)
+  }
+  const results = await axetAudit({ prompt: promptFor(diff, 0, 1), hash, head, previous, parse })
+  for (const { run, already } of results) {
+    console.log(`${run.model} (${run.provider ?? 'unknown provider'}, instance ${run.instance}): ${already ? 'already audited this diff, ' : ''}${run.findings ? `${run.findings.length} finding(s)` : `no usable answer (${run.error})`}${already ? '' : ` in ${run.seconds ?? '?'}s`}`)
+    for (const finding of run.findings ?? []) console.log(`  [${finding.severity}] ${finding.file}: ${finding.problem}\n      ${finding.code}`)
+  }
+  const runs = save(results.filter(({ already }) => !already).map(({ run }) => run))
+  // The same rule as the push gate: success means the push will pass.
+  const missing = missingAudits({ models: runs }, auditModels(), { standIn: !process.env.AUDIT_MODELS })
+  if (missing.length) console.log(`audit:change: the push gate still wants ${missing.join(', ')}, or aXet answers from models of two providers (AXET_INSTANCES)`)
   console.log(`audit:change: ${record}. Verify every finding; fix it or answer it in the commit.`)
-  process.exit(run.findings ? 0 : 1)
+  process.exit(missing.length ? 1 : 0)
 }
 
 const runs = []
@@ -165,7 +193,7 @@ for (const model of auditModels()) {
   if (!room.fits) {
     console.error(`audit:change: ${model} does not fit on the GPU now (${room.reason}). Wait for this job to end, then run again:`)
     for (const line of gpuProcesses()) console.error(`  ${line}`)
-    if (runs.length) save([...previous.filter((other) => !auditModels().includes(other.model)), ...runs])
+    if (runs.length) save(runs)
     process.exit(2)
   }
   console.log(`${model}: GPU ${room.reason}`)
@@ -184,6 +212,6 @@ for (const model of auditModels()) {
   for (const finding of run.findings ?? []) console.log(`  [${finding.severity}] ${finding.file}: ${finding.problem}\n      ${finding.code}`)
 }
 
-save([...previous.filter((other) => !auditModels().includes(other.model)), ...runs])
+save(runs)
 console.log(`audit:change: ${record}. Verify every finding; fix it or answer it in the commit.`)
 if (runs.some((run) => !run.findings)) process.exit(1)
