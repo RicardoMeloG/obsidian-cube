@@ -16,6 +16,7 @@
 //
 // Needs Ollama on 127.0.0.1:11434 with the models pulled.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import {
   auditModels, changedPaths, classify, codeDiff, diffHash, git, ignoredPaths, mergeRuns, missingAudits, pushBase, SECRET_NAME, secretLines,
 } from './lib/push-gate.mjs'
@@ -131,7 +132,8 @@ const stored = () => {
 // disk at that moment, so another model's runs, or another run's, are kept.
 const previous = process.argv.includes('--again') ? [] : stored()
 console.log(`audit:change: ${level}, ${code.length} code file(s), ${diff.length} characters in ${pieces.length} part(s)`)
-const AXET_MAX_CHARACTERS = 300_000
+// About 2.5 characters a token even for dense code leaves room in aXet's 128k context.
+const AXET_MAX_CHARACTERS = 200_000
 const save = (fresh) => {
   const models = mergeRuns(stored(), fresh)
   writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models }, null, 1))
@@ -141,8 +143,12 @@ const save = (fresh) => {
 // aXet reads the whole diff at once (a 128k context), one pass per dedicated
 // VS Code instance, all at once; the gate wants models of two providers.
 if (process.argv.includes('--via=axet')) {
+  // Only the AXET_* settings come from .env: the pre-push hook reads no .env, so
+  // anything else there (AUDIT_MODELS) would make this check differ from the gate.
   try {
-    process.loadEnvFile()
+    for (const [key, value] of Object.entries(parseEnv(readFileSync('.env', 'utf8')))) {
+      if (key.startsWith('AXET_') && process.env[key] === undefined) process.env[key] = value
+    }
   } catch {
     // no .env: the AXET_* settings may come from the shell
   }
@@ -161,7 +167,7 @@ if (process.argv.includes('--via=axet')) {
     console.error(`audit:change: the diff is not sent to aXet:\n${leaks.map((leak) => `  - ${leak}`).join('\n')}`)
     process.exit(1)
   }
-  // Beyond about 75k tokens aXet would condense or cut the diff without saying so.
+  // A diff past the context would be condensed or cut without saying so.
   if (diff.length > AXET_MAX_CHARACTERS) {
     console.error(`audit:change: ${diff.length} characters is more than aXet reads whole (${AXET_MAX_CHARACTERS}); use the local models or split the push`)
     process.exit(1)

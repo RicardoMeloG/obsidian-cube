@@ -6,15 +6,21 @@
 // this repository at the audited commit (AXET_WORKTREES), so it can read the
 // code around the diff and never sees the working folder's private files.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { AXET_PREFIX, git } from './push-gate.mjs'
 
 export const axetInstances = (list = process.env.AXET_INSTANCES) => (list ?? '').split(',').map((name) => name.trim()).filter(Boolean)
 
-export const AXET_RULES = `You are auditing a change to the repository in the open folder, which is checked out at the audited commit. You may read files in the open folder to check a claim. Do not run commands, do not create or edit files, and do not use the browser or MCP tools: your only output is the result of attempt_completion, and that result is ONLY the JSON asked for below.
+// Everything the auditor needs is in the request, as for the local models. One
+// read and one answer also keep clear of the tool calls some aXet models garble.
+export const AXET_RULES = `Everything you need is in this file. Do not open or search any other file, do not run commands, do not create or edit files, and do not use the browser or MCP tools. After reading this file, answer with attempt_completion: its result is ONLY the JSON asked for below.
 
 `
+
+// The file prepareWorktree writes: a folder without it was not made for audits.
+const SENTINEL = '.axetpluginenv'
+const SENTINEL_TEXT = 'AXET_GRAPHIFY_DISABLED=1\nAXET_RTK_DISABLED=1\n'
 
 // A linked worktree of this repository whose top folder is `folder` itself: a
 // plain folder inside a worktree, the main working folder or another
@@ -26,7 +32,9 @@ export function isOwnLinkedWorktree(folder, porcelain, toplevel) {
 }
 
 // A clean checkout of `head` for one instance. An existing folder is reset and
-// cleaned only if it is one of this repository's linked worktrees.
+// cleaned only if it is one of this repository's linked worktrees and carries
+// the sentinel an audit left there, so a worktree made for other work is never
+// wiped.
 export function prepareWorktree(name, head, root = process.env.AXET_WORKTREES) {
   if (!root) throw new Error('AXET_WORKTREES (in .env) must name the folder that holds the aXet worktrees')
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error(`aXet instance names are lowercase letters, digits and dashes: ${name}`)
@@ -36,11 +44,14 @@ export function prepareWorktree(name, head, root = process.env.AXET_WORKTREES) {
     if (!isOwnLinkedWorktree(folder, git('worktree', 'list', '--porcelain'), git('-C', folder, 'rev-parse', '--show-toplevel'))) {
       throw new Error(`${folder} is not a linked worktree of this repository; move it away`)
     }
+    if (!existsSync(join(folder, SENTINEL)) || readFileSync(join(folder, SENTINEL), 'utf8') !== SENTINEL_TEXT) {
+      throw new Error(`${folder} was not made for aXet audits (no ${SENTINEL}); move it away`)
+    }
     git('-C', folder, 'checkout', '--detach', '--force', head)
-    git('-C', folder, 'clean', '-fdx', '--quiet', '-e', '.axetpluginenv')
+    git('-C', folder, 'clean', '-fdx', '--quiet', '-e', SENTINEL)
   }
   // aXet's token savers rewrite what it reads; an audit wants the plain files.
-  writeFileSync(join(folder, '.axetpluginenv'), 'AXET_GRAPHIFY_DISABLED=1\nAXET_RTK_DISABLED=1\n')
+  writeFileSync(join(folder, SENTINEL), SENTINEL_TEXT)
   mkdirSync(join(folder, '.axet-audit'), { recursive: true })
   return folder
 }
