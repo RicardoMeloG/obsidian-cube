@@ -89,7 +89,12 @@ const EvidenceSchema = z.object({
   text: z.optional(label(RichTextSchema, 'Texto')),
   // The src of the image the owner confirmed as clean (§3.8): it counts only
   // while it is still the block's image.
-  redacted: z.optional(label(Text, 'Datos tapados', 'Confirmo que la imagen, su pie, su texto y su texto alternativo no muestran RUT ni otro número de identidad, firmas, nombres ni caras de terceros, ni nombres, logos o detalles confidenciales de clientes o sistemas.')),
+  redacted: z.optional(Text.clone().register(z.globalRegistry, {
+    title: 'Datos tapados',
+    description: 'Confirmo que la imagen, su pie, su texto y su texto alternativo no muestran RUT ni otro número de identidad, firmas, nombres ni caras de terceros, ni nombres, logos o detalles confidenciales de clientes o sistemas.',
+    // The admin draws a checkbox that stores the image's src (form.js, confirmImage).
+    widget: 'confirm-image',
+  })),
 }).clone().register(z.globalRegistry, { title: 'Evidencia (imagen)' })
 
 const TextSchema = z.object({

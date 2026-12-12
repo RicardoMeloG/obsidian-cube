@@ -31,7 +31,7 @@
   // What a folded list item is about: its first naming field, without markup.
   function preview(item) {
     if (!item || typeof item !== 'object') return ''
-    const name = ['label', 'name', 'title', 'term', 'kind', 'id', 'text'].map((key) => item[key]).find((value) => typeof value === 'string' && value)
+    const name = ['label', 'name', 'title', 'heading', 'term', 'kind', 'id', 'text'].map((key) => item[key]).find((value) => typeof value === 'string' && value)
     const plain = (name || '').replace(/<[^>]*>/g, '')
     return plain.length > 70 ? `${plain.slice(0, 69)}…` : plain
   }

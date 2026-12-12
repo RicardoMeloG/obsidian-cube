@@ -16,7 +16,9 @@
     const preview = value && value.src ? el('img', { class: 'sf-preview', src: value.thumb || value.src, alt: '' }) : el('div', { class: 'sf-preview sf-empty', text: 'Sin imagen' })
     const apply = (stored) => {
       const current = get(path) || {}
-      const next = { src: stored.src, alt: current.alt || '', width: stored.width, height: stored.height }
+      // A description written for one image never carries over to another
+      // (spec 025, §3.8): a new image starts with an empty, required alt.
+      const next = { src: stored.src, alt: stored.src === current.src ? current.alt || '' : '', width: stored.width, height: stored.height }
       if (stored.thumb) next.thumb = stored.thumb
       set(path, next)
       render()
@@ -43,12 +45,20 @@
         if (!library.hidden) return void (library.hidden = true)
         library.replaceChildren(el('small', { class: 'sf-hint', text: 'Cargando…' }))
         library.hidden = false
-        const entries = media ? await media.list() : []
-        library.replaceChildren(
-          ...(entries.length
-            ? entries.map((entry) => el('button', { type: 'button', class: 'sf-pick', title: `${entry.width}×${entry.height}`, onclick: () => apply(entry) }, [el('img', { src: entry.thumb || entry.src, alt: '' })]))
-            : [el('small', { class: 'sf-hint', text: 'Aún no hay imágenes subidas.' })]),
-        )
+        let entries
+        try {
+          entries = media ? await media.list() : []
+        } catch (error) {
+          // A failed request says so and offers a retry, instead of loading forever (spec 025, §3.10).
+          const retry = el('button', { type: 'button', onclick: () => ((library.hidden = true), browse.click()), text: 'Reintentar' })
+          return void library.replaceChildren(el('small', { class: 'sf-hint sf-error-text', text: `No se pudo cargar la biblioteca: ${error.message}` }), retry)
+        }
+        // A file stored before the metadata check that fails it now is shown, not offered (spec 025, §3.8).
+        const pick = (entry) =>
+          entry.problem
+            ? el('span', { class: 'sf-pick sf-pick-bad', title: `Con metadatos: volver a subir (${entry.problem})` }, [el('img', { src: entry.thumb || entry.src, alt: '' }), el('small', { text: 'con metadatos: volver a subir' })])
+            : el('button', { type: 'button', class: 'sf-pick', title: `${entry.width}×${entry.height}`, onclick: () => apply(entry) }, [el('img', { src: entry.thumb || entry.src, alt: '' })])
+        library.replaceChildren(...(entries.length ? entries.map(pick) : [el('small', { class: 'sf-hint', text: 'Aún no hay imágenes subidas.' })]))
       },
       text: 'Elegir de la biblioteca',
     })

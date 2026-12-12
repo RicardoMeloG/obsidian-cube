@@ -117,6 +117,11 @@
     .sf-pick { padding: 0; border-radius: 6px; overflow: hidden; }
     .sf-pick img { display: block; width: 96px; height: 60px; object-fit: cover; }
     .sf-error > input, .sf-error > textarea, .sf-error > select, .sf-group.sf-error { border-color: var(--err) !important; }
+    /* Spec 025: a library file with metadata is shown, not offered; errors and the evidence box. */
+    .sf-pick-bad { display: inline-flex; flex-direction: column; opacity: 0.55; font-size: 10px; color: var(--err); }
+    .sf-error-text { color: var(--err); }
+    .sf-legend-hint { display: block; margin: 0 0 8px; }
+    .sf-confirm { display: inline-flex; gap: 6px; align-items: center; }
     /* Visits view (spec 013): written by the local model, server/admin/visits.js */
     #visitsPane{overflow-y:auto;flex:1;min-height:0;padding-bottom:24px}
     .vz-error{color:var(--err);padding:10px 16px}
@@ -245,6 +250,7 @@
 
   <script src="/form-kit.js"></script>
   <script src="/form-media.js"></script>
+  <script src="/form-fields.js"></script>
   <script src="/form.js"></script>
   <script src="/visits-probes.js"></script>
   <script src="/visits.js"></script>
@@ -284,7 +290,7 @@
     ];
 
     // ---- Editing state ----
-    let currentTarget = null;  // { kind: 'face'|'general'|'visual'|'profile', id? }
+    let currentTarget = null;  // { kind: 'face'|'general'|'visual'|'profile'|'detail', id? }
     let currentLang = 'en';
     let heldDoc = null;        // whole site.{lang} doc backing a face/general edit
     let view = 'form';         // 'form' (generated from the schema) | 'json' (advanced)
@@ -321,7 +327,8 @@
       },
       async list() {
         const res = await fetch('/api/media');
-        return res.ok ? res.json() : [];
+        if (!res.ok) throw new Error('el servidor respondió ' + res.status);
+        return res.json();
       },
     };
     async function showSlice(value) {
@@ -361,14 +368,16 @@
 
     // The visual document and the profile for machines are edited whole; the
     // profile has a language, like the site (ADR 009).
-    const wholeDoc = () => currentTarget.kind === 'visual' || currentTarget.kind === 'profile';
-    const underlyingDocId = () => currentTarget.kind === 'visual' ? 'visual' : (currentTarget.kind === 'profile' ? 'profile.' : 'site.') + currentLang;
+    // The detail blocks (spec 025, D-10) are a document of their own per language, edited whole.
+    const wholeDoc = () => currentTarget.kind === 'visual' || currentTarget.kind === 'profile' || currentTarget.kind === 'detail';
+    const underlyingDocId = () => currentTarget.kind === 'visual' ? 'visual' : ({ profile: 'profile.', detail: 'detail.' }[currentTarget.kind] || 'site.') + currentLang;
     const faceSlice = (doc, id) => (doc.sections || []).find((s) => s.id === id) || { id };
     const generalSlice = (doc) => { const { sections, ...rest } = doc; return rest; };
 
     function targetTitle() {
       if (currentTarget.kind === 'visual') return 'Presentación — fondos y acentos';
       if (currentTarget.kind === 'profile') return 'Perfil para máquinas (llms.txt y página de perfil)';
+      if (currentTarget.kind === 'detail') return 'Detalle de las caras: bloques del diálogo (cifras, gráficos, casos, evidencia)';
       if (currentTarget.kind === 'general') return 'General del sitio (hero · SEO · identidad)';
       return (FACES.find((f) => f.id === currentTarget.id) || {}).label || currentTarget.id;
     }
@@ -379,6 +388,7 @@
       html += '<div class="nav-group">Sitio</div>';
       html += `<button class="nav-item" data-kind="general">${ICONS.doc}<span>General</span></button>`;
       html += `<button class="nav-item" data-kind="profile">${ICONS.doc}<span>Perfil para máquinas</span></button>`;
+      html += `<button class="nav-item" data-kind="detail">${ICONS.doc}<span>Detalle de las caras</span></button>`;
       html += '<div class="nav-group">Presentación</div>';
       html += `<button class="nav-item" data-kind="visual">${ICONS.layers}<span>Fondos y acentos</span></button>`;
       html += '<div class="nav-group">Analítica</div>';
@@ -416,7 +426,7 @@
       if (wholeDoc()) {
         heldDoc = null;
         await showSlice(body.data);
-        source.textContent = 'origen: ' + body.source + (currentTarget.kind === 'profile' ? ' · ' + currentLang.toUpperCase() : '');
+        source.textContent = 'origen: ' + body.source + (currentTarget.kind === 'profile' || currentTarget.kind === 'detail' ? ' · ' + currentLang.toUpperCase() : '');
       } else {
         heldDoc = body.data;
         await showSlice(currentTarget.kind === 'general' ? generalSlice(heldDoc) : faceSlice(heldDoc, currentTarget.id));
@@ -459,7 +469,8 @@
       if (!rec.ok) return setStatus(malformed(rec.error), '');
       const res = await fetch('/api/content/' + underlyingDocId() + '/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec.data) });
       const out = await res.json();
-      if (out.ok) { markFormErrors([]); return setStatus('<span class="ok">✓ Válido contra el schema.</span>' + warningsHtml(out.warnings), ''); }
+      // Warnings mark their fields too, so one inside a folded item opens it (spec 025, §3.10).
+      if (out.ok) { markFormErrors(out.warnings || []); return setStatus('<span class="ok">✓ Válido contra el schema.</span>' + warningsHtml(out.warnings), ''); }
       renderErrors(out.errors);
     }
 
@@ -480,7 +491,7 @@
       if (res.ok && out.ok) {
         if (!wholeDoc()) heldDoc = rec.data;
         const v = out.version ? ` · versión #${out.version.id}` : ' · (sin BD: sin versión)';
-        markFormErrors([]);
+        markFormErrors(out.warnings || []);
         setStatus(`<span class="ok">✓ Publicado en ${out.file}${v}.</span>` + warningsHtml(out.warnings), '');
         if (!$('previewPane').classList.contains('hidden')) $('preview').contentWindow.location.reload();
         await loadVersions();

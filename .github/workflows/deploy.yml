@@ -48,6 +48,14 @@ jobs:
           for doc in site.en site.es profile.en profile.es visual; do
             curl --fail --retry 3 --silent --show-error --proto '=https' "https://ricardomelog.com/content/$doc.json" -o "public/content/$doc.json"
           done
+          # The detail blocks (spec 025, D-10) are optional: a face may have none
+          # and the owner may not have published them yet. Only a 404 means
+          # «not published»; any other failure still fails the step.
+          for doc in detail.en detail.es; do
+            code=$(curl --retry 3 --silent --show-error --proto '=https' -o "public/content/$doc.json" -w '%{http_code}' "https://ricardomelog.com/content/$doc.json")
+            if [ "$code" = "404" ]; then rm -f "public/content/$doc.json"; echo "::notice::$doc.json is not published; the build goes without its blocks"
+            elif [ "$code" != "200" ]; then echo "::error::$doc.json answered HTTP $code"; exit 1; fi
+          done
 
       - run: npm run build
       # Another site's outage (an artifact link timing out) warns, it does not
