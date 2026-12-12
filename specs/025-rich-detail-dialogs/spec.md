@@ -1,6 +1,6 @@
 # 025: Rich Detail Dialogs, the Place of the Evidence
 
-**Status:** draft (2026-12-05), revised after its first audit (`audit-1.md`, the same day); brought up to date with `main` on 2026-12-12 (spec 019's `check:perf` landed, and the first view's headroom is measured, §3.5); revised after audit 2 (`audit-2.md`, the same day, aXet with GPT-6.1 Terra and Claude Sonnet 5.5); awaiting the owner's decisions, D-10 among them. A large change: it extends the kernel's content contract (`detail`), the admin's generated form and its media upload, the publish rules, two gates (`check-layout.mjs`, `check-budget.mjs`) and the machine layer.
+**Status:** draft (2026-12-05), revised after its first audit (`audit-1.md`, the same day); brought up to date with `main` on 2026-12-12 (spec 019's `check:perf` landed, and the first view's headroom is measured, §3.5); revised after audit 2 (`audit-2.md`, the same day, aXet with GPT-6.1 Terra and Claude Sonnet 5.5); accepted by the owner on 2026-12-12 with every recommendation, (a) in D-1 to D-10. A large change: it extends the kernel's content contract (`detail`), the admin's generated form and its media upload, the publish rules, two gates (`check-layout.mjs`, `check-budget.mjs`) and the machine layer.
 **Builds on:** ADR 002 (evidence before spectacle), ADR 003 (per-face accent and glyph), ADR 005 (content is the owner's; a pure kernel), ADR 006 (frontend architecture, tokens), spec 011 (compositions, the detail dialog, layout budgets, the admin's form and media, AD-01, AD-03), spec 023 (the authored look: palette, type, open structure, the 12 px floor), spec 019 (`check:perf`, what a visitor waits for), `docs/visual-direction.md`, the obsidian-cube-designer skill (written on its own branch, dt-51 of the owner's pending-work panel).
 **Prototype:** a scratch page outside the repository renders the SEGURIDAD dialog with invented content (§3.12); nothing of it ships.
 **Units:** KiB, as `check:budget` prints them.
@@ -196,6 +196,8 @@ A scratch page outside the repository renders the SEGURIDAD dialog with invented
 8. **The rest:** `check:tokens` 0, `check:docs` 0, `check:privacy`, `check:admin`, `check:layout` (default, `--content=stress` and `--full`), lint, types and the full suite green, the walkthrough with `--admin` looked at, with the new tests: the kernel's blocks and budgets, publish rules, the fixture, the media store, `faceText`, the chart geometry and thinning, the focus trap filter, the index navigation, the defensive renderer and `stressContent` (which asserts the fixture reaches twelve blocks, every kind and every field at its budget, so a stale fixture fails instead of testing less). The owner reviews captures of the SEGURIDAD dialog with the fixture at 1366×768 and 390×844 before the merge.
 
 ## 8. Decisions for the owner
+
+**Taken by the owner on 2026-12-12: every recommendation, (a) in D-1 to D-10.** D-10 (a) puts the blocks in their own document, `detail.{en,es}.json`.
 
 - **D-1. The dialog's size with blocks.** (a) Wider and taller only when the face has blocks (58 rem by 88 vh); (b) one size for every dialog. Recommended: (a).
 - **D-2. The chart kinds of the first release.** (a) Figures, bars, line and timeline; (b) also a meter and a segmented bar. Recommended: (a).
