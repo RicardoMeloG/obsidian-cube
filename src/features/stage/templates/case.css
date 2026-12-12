@@ -125,7 +125,9 @@
 
   .cs-legend {
     display: flex;
-    gap: 1.2em;
+    /* Long labels wrap to a second line on a narrow phone, never past it. */
+    flex-wrap: wrap;
+    gap: 0.4em 1.2em;
   }
 
   .cs-legend li {

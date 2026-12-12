@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { fitsOnGpu, gpuMemory, gpuProcesses } from '../lib/gpu-guard.mjs'
+import { fitsOnGpu, gpuMemory, gpuProcesses, gpuUtilization } from '../lib/gpu-guard.mjs'
 
 // One large GPU job at a time (AGENTS.md, Working Method): the change audit
 // measures the card before loading a model and stops when it does not fit.
@@ -30,5 +30,25 @@ describe('gpu guard', () => {
 
   it('lists the processes that hold the card', () => {
     expect(gpuProcesses(smi('20168, python.exe, 8000 MiB\n'))).toEqual(['20168, python.exe, 8000 MiB'])
+  })
+
+  // The performance gate reads the card's utilization as a median, so one
+  // spike neither refuses nor passes it (spec 019, section 5.5).
+  it('reads the utilization as the median of five readings', async () => {
+    const readings = ['3', '90', '4', '5', '2']
+    const sleeps: number[] = []
+    const run = (() => `${readings.shift()}\n`) as unknown as typeof execFileSync
+    expect(await gpuUtilization(run, { sleep: async (ms) => void sleeps.push(ms) })).toBe(4)
+    expect(sleeps).toEqual([500, 500, 500, 500])
+  })
+
+  it('reads an empty answer as unreadable, not as an idle card', async () => {
+    const run = (() => '\n') as unknown as typeof execFileSync
+    expect(await gpuUtilization(run, { sleep: async () => {} })).toBeNull()
+  })
+
+  it('reads no utilization without nvidia-smi', async () => {
+    const run = (() => { throw new Error('no nvidia-smi') }) as unknown as typeof execFileSync
+    expect(await gpuUtilization(run, { sleep: async () => {} })).toBeNull()
   })
 })

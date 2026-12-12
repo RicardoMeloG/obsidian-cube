@@ -13,6 +13,7 @@
     "check:layout": "node scripts/check-layout.mjs",
     "check:admin": "node scripts/check-admin.mjs",
     "check:budget": "node scripts/check-budget.mjs",
+    "check:perf": "node scripts/check-perf.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",

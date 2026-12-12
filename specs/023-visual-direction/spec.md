@@ -136,6 +136,8 @@ The floors of §3.2 stop the text from shrinking with the screen height, and a f
 
 Measured in the lab on AGENTIC: no internal scroll at 1280×720 (1 px), 1366×768, 1536×864, 1920×1080, 2000×675 and 2560×864. The other templates follow the same rule and are measured the same way (§6).
 
+On a short desktop (the `desktop-short` mode, under 900 px tall) the gaps, the row padding and the panel's top and bottom shrink faster with the height: between groups `max(8px, 5.4vh − 27.9px)`, a row's padding `max(6px, 3.1vh − 14.4px)`, both equal to the values above at 900 px; the panel's padding `clamp(0.7em, 5.2vh − 24px, 1.6em)` on top and `clamp(0.65em, 4.4vh − 20px, 1.35em)` below; the SECURITY console's rows `clamp(0.2em, 2.2vh − 12px, 0.5em)` and its body a little tighter; the face title `clamp(2.2em, 2.8em + 3.2vh − 28.8px, 2.8em)`, 2.8em at 900 px and about 2.25em at 675 px. On a 320 px phone the case template's legend wraps instead of running past its block. Added on 2026-12-05, after CI found that every field at its budget overflowed PRODUCTS, SECURITY and AGENTIC at 1600×725 and PRODUCTS at 1366×768, and the full matrix also AGENTIC and SECURITY at 2000×675, AGENTIC at 1280×720 and SYSTEMS at 320×568 (audit-2.md). Body, label and row text sizes do not change.
+
 ### 3.7 The worlds in each face's colour (D-4)
 
 The owner asked on 2026-11-26 (dt-51) that the background worlds take each face's colour instead of the violet, and that it be tried before deciding («hay que hacer pruebas»). The look of §3.1 to §3.6 was approved with violet worlds; this section adds the face colour as an option the owner takes by eye (D-4), built and measured so that his choice is the only step left.
@@ -172,7 +174,7 @@ The cube faces' `label` stays uppercase. In the committed Spanish example the AG
 
 ## 6. Acceptance
 
-1. `npm run build`, `lint`, `typecheck:server`, `npm test`; `check:budget` (new limit, four fonts preloaded), `check:privacy`, `check:docs`, `check:tokens`, `check:layout -- --full --worlds`, `check:admin`.
+1. `npm run build`, `lint`, `typecheck:server`, `npm test`; `check:budget` (new limit, four fonts preloaded), `check:privacy`, `check:docs`, `check:tokens`, `check:layout -- --full --worlds`, `check:layout -- --content=stress` (every field at its budget, default and `--full`, as CI runs it), `check:admin`.
 2. **The layout check grows** (`scripts/check-layout.mjs`, a gate):
    - `FULL_VIEWPORTS` adds 2000×675 and 2560×864, the wide and short screens the owner uses;
    - `font-not-loaded` checks each family and style it needs (Instrument Sans upright, Newsreader upright and italic) after the face is shown, with `document.fonts` faces whose `status` is `loaded`, not `fonts.check`, which passes for a family no face declares; a test with a missing file makes it fail;

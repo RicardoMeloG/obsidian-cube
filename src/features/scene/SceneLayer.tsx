@@ -14,6 +14,7 @@ import { readDiagnosticFx } from './diagnosticFx'
 import { useSceneBusy, useSceneIdle } from './idleCadence'
 import { IdleTicker } from './IdleTicker'
 import { keepClockMonotonic } from './sceneClock'
+import { useSceneReady } from './useSceneReady'
 import type { IntroPhase } from './intro/introTimeline'
 
 type SceneLayerProps = {
@@ -103,12 +104,7 @@ export function SceneLayer({ sections, plan, webglAvailable }: SceneLayerProps) 
     rememberInSession(CUBE_ENGAGED_KEY)
   }, [store])
 
-  const [ready, setReady] = useState(false)
-  const handleReady = useCallback(() => setReady(true), [])
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setReady(true), READY_TIMEOUT_MS)
-    return () => window.clearTimeout(timeout)
-  }, [])
+  const [ready, handleReady] = useSceneReady(READY_TIMEOUT_MS)
 
   // Pixel budget (dt-03): the scene is fill-bound on integrated GPUs, so it
   // starts at the screen's density capped at 1.5, climbs to 2 only while the

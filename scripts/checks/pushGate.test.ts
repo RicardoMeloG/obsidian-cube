@@ -2,7 +2,7 @@
 // The proportional gates of a push (spec 012): each rule with a case that
 // breaks it and one that passes.
 import { describe, expect, it } from 'vitest'
-import { addedLines, classify, diffHash, namesSpec, privateIdentities, SECRET_NAME, secretLines } from '../lib/push-gate.mjs'
+import { addedLines, auditModels, classify, diffHash, mergeRuns, missingAudits, namesSpec, privateIdentities, SECRET_NAME, secretLines } from '../lib/push-gate.mjs'
 
 describe('classify', () => {
   it('documentation only is an adjustment', () => {
@@ -116,6 +116,64 @@ describe('spec reference', () => {
   it('refuses messages that name neither', () => {
     expect(namesSpec(['fix: small thing', 'chore: specification of nothing'])).toBe(false)
   })
+})
+
+describe('audits a push needs (D-6: aXet stands in for the local pair)', () => {
+  const local = ['qwen3.8:27b', 'gemma4:31b']
+  const run = (model: string, provider?: string, findings: unknown[] | null = []) => ({ model, provider, findings })
+
+  it('the local pair passes; one local model alone does not', () => {
+    expect(missingAudits({ models: [run('qwen3.8:27b'), run('gemma4:31b')] }, local)).toEqual([])
+    expect(missingAudits({ models: [run('qwen3.8:27b')] }, local)).toEqual(['gemma4:31b'])
+  })
+
+  it('two aXet passes by models of two providers pass', () => {
+    expect(missingAudits({ models: [run('axet:model-a', 'openai'), run('axet:model-b', 'anthropic')] }, local)).toEqual([])
+  })
+
+  it('aXet passes by one provider, or a pass without an answer, do not', () => {
+    expect(missingAudits({ models: [run('axet:model-a', 'openai'), run('axet:model-c', 'openai')] }, local)).toEqual(local)
+    expect(missingAudits({ models: [run('axet:model-a', 'openai'), run('axet:model-b', 'anthropic', null)] }, local)).toEqual(local)
+  })
+
+  it('an explicit model list admits no stand-in', () => {
+    const record = { models: [run('axet:model-a', 'openai'), run('axet:model-b', 'anthropic')] }
+    expect(missingAudits(record, local, { standIn: false })).toEqual(local)
+  })
+
+  it('no record means every model is missing', () => {
+    expect(missingAudits(null, local)).toEqual(local)
+  })
+})
+
+describe('merging audit runs into a record', () => {
+  const good = (model: string) => ({ model, findings: [] })
+  const failed = (model: string) => ({ model, findings: null, error: 'timeout' })
+
+  it('keeps the runs of other models and replaces the rerun model', () => {
+    const merged = mergeRuns([good('qwen3.8:27b'), good('sonnet'), failed('axet:a')], [good('axet:a')])
+    expect(merged).toEqual([good('qwen3.8:27b'), good('sonnet'), good('axet:a')])
+  })
+
+  it('a failed rerun never erases an answer for the same diff', () => {
+    expect(mergeRuns([good('gemma4:31b')], [failed('gemma4:31b')])).toEqual([good('gemma4:31b')])
+    expect(mergeRuns([], [failed('gemma4:31b')])).toEqual([failed('gemma4:31b')])
+  })
+})
+
+it('a model list that names no model means the default pair', () => {
+  const before = process.env.AUDIT_MODELS
+  try {
+    for (const value of [',', ' ', ' , ']) {
+      process.env.AUDIT_MODELS = value
+      expect(auditModels()).toEqual(['qwen3.8:27b', 'gemma4:31b'])
+    }
+    process.env.AUDIT_MODELS = 'sonnet'
+    expect(auditModels()).toEqual(['sonnet'])
+  } finally {
+    if (before === undefined) delete process.env.AUDIT_MODELS
+    else process.env.AUDIT_MODELS = before
+  }
 })
 
 it('the audit key changes with the diff', () => {
