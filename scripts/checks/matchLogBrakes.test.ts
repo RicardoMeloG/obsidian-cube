@@ -87,6 +87,21 @@ describe('match log brakes', () => {
     expect(send(brakes, 'a', 'k', 4000, 11, true)?.status).toBe(409)
   })
 
+  it('a result with fewer waves than the stored version does not replace it', () => {
+    const brakes = createBrakes()
+    expect(send(brakes, 'a', 'k', 0, 9)).toBeNull()
+    expect(send(brakes, 'a', 'k', 2000, 8, true)?.status).toBe(409)
+    expect(send(brakes, 'a', 'k', 4000, 9, true)).toBeNull() // the same waves with the result are welcome
+  })
+
+  it('a failed first write costs its address no new-match slot', () => {
+    const brakes = createBrakes({ perIpLimit: 1 })
+    const first = { ip: 'a', key: 'k', waves: 1, result: false }
+    expect(brakes.take(first, 0)).toBeNull() // the write fails: no stored()
+    expect(brakes.take(first, 2000)).toBeNull() // so the address still has its slot
+    expect(brakes.trackedIps()).toBe(0)
+  })
+
   it('a version whose write failed is welcome again, so the restart can still store the result', () => {
     const brakes = createBrakes()
     expect(send(brakes, 'a', 'k', 0, 7)).toBeNull()

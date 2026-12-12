@@ -8,13 +8,15 @@
 // - A known match: the game sends the whole log under one key each time a
 //   wave ends, when the match ends and on a restart, so up to 42 sends (40
 //   waves at most). A key this instance stored is written again only when
-//   the log grows, with more waves, or when it brings the result. A match
+//   the log grows, with more waves, or when it brings the result with at
+//   least the waves stored. A match
 //   whose result is stored is over: nothing replaces it. A send that adds
 //   nothing (a restart's repeat, a stale version) answers 409 and is not
 //   written, so one match costs at most 41 writes and a late old version
-//   never replaces a newer one on this instance. A key is remembered only
-//   once its write succeeded (`stored`), so a failed write leaves the same
-//   version welcome again.
+//   never replaces a newer one on this instance. A key, and the new match it
+//   counts against its address, are remembered only once its write succeeded
+//   (`stored`), so a failed write costs no slot and leaves the same version
+//   welcome again.
 // - Per IP: one viewer cannot start more than PER_IP_LIMIT new matches in
 //   PER_IP_WINDOW_MS. Counting matches, not sends, keeps players behind one
 //   shared address (a carrier's, a classroom's) from using up each other's
@@ -77,7 +79,7 @@ export function createBrakes({
 
   return {
     /** Takes a write if the brakes allow it; otherwise returns why not, and nothing is counted.
-     *  The key is remembered only by `stored`, after the write succeeded.
+     *  The key and its address's new match are remembered only by `stored`, after the write succeeded.
      *  @param {{ ip: string | null, key: string, waves: number, result: boolean }} log
      *  @param {number} nowMs */
     take({ ip, key, waves, result }, nowMs) {
@@ -94,22 +96,28 @@ export function createBrakes({
 
       const stored = keys.get(key)
       if (stored) {
-        if (stored.result || !(waves > stored.waves || result)) return { status: 409, reason: 'nothing new in this version' }
+        const grows = waves > stored.waves || (result && waves >= stored.waves)
+        if (stored.result || !grows) return { status: 409, reason: 'nothing new in this version' }
       } else if (ip) {
         const recent = (startsByIp.get(ip) ?? []).filter((at) => nowMs - at < perIpWindowMs)
         if (recent.length >= perIpLimit) {
           startsByIp.set(ip, recent) // keeps its place: a refusal is not a use
           return { status: 429, reason: 'too many matches from this address', retryAfter: Math.ceil((recent[0] + perIpWindowMs - nowMs) / 1000) }
         }
-        recent.push(nowMs)
-        touch(startsByIp, ip, recent, maxTrackedIps)
       }
       writesThisSecond += 1
       return null
     },
     /** Remembers the version a write just stored: the waves and whether the match is over. */
-    stored({ key, waves, result }, nowMs) {
+    stored({ ip, key, waves, result }, nowMs) {
       const before = keys.get(key)
+      if (!before && ip) {
+        // A new match counts against its address once it is stored. An instance
+        // answers one request at a time, so nothing ran between take and here.
+        const recent = (startsByIp.get(ip) ?? []).filter((at) => nowMs - at < perIpWindowMs)
+        recent.push(nowMs)
+        touch(startsByIp, ip, recent, maxTrackedIps)
+      }
       touch(keys, key, { waves: Math.max(waves, before?.waves ?? 0), result: result || Boolean(before?.result), at: nowMs }, maxTrackedKeys)
     },
     trackedIps: () => startsByIp.size,
