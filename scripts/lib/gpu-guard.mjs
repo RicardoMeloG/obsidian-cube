@@ -28,7 +28,9 @@ export async function gpuUtilization(run = execFileSync, { samples = 5, interval
   for (let index = 0; index < samples; index++) {
     if (index > 0) await sleep(intervalMs)
     try {
-      const value = Number(String(run('nvidia-smi', ['--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], { encoding: 'utf8' })).split('\n')[0].trim())
+      const text = String(run('nvidia-smi', ['--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], { encoding: 'utf8' })).split('\n')[0].trim()
+      // An empty answer is unreadable, not an idle card (Number('') is 0).
+      const value = text === '' ? Number.NaN : Number(text)
       if (!Number.isFinite(value)) return null
       readings.push(value)
     } catch {

@@ -26,7 +26,7 @@ const CONTENT_DIR = new URL('./public/content/', import.meta.url)
 // OBSIDIAN_CONTENT=example reads only the committed example, even where a
 // published document exists: the performance gate builds its own copy this
 // way, so a text the owner publishes never moves its limits (spec 019, D-5).
-const contentMode = process.env.OBSIDIAN_CONTENT ?? 'published'
+const contentMode = process.env.OBSIDIAN_CONTENT || 'published' // empty is unset, as CI variables often expand
 if (contentMode !== 'published' && contentMode !== 'example') throw new Error(`[seo] OBSIDIAN_CONTENT must be "example" or unset, not "${contentMode}"`)
 const contentSources = (locale: SiteLocale) => (contentMode === 'example' ? [`site.example.${locale}.json`] : [`site.${locale}.json`, `site.example.${locale}.json`])
 

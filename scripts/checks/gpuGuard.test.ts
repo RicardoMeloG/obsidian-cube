@@ -42,6 +42,11 @@ describe('gpu guard', () => {
     expect(sleeps).toEqual([500, 500, 500, 500])
   })
 
+  it('reads an empty answer as unreadable, not as an idle card', async () => {
+    const run = (() => '\n') as unknown as typeof execFileSync
+    expect(await gpuUtilization(run, { sleep: async () => {} })).toBeNull()
+  })
+
   it('reads no utilization without nvidia-smi', async () => {
     const run = (() => { throw new Error('no nvidia-smi') }) as unknown as typeof execFileSync
     expect(await gpuUtilization(run, { sleep: async () => {} })).toBeNull()

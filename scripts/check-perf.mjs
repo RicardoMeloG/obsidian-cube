@@ -314,18 +314,22 @@ function canvasScenario(scale) {
     async measure(tab) {
       let state = await pollUntil(tab, (s) => s.firstDraw !== null || s.now > NAME_DEADLINE)
       const samples = []
+      let rested = false
       if (state.firstDraw !== null) {
         // At density 2, every second until the rest; at density 1, at the rest.
         for (;;) {
           state = await readState(tab)
           const opensAt = restWindowOpen(state.marks, state.firstDraw, state.now)
-          const resting = opensAt !== null && state.now >= opensAt
-          if (scale === 2 || resting) samples.push(await canvasSize(tab))
-          if (resting || state.now > state.firstDraw + REST_DEADLINE) break
+          rested = opensAt !== null && state.now >= opensAt
+          if (scale === 2 || rested) samples.push(await canvasSize(tab))
+          if (rested || state.now > state.firstDraw + REST_DEADLINE) break
           await sleep(scale === 2 ? 1000 : 100)
         }
       }
-      const problems = canvasProblems({ first: state.firstSize, samples: samples.filter(Boolean) }, scale)
+      // Without the rest the invariant is unproven: the scenario fails (section 5.2).
+      const drawn = samples.filter(Boolean)
+      const problems = state.firstDraw === null || drawn.length ? canvasProblems({ first: state.firstSize, samples: drawn }, scale) : []
+      if (state.firstDraw !== null && !rested) problems.push('rest not marked within 20 s of the first 3D frame')
       const last = samples.filter(Boolean).at(-1)
       return { invariant: { key, problems, detail: last ? `${last.width}×${last.height} (CSS ${last.cssWidth}×${last.cssHeight})` : 'no canvas' }, renderer: state.renderer }
     },

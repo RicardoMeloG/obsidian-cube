@@ -190,10 +190,11 @@ export function copyProblems({ indexHtml, fullName, served, example }) {
 }
 
 /**
- * When the rest window opens (section 5.2), as a page time, or null while it
- * has not: once the latest of the rest marks is `scene-rest`. A rest marked
- * after the first 3D frame opens it at once; one marked before it counts only
- * if no `scene-active` followed, and opens it 1 s after the first frame.
+ * The page time the rest window opens at (section 5.2), or null while no rest
+ * counts: once the latest of the rest marks is `scene-rest`. A rest marked
+ * after the first 3D frame opens it at that mark; one marked before it counts
+ * only if no `scene-active` followed, and opens it 1 s after the first frame,
+ * a time that may still be ahead of `now`: the caller waits until `now` reaches it.
  */
 export function restWindowOpen(marks, firstFrame, now) {
   if (typeof firstFrame !== 'number') return null
