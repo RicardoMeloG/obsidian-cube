@@ -23,7 +23,12 @@ import type { SitePage } from './src/kernel/sitePaths.ts'
 // CI has no private content, so a deploy from CI ships the example until the
 // admin publish step renders the pages (ADR 004; spec 010, D-6).
 const CONTENT_DIR = new URL('./public/content/', import.meta.url)
-const contentSources = (locale: SiteLocale) => [`site.${locale}.json`, `site.example.${locale}.json`]
+// OBSIDIAN_CONTENT=example reads only the committed example, even where a
+// published document exists: the performance gate builds its own copy this
+// way, so a text the owner publishes never moves its limits (spec 019, D-5).
+const contentMode = process.env.OBSIDIAN_CONTENT ?? 'published'
+if (contentMode !== 'published' && contentMode !== 'example') throw new Error(`[seo] OBSIDIAN_CONTENT must be "example" or unset, not "${contentMode}"`)
+const contentSources = (locale: SiteLocale) => (contentMode === 'example' ? [`site.example.${locale}.json`] : [`site.${locale}.json`, `site.example.${locale}.json`])
 
 function previewSecurityHeaders(): Record<string, string> {
   const policy = JSON.parse(readFileSync(new URL('./infra/security-headers.json', import.meta.url), 'utf8')) as {

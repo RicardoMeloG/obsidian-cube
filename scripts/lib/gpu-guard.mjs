@@ -20,6 +20,25 @@ export function gpuMemory(run = execFileSync) {
   }
 }
 
+/** The median of `samples` readings of the first NVIDIA card's utilization,
+ *  in %, taken `intervalMs` apart (five over 2.5 s by default: one reading
+ *  catches a spike), or null when nvidia-smi cannot be read. */
+export async function gpuUtilization(run = execFileSync, { samples = 5, intervalMs = 500, sleep = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
+  const readings = []
+  for (let index = 0; index < samples; index++) {
+    if (index > 0) await sleep(intervalMs)
+    try {
+      const value = Number(String(run('nvidia-smi', ['--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], { encoding: 'utf8' })).split('\n')[0].trim())
+      if (!Number.isFinite(value)) return null
+      readings.push(value)
+    } catch {
+      return null
+    }
+  }
+  const sorted = readings.sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
+}
+
 /** The compute processes on the card, for the message. */
 export function gpuProcesses(run = execFileSync) {
   try {

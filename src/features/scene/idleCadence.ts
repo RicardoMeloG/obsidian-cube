@@ -16,6 +16,20 @@ const INPUT_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchst
 export const IDLE_AFTER_MS = 5000
 export const IDLE_FPS = 30
 
+/** User Timing marks for the performance gate (spec 019, section 5.2): when the
+ *  rest starts and when it ends. They cost a visitor nothing and show in any
+ *  profiler; the gate measures the rest only between them. */
+export const REST_MARK = 'scene-rest'
+export const ACTIVE_MARK = 'scene-active'
+
+function mark(name: string) {
+  try {
+    performance.mark(name)
+  } catch {
+    // No User Timing: nothing to report.
+  }
+}
+
 /** Whether the scene has something of its own to animate fast: the intro, a
  *  face change, the cube held or turning, its call to the visitor. `explore`
  *  is not one: the stage opens in cube mode, so it is the resting state too;
@@ -45,11 +59,13 @@ export function useSceneIdle(busy: boolean, idleAfterMs = IDLE_AFTER_MS) {
       if (idleRef.current) {
         idleRef.current = false
         setIdle(false)
+        mark(ACTIVE_MARK)
       }
       if (busy) return
       timerRef.current = window.setTimeout(() => {
         idleRef.current = true
         setIdle(true)
+        mark(REST_MARK)
       }, idleAfterMs)
     }
     arm()

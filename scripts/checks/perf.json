@@ -1,0 +1,152 @@
+{
+  "accepted": {
+    "adapter": "AMD Radeon(TM) Graphics",
+    "backend": "D3D11",
+    "cpu": {
+      "model": "AMD Ryzen 9 7950X3D 16-Core Processor",
+      "cores": 32
+    },
+    "chromium": "148.0.7778.96",
+    "playwright": "1.60.0",
+    "bundle": "index-CYd4xHTl.js",
+    "indexHtml": "aa6c095095f815a1a6da66b8e1b5cb087f6c24daa091e5f2a5392333ba1a7ffc",
+    "content": {
+      "site.en": "cf941c7c9ac86588a09890945fb97db6c8fb8781e693d95bb7028b2e9bbfa2f0",
+      "site.es": "b08e83839f8fb4f1b764000ffaf2ee500ebc08fb064fb8a37b9ec0583a9137a4",
+      "visual": "66f73ebb27a78c9ea03e0fe3750d63a6599a608bf9e379c9fe7dff0140ec7e52"
+    },
+    "commit": "89cf05ed12363d5698b19bf563895e19203065cb",
+    "uncommitted": true,
+    "date": "2026-12-12"
+  },
+  "metrics": {
+    "P-1a /": {
+      "limit": 4542,
+      "unit": "ms",
+      "setBy": {
+        "median": 4129,
+        "date": "2026-12-12"
+      }
+    },
+    "P-1b /": {
+      "limit": 7534,
+      "unit": "ms",
+      "setBy": {
+        "median": 6849,
+        "date": "2026-12-12"
+      }
+    },
+    "P-2a /": {
+      "limit": 448,
+      "unit": "ms",
+      "setBy": {
+        "median": 348,
+        "date": "2026-12-12"
+      }
+    },
+    "P-2b /": {
+      "limit": 3366,
+      "unit": "ms",
+      "setBy": {
+        "median": 3060,
+        "date": "2026-12-12"
+      }
+    },
+    "P-3 /": {
+      "limit": 5140,
+      "unit": "ms",
+      "setBy": {
+        "median": 4672,
+        "date": "2026-12-12"
+      }
+    },
+    "P-4 /": {
+      "limit": 620,
+      "unit": "ms",
+      "setBy": {
+        "median": 320,
+        "date": "2026-12-12"
+      }
+    },
+    "P-5 /": {
+      "limit": 11.9,
+      "unit": "%",
+      "setBy": {
+        "median": 7.9,
+        "date": "2026-12-12"
+      }
+    },
+    "P-5 /research": {
+      "limit": 19.1,
+      "unit": "%",
+      "setBy": {
+        "median": 15,
+        "date": "2026-12-12"
+      }
+    },
+    "P-5 /systems": {
+      "limit": 25.7,
+      "unit": "%",
+      "setBy": {
+        "median": 21.7,
+        "date": "2026-12-12"
+      }
+    },
+    "P-6 /": {
+      "limit": 18,
+      "unit": "%",
+      "setBy": {
+        "median": 13.9,
+        "date": "2026-12-12"
+      }
+    },
+    "P-7 /": {
+      "limit": 30.4,
+      "unit": "fps",
+      "setBy": {
+        "median": 27.3,
+        "date": "2026-12-12"
+      }
+    },
+    "P-7 /research": {
+      "limit": 33.2,
+      "unit": "fps",
+      "setBy": {
+        "median": 30.1,
+        "date": "2026-12-12"
+      }
+    },
+    "P-7 /systems": {
+      "limit": 33.1,
+      "unit": "fps",
+      "setBy": {
+        "median": 30,
+        "date": "2026-12-12"
+      }
+    },
+    "P-8 /": {
+      "limit": 38,
+      "unit": "calls",
+      "setBy": {
+        "median": 36,
+        "date": "2026-12-12"
+      }
+    },
+    "P-8 /research": {
+      "limit": 44.8,
+      "unit": "calls",
+      "setBy": {
+        "median": 42.8,
+        "date": "2026-12-12"
+      }
+    },
+    "P-8 /systems": {
+      "limit": 39,
+      "unit": "calls",
+      "setBy": {
+        "median": 37,
+        "date": "2026-12-12"
+      }
+    }
+  }
+}
