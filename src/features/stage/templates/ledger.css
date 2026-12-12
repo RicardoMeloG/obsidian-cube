@@ -89,6 +89,12 @@
     gap: 0.75em;
     padding: 1.1em 1.2em 1.2em;
     font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+
+    /* A short desktop tightens the console with the stage's spacing. */
+    @variant desktop-short {
+      gap: 0.5em;
+      padding-block: 0.7em 0.8em;
+    }
   }
 
   .le-console__command {
@@ -113,6 +119,11 @@
     padding: 0.5em 0;
     border-bottom: 1px solid var(--hair);
     font-size: var(--fs-control);
+
+    /* Equal to 0.5em near 900 px tall, down to 0.2em on the shortest. */
+    @variant desktop-short {
+      padding-block: clamp(0.2em, calc(2.2vh - 12px), 0.5em);
+    }
 
     /* Phones: status and id on one line, the text under them. */
     @variant phone {
