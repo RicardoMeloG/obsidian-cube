@@ -1,6 +1,6 @@
 # 026: The Match-Log Brake Counts Matches, Not Sends
 
-**Status:** draft (2026-12-12), revised after its first audit the same day (`audit-1.md`, aXet with GPT-6.1 Terra and Claude Sonnet 5.5); awaiting the owner's decision. A large change: it changes a Lambda function of the infrastructure (`infra/lambda/match-log/`) and its tests (`scripts/checks/`).
+**Status:** draft (2026-12-12), revised after its first audit the same day (`audit-1.md`, aXet with GPT-6.1 Terra and Claude Sonnet 5.5); accepted by the owner the same day with option (b) (D-1). A large change: it changes a Lambda function of the infrastructure (`infra/lambda/match-log/`) and its tests (`scripts/checks/`).
 **Builds on:** spec 015 (the match-log receiver), spec 016 (P-1 and decision D-1: the per-IP brake the owner asked for on 2026-11-21), spec 014 (the web ACL's rate rule), spec 013 E-03 (the viewer's address is never written). Pending item dt-66 of the owner's panel.
 
 ## 1. Problem
@@ -86,7 +86,7 @@ A second fault, found by the audit: the per-IP map keeps an address past its win
 
 ## 6. Decisions for the owner
 
-- **D-1. How the brake counts.** (a) 60 sends per IP in 10 minutes; (b) matches, not sends, with the stale-version guard; (c) the game sends only at the end. Recommended: (b).
+- **D-1. How the brake counts.** (a) 60 sends per IP in 10 minutes; (b) matches, not sends, with the stale-version guard; (c) the game sends only at the end. Recommended: (b). **Taken by the owner on 2026-12-12: (b).**
 
 ## 7. Acceptance
 
