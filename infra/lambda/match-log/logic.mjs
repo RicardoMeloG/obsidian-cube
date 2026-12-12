@@ -61,6 +61,8 @@ export function handleRequest({ method, headers, body, isBase64Encoded }, { allo
   const reason = validateLog(log)
   if (reason) return { status: 400, reason }
 
-  // re-serialise from the parsed object so no header value is ever stored
-  return { status: 204, key: objectKey(log.clave, now, log.inicio), json: JSON.stringify(log) }
+  // re-serialise from the parsed object so no header value is ever stored;
+  // the waves and the result let the brakes tell a newer version of a match
+  // from one that adds nothing (spec 026)
+  return { status: 204, key: objectKey(log.clave, now, log.inicio), json: JSON.stringify(log), waves: log.oleadas.length, result: log.resultado != null }
 }

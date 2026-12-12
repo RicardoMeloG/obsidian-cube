@@ -29,6 +29,12 @@ describe('match-log receiver', () => {
     expect(res.json).toBe(JSON.stringify(validLog))
   })
 
+  it('reports the waves and whether the log has a result, for the brakes (spec 026)', () => {
+    expect(req()).toMatchObject({ status: 204, waves: 1, result: false })
+    const ended = { ...validLog, oleadas: [{ oleada: 1 }, { oleada: 2 }], resultado: { victoria: false } }
+    expect(req({ body: JSON.stringify(ended) })).toMatchObject({ status: 204, waves: 2, result: true })
+  })
+
   it('rejects GET → 405', () => {
     expect(req({ method: 'GET' }).status).toBe(405)
   })
