@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useSceneIdle } from './idleCadence'
+import { ACTIVE_MARK, REST_MARK, useSceneIdle } from './idleCadence'
 
 // The rest that lowers the scene to 30 frames a second (dt-12, C-2): it starts
 // only after a stretch without input and with nothing busy, and any input ends it.
@@ -62,6 +62,28 @@ describe('useSceneIdle', () => {
     expect(idleNow()).toBe(true)
     render(true)
     expect(idleNow()).toBe(false)
+  })
+
+  // The performance gate measures the rest between these marks (spec 019, 5.2).
+  it('marks when the rest starts and when input ends it, and nothing else', () => {
+    const mark = vi.spyOn(performance, 'mark')
+    const marks = () => mark.mock.calls.map(([name]) => name)
+    render(false)
+    act(() => vi.advanceTimersByTime(999))
+    expect(marks()).toEqual([])
+    act(() => vi.advanceTimersByTime(1))
+    expect(marks()).toEqual([REST_MARK])
+    act(() => void window.dispatchEvent(new Event('pointermove')))
+    expect(marks()).toEqual([REST_MARK, ACTIVE_MARK])
+    act(() => void window.dispatchEvent(new Event('pointermove')))
+    expect(marks()).toEqual([REST_MARK, ACTIVE_MARK])
+    act(() => vi.advanceTimersByTime(1000))
+    expect(marks()).toEqual([REST_MARK, ACTIVE_MARK, REST_MARK])
+    render(true)
+    expect(marks()).toEqual([REST_MARK, ACTIVE_MARK, REST_MARK, ACTIVE_MARK])
+    act(() => vi.advanceTimersByTime(5000))
+    expect(marks()).toHaveLength(4)
+    mark.mockRestore()
   })
 
   it('stops listening once unmounted', () => {

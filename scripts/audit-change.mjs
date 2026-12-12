@@ -132,16 +132,18 @@ const stored = () => {
 // disk at that moment, so another model's runs, or another run's, are kept.
 const previous = process.argv.includes('--again') ? [] : stored()
 console.log(`audit:change: ${level}, ${code.length} code file(s), ${diff.length} characters in ${pieces.length} part(s)`)
-// About 2.5 characters a token even for dense code leaves room in aXet's 128k context.
-const AXET_MAX_CHARACTERS = 200_000
+// One aXet request: the diff's part plus the rules and the instructions. A
+// request of about 95,000 characters timed out at the aXet service on both
+// models (2026-12-12), one of about 38,000 answered (2026-12-10).
+const AXET_PART_CHARACTERS = 25_000
 const save = (fresh) => {
   const models = mergeRuns(stored(), fresh)
   writeFileSync(record, JSON.stringify({ hash, base, head, at: new Date().toISOString(), files: code, models }, null, 1))
   return models
 }
 
-// aXet reads the whole diff at once (a 128k context), one pass per dedicated
-// VS Code instance, all at once; the gate wants models of two providers.
+// aXet reads the diff in parts of up to AXET_PART_CHARACTERS, one pass per
+// dedicated VS Code instance, all at once; the gate wants models of two providers.
 if (process.argv.includes('--via=axet')) {
   // Only the AXET_* settings come from .env: the pre-push hook reads no .env, so
   // anything else there (AUDIT_MODELS) would make this check differ from the gate.
@@ -167,12 +169,11 @@ if (process.argv.includes('--via=axet')) {
     console.error(`audit:change: the diff is not sent to aXet:\n${leaks.map((leak) => `  - ${leak}`).join('\n')}`)
     process.exit(1)
   }
-  // A diff past the context would be condensed or cut without saying so.
-  if (diff.length > AXET_MAX_CHARACTERS) {
-    console.error(`audit:change: ${diff.length} characters is more than aXet reads whole (${AXET_MAX_CHARACTERS}); use the local models or split the push`)
-    process.exit(1)
-  }
-  const results = await axetAudit({ prompt: promptFor(diff, 0, 1), hash, head, previous, parse })
+  // A request past the service's limit times out; a long diff goes in parts,
+  // each answered on its own, and a pass counts only with every part answered.
+  const axetPieces = diffChunks(diff, AXET_PART_CHARACTERS)
+  if (axetPieces.length > 1) console.log(`audit:change: aXet reads the diff in ${axetPieces.length} parts of up to ${AXET_PART_CHARACTERS} characters`)
+  const results = await axetAudit({ prompts: axetPieces.map((piece, index) => promptFor(piece, index, axetPieces.length)), hash, head, previous, parse })
   for (const { run, already } of results) {
     console.log(`${run.model} (${run.provider ?? 'unknown provider'}, instance ${run.instance}): ${already ? 'already audited this diff, ' : ''}${run.findings ? `${run.findings.length} finding(s)` : `no usable answer (${run.error})`}${already ? '' : ` in ${run.seconds ?? '?'}s`}`)
     for (const finding of run.findings ?? []) console.log(`  [${finding.severity}] ${finding.file}: ${finding.problem}\n      ${finding.code}`)

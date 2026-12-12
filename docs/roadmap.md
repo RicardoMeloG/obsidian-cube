@@ -22,7 +22,7 @@ Loaded on demand. The stages to the first release, what is open after it, and th
 ## Open after the release, in order
 
 1. The contact form and the CV request behind a captcha, with their abuse controls (security stage). Until then (owner, 2026-12-04) the fast way in is a direct e-mail: CONTACT's e-mail channel, which the owner types in the admin, makes the top bar's «Correo» open the visitor's mail app in one click, and its row offers to copy the address. The address is content, never in the repository; it is public by the owner's choice and can draw spam: besides the stage, `llms.txt` and the profile pages (`profile.html`, `profile.es.html`) list it, while the static fallback page and the JSON-LD do not.
-2. A performance gate (spec 019, draft) and the scene's remaining cost (the additive rings of the load audit's C-5).
+2. The scene's remaining cost (the additive rings of the load audit's C-5), now held by the performance gate (`npm run check:perf`, spec 019, built 2026-12-12): no metric can get worse unnoticed, and a gain is locked in with `--update`.
 3. Layered security shown with evidence (spec 016, analysis): the owner decides its proposals.
 4. The Cognito admin (ADR 004), slices below.
 5. The methodology page (spec 022, live on 2026-11-24; the link from the AGENTIC call to action remains) and world visibility (ADR 002, point 5).
