@@ -1,7 +1,7 @@
 # 025: Rich Detail Dialogs, the Place of the Evidence
 
-**Status:** draft (2026-12-05), revised after its first audit (`audit-1.md`, the same day); awaiting audit 2, then the owner's decisions. A large change: it extends the kernel's content contract (`detail`), the admin's generated form and its media upload, the publish rules, two gates (`check-layout.mjs`, `check-budget.mjs`) and the machine layer.
-**Builds on:** ADR 002 (evidence before spectacle), ADR 003 (per-face accent and glyph), ADR 005 (content is the owner's; a pure kernel), ADR 006 (frontend architecture, tokens), spec 011 (compositions, the detail dialog, layout budgets, the admin's form and media, AD-01, AD-03), spec 023 (the authored look: palette, type, open structure, the 12 px floor), `docs/visual-direction.md`, the obsidian-cube-designer skill (written on its own branch, dt-51 of the owner's pending-work panel).
+**Status:** draft (2026-12-05), revised after its first audit (`audit-1.md`, the same day); brought up to date with `main` on 2026-12-12 (spec 019's `check:perf` landed, and the first view's headroom is measured, §3.5); awaiting audit 2, then the owner's decisions. A large change: it extends the kernel's content contract (`detail`), the admin's generated form and its media upload, the publish rules, two gates (`check-layout.mjs`, `check-budget.mjs`) and the machine layer.
+**Builds on:** ADR 002 (evidence before spectacle), ADR 003 (per-face accent and glyph), ADR 005 (content is the owner's; a pure kernel), ADR 006 (frontend architecture, tokens), spec 011 (compositions, the detail dialog, layout budgets, the admin's form and media, AD-01, AD-03), spec 023 (the authored look: palette, type, open structure, the 12 px floor), spec 019 (`check:perf`, what a visitor waits for), `docs/visual-direction.md`, the obsidian-cube-designer skill (written on its own branch, dt-51 of the owner's pending-work panel).
 **Prototype:** a scratch page outside the repository renders the SEGURIDAD dialog with invented content (§3.12); nothing of it ships.
 **Units:** KiB, as `check:budget` prints them.
 
@@ -71,9 +71,10 @@ A dialog with blocks is `min(58rem, 100vw − 2·edge)` by `min(88vh, 56rem)`; w
 ### 3.5 Loading and the budget
 
 - **The blocks' renderer** (charts, timeline, cases, evidence, index) is a chunk loaded with `React.lazy` when a dialog with blocks opens; meanwhile the shell shows the title, summary and points it already has.
-- **Its styles** live in its own stylesheet, `src/features/faces/blocks/blocks.css`, imported by the chunk, written with the tokens and no Tailwind utilities, so they ship with the chunk and not in the entry stylesheet (Tailwind compiles every utility it finds into the entry). `DetailDialog.css` gains only the wider size.
+- **Its styles** live in its own stylesheet, `src/features/faces/blocks/blocks.css`, imported by the chunk, written with the tokens and no Tailwind utilities, so they ship with the chunk and not in the entry stylesheet (Tailwind compiles every utility it finds into the entry). This is a named exception to `AGENTS.md`'s styling rule (Tailwind utilities first, hand-written CSS only where utilities express poorly): utilities in a lazy component would grow the first view by styles it never shows. The stylesheet still sits next to its components, in the `components` layer, commented with why, and S5 writes the exception into the rule and `docs/architecture.md`. `DetailDialog.css` gains only the wider size.
 - **Images** use `loading="lazy"`, `decoding="async"` and their stored `width` and `height`.
-- **The measure.** Before the build, `check:budget` on `main` gives the baseline (recorded in the build's audit). The acceptance: the first view grows by no more than the schema's measured growth (expected under 2 KiB), and the limit in `budget.json` is then lowered with `--update` to the new figure. If the growth does not fit in today's headroom, the raise is a dated entry in `budget.json` (D-9).
+- **The measure.** Before the build, `check:budget` on `main` gives the baseline (recorded in the build's audit). The headroom is small: on 2026-12-12, at spec 019's gates, the heaviest first view measured 588.3 KiB against a limit of 591.0 KiB (`limitBytes` 605134), so 2.7 KiB. The acceptance: the first view grows by no more than the schema's measured growth (expected under 2 KiB), and the limit in `budget.json` is then lowered with `--update` to the new figure. If the growth does not fit in the headroom left, the raise is a dated entry in `budget.json` (D-9).
+- **What a visitor waits for** (`check:perf`, spec 019). S3 changes the app shell (`src/app/Experience.tsx`, which passes the accent) and the dialog the shell imports, so `npm run check:perf` runs after S3, and `npm run check:perf -- --all --runs=5` before the acceptance. No scenario of it opens a dialog, so the blocks chunk never loads while it measures and no metric should move; a raised limit in `scripts/checks/perf.json` would need this spec to say why, and none is planned.
 - **No page may reference the blocks.** `check-budget.mjs` gains a check: no page's preload or stylesheet links name the blocks chunk or its stylesheet (`DetailBlocks-*`).
 
 ### 3.6 Charts in spec 023's language
@@ -106,7 +107,7 @@ Images come only from the admin's media library (`MediaRefSchema`, `/content/med
 
 - **The server enforces it:** the media upload parses the WebP chunks and refuses a file with an `EXIF` or `XMP ` chunk, with a message (the form never produces one, so only a bypass meets it). The future admin Lambda (ADR 004) uses the same code.
 - **The test:** a unit test feeds a WebP with an EXIF chunk to the media store (refused) and one without (stored); an end-to-end check uploads a GPS-tagged JPEG through the form's `toWebp` path and inspects the stored bytes for `EXIF`/`XMP `.
-- **The evidence reminder (D-5):** an `evidence` block has `redacted`, a box the owner ticks to confirm the image shows no RUT or other identity number, no signature, no third person's name or face, no client name, logo or confidential system detail. The publish rules refuse an owner document with an unticked box; example and fixture content are exempt (their images are the committed neutral ones). The rule checks nothing about the image itself: it makes the owner look, and the admin shows the same list beside the box. Cases follow the idea in text: sector, kind of system and role, never the client or an exploitable detail (the admin's hint).
+- **The evidence reminder (D-5):** an `evidence` block has `redacted`, a box the owner ticks to confirm the image shows no RUT or other identity number, no signature, no third person's name or face, no client name, logo or confidential system detail. An owner document with an unticked box is refused; example and fixture content are exempt (their images are the committed neutral ones). **The phase matters:** the publish rules block only in production and are warnings in development (`publishRulesBlock`, `server/appEnv.ts`), and development is the owner's phase today (`APP_ENV=development` on 2026-12-12). The box guards a privacy rule, not a layout budget, so under D-5 (a) it blocks in both phases, like the content's shape: the content service (`server/content/content.service.ts`) runs it apart from the phase-dependent rules, with its own test. The rule checks nothing about the image itself: it makes the owner look, and the admin shows the same list beside the box. Cases follow the idea in text: sector, kind of system and role, never the client or an exploitable detail (the admin's hint).
 
 ### 3.9 The machine layer and the gates
 
@@ -170,19 +171,19 @@ A scratch page outside the repository renders the SEGURIDAD dialog with invented
 | Stage | Content | Exit |
 |---|---|---|
 | S1 | Kernel: `detail.blocks`, budgets, publish rules (highlight, count, evidence box, accent warning), defensive limits; the fixture; `faceText.ts` | Kernel tests; the bundled examples unchanged |
-| S2 | Admin: the form fixes of §3.10; the server's metadata refusal | `check:admin` round-trips every kind; media store tests |
-| S3 | Rendering: the lazy chunk and its stylesheet, charts, index, wider dialog, accent, focus trap filter | Unit tests (geometry, scales, label thinning, tables, accessible names, defensive cases); captures |
+| S2 | Admin: the form fixes of §3.10; the server's metadata refusal; the evidence box blocking in both phases (§3.8) | `check:admin` round-trips every kind; media store and content service tests |
+| S3 | Rendering: the lazy chunk and its stylesheet, charts, index, wider dialog, accent, focus trap filter | Unit tests (geometry, scales, label thinning, tables, accessible names, defensive cases); `check:perf` without a raised limit; captures |
 | S4 | Gates: `stressContent.mjs`, the dialog check, `checkBehaviour`'s second pass, `check-budget.mjs`'s chunk check, `budget.json` | Every gate green, including `--content=stress` with `--full` |
-| S5 | Documents: `docs/visual-direction.md` (charts and images), `docs/architecture.md`, spec 011's note on the dialog, `specs/README.md` | `check:docs` |
+| S5 | Documents: `AGENTS.md` (the styling rule's exception), `docs/visual-direction.md` (charts and images), `docs/architecture.md`, spec 011's note on the dialog, `specs/README.md` | `check:docs` |
 
 ## 7. Acceptance
 
 1. **Unchanged without blocks:** a document without `blocks` renders as before. A unit test snapshots the dialog's DOM for each example face's detail on `main` before S3 and compares it after.
 2. **Every kind** validates its shape (schema) and budgets (publish rules), round-trips through the admin (`check:admin`), and renders in both locales; the defensive cases of §3.1 have tests.
 3. **The stress check:** `check:layout --content=stress` (default and `--full`) passes the dialog check of §3.9 at 1366×768, 1600×725 and 390×844; `checkBehaviour` passes both passes.
-4. **The budget:** the first view grows by no more than the schema's measured growth against the recorded baseline; the limit is lowered with `--update` (or raised by a dated entry under D-9); no page references the blocks chunk or its stylesheet.
+4. **The budget:** the first view grows by no more than the schema's measured growth against the recorded baseline; the limit is lowered with `--update` (or raised by a dated entry under D-9); no page references the blocks chunk or its stylesheet; `check:perf -- --all --runs=5` passes with no limit raised in `perf.json`.
 5. **Charts:** each chart's accessible name and table match its data; the line's points answer hover and focus; labels stay at 12 px at 390 px (unit test of the label thinning plus the stress check).
-6. **Images:** the media store refuses a WebP with an EXIF or XMP chunk; a GPS-tagged JPEG uploaded through the form is stored without either; an owner document with an unticked `evidence.redacted` is refused, an example one is not.
+6. **Images:** the media store refuses a WebP with an EXIF or XMP chunk; a GPS-tagged JPEG uploaded through the form is stored without either; an owner document with an unticked `evidence.redacted` is refused in both phases (`APP_ENV` development and production), an example one is not.
 7. **Machine text:** the face pages and `llms.txt` carry the blocks' text; `renderStaticBody` does not (tests in `src/kernel/seo/`).
 8. **The rest:** `check:tokens` 0, `check:docs` 0, lint, types and the full suite green, with the new tests: the kernel's blocks and budgets, publish rules, the fixture, the media store, `faceText`, the chart geometry and thinning, the focus trap filter, the index navigation, the defensive renderer and `stressContent`. The owner reviews captures of the SEGURIDAD dialog with the fixture at 1366×768 and 390×844 before the merge.
 
@@ -192,7 +193,7 @@ A scratch page outside the repository renders the SEGURIDAD dialog with invented
 - **D-2. The chart kinds of the first release.** (a) Figures, bars, line and timeline; (b) also a meter and a segmented bar. Recommended: (a).
 - **D-3. Reading chart values.** (a) The line's points answer hover and focus, the bars print their values, every chart has its table; (b) tables only. Recommended: (a).
 - **D-4. The blocks' text for machines.** (a) In the face and profile pages and `llms.txt`, not in the first view's HTML; (b) only in the dialog. Recommended: (a).
-- **D-5. The evidence reminder.** (a) The «datos tapados» box is required to publish owner content; it checks nothing about the image, it makes the owner look; (b) a written guide only. Recommended: (a).
+- **D-5. The evidence reminder.** (a) The «datos tapados» box is required to publish owner content in both phases, development included (a privacy rule, not a layout budget); it checks nothing about the image, it makes the owner look; (b) the box as an ordinary publish rule, a warning while the admin is in development, as it is today; (c) a written guide only. Recommended: (a).
 - **D-6. The index.** (a) Shown with three or more blocks; (b) always; (c) never. Recommended: (a).
 - **D-7. Which faces.** (a) All six can use blocks from the build on; the owner fills SEGURIDAD first; (b) SEGURIDAD only. Recommended: (a).
 - **D-8. The design skill.** (a) The build is reviewed against the obsidian-cube-designer skill (written on its own branch) before the merge; (b) no skill review. Recommended: (a).
@@ -202,9 +203,9 @@ A scratch page outside the repository renders the SEGURIDAD dialog with invented
 
 - **Kernel:** `src/kernel/siteContent.ts` (`detail.blocks`), `src/kernel/layoutBudgets.json`, `src/kernel/publishRules.ts`, `src/kernel/seo/faceText.ts`, `src/kernel/seo/renderMachine.ts` and `renderSeo.ts` (only through `faceText`), their tests.
 - **Interface:** `src/app/Experience.tsx` (the accent to the dialog), `src/features/faces/DetailDialog.tsx` and `.css` (size, the lazy import, the focus trap filter); new `src/features/faces/blocks/` (`DetailBlocks.tsx`, `blocks.css`, `BarChart.tsx`, `LineChart.tsx`, `Timeline.tsx`, `Figures.tsx`, `Steps.tsx`, `Cases.tsx`, `Evidence.tsx`, `DialogIndex.tsx`, `chartScale.ts`, their tests); `src/styles/tokens.css` (`--color-chart-context`); `src/features/content/copy.ts` (index, «Enlaces», «Ver como tabla»).
-- **Admin and server:** `server/admin/form.js`, `form-kit.js`, `form-media.js`; the media store and its tests (`server/media/`); the content's JSON schema as the admin serves it.
+- **Admin and server:** `server/admin/form.js`, `form-kit.js`, `form-media.js`; the media store and its tests (`server/media/`); the content service (`server/content/content.service.ts`, the evidence box in both phases) and its tests; the content's JSON schema as the admin serves it.
 - **Fixtures and gates:** `scripts/checks/fixtures/detail-blocks.json`, `scripts/checks/stressContent.mjs` and `stressContent.test.ts`, `scripts/check-layout.mjs`, `scripts/checks/layout-known.json`, `scripts/check-budget.mjs`, `scripts/checks/budget.json`, `scripts/check-admin.mjs`.
-- **Documents:** `docs/visual-direction.md`, `docs/architecture.md`, spec 011 (a note on the dialog), `specs/README.md`.
+- **Documents:** `AGENTS.md` (the styling rule's exception, §3.5), `docs/visual-direction.md`, `docs/architecture.md`, spec 011 (a note on the dialog), `specs/README.md`.
 
 ## 10. Estimate
 
