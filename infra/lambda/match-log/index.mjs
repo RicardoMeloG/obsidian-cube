@@ -25,7 +25,8 @@ export async function handler(event) {
     const ip = viewerIp(event.headers)
     // Whether the brake found the viewer, never the address (spec 013, E-03).
     const seen = `ip=${ip ? 'found' : 'none'}`
-    const refusal = brakes.take({ ip, key: result.key, waves: result.waves, result: result.result }, Date.now())
+    const version = { ip, key: result.key, waves: result.waves, result: result.result }
+    const refusal = brakes.take(version, Date.now())
     if (refusal) {
       // The object key names the match (a random UUID, logged on stores too), so a
       // refusal can be tied to its match without the address (spec 026).
@@ -39,6 +40,9 @@ export async function handler(event) {
       Body: result.json,
       ContentType: 'application/json',
     }))
+    // Only a write that succeeded makes the version known: a failed one throws
+    // before this line, and the same version is welcome again (spec 026).
+    brakes.stored(version, Date.now())
     console.log(`stored ${result.key} ${Buffer.byteLength(result.json, 'utf8')} bytes ${seen}`)
     return { statusCode: 204 }
   }

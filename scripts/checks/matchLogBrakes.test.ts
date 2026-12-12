@@ -23,9 +23,14 @@ describe('match log brakes', () => {
     expect(viewerIp({})).toBeNull()
   })
 
-  // One send of a match: by default a new key with one wave and no result.
+  // One send of a match whose write succeeds: by default a new key with one wave and no result.
   type Brakes = ReturnType<typeof createBrakes>
-  const send = (brakes: Brakes, ip: string | null, key: string, now: number, waves = 1, result = false) => brakes.take({ ip, key, waves, result }, now)
+  const send = (brakes: Brakes, ip: string | null, key: string, now: number, waves = 1, result = false) => {
+    const version = { ip, key, waves, result }
+    const refusal = brakes.take(version, now)
+    if (!refusal) brakes.stored(version, now)
+    return refusal
+  }
 
   it('lets one address start PER_IP_LIMIT matches in the window, then refuses new ones until the oldest ages out', () => {
     const brakes = createBrakes()
@@ -73,6 +78,21 @@ describe('match log brakes', () => {
     expect(send(brakes, '203.0.113.9', 'k', 4000, 5)?.status).toBe(409)
     expect(send(brakes, '203.0.113.9', 'k', 6000, 5, true)).toBeNull() // the result is new
     expect(send(brakes, '203.0.113.9', 'k', 8000, 4, false)?.status).toBe(409) // and is never lost
+  })
+
+  it('a finished match is final: a version with more waves and no result does not replace it', () => {
+    const brakes = createBrakes()
+    expect(send(brakes, 'a', 'k', 0, 10, true)).toBeNull()
+    expect(send(brakes, 'a', 'k', 2000, 11, false)?.status).toBe(409)
+    expect(send(brakes, 'a', 'k', 4000, 11, true)?.status).toBe(409)
+  })
+
+  it('a version whose write failed is welcome again, so the restart can still store the result', () => {
+    const brakes = createBrakes()
+    expect(send(brakes, 'a', 'k', 0, 7)).toBeNull()
+    const last = { ip: 'a', key: 'k', waves: 8, result: true }
+    expect(brakes.take(last, 2000)).toBeNull() // the write to S3 then fails: no stored()
+    expect(send(brakes, 'a', 'k', 4000, 8, true)).toBeNull() // the restart's repeat carries the same version
   })
 
   it('a known match updates from another address without counting as a new one there', () => {

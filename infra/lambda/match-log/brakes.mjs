@@ -8,10 +8,13 @@
 // - A known match: the game sends the whole log under one key each time a
 //   wave ends, when the match ends and on a restart, so up to 42 sends (40
 //   waves at most). A key this instance stored is written again only when
-//   the log grows: more waves, or a result it lacked. A send that adds
+//   the log grows, with more waves, or when it brings the result. A match
+//   whose result is stored is over: nothing replaces it. A send that adds
 //   nothing (a restart's repeat, a stale version) answers 409 and is not
 //   written, so one match costs at most 41 writes and a late old version
-//   never replaces a newer one on this instance.
+//   never replaces a newer one on this instance. A key is remembered only
+//   once its write succeeded (`stored`), so a failed write leaves the same
+//   version welcome again.
 // - Per IP: one viewer cannot start more than PER_IP_LIMIT new matches in
 //   PER_IP_WINDOW_MS. Counting matches, not sends, keeps players behind one
 //   shared address (a carrier's, a classroom's) from using up each other's
@@ -74,6 +77,7 @@ export function createBrakes({
 
   return {
     /** Takes a write if the brakes allow it; otherwise returns why not, and nothing is counted.
+     *  The key is remembered only by `stored`, after the write succeeded.
      *  @param {{ ip: string | null, key: string, waves: number, result: boolean }} log
      *  @param {number} nowMs */
     take({ ip, key, waves, result }, nowMs) {
@@ -90,7 +94,7 @@ export function createBrakes({
 
       const stored = keys.get(key)
       if (stored) {
-        if (!(waves > stored.waves || (result && !stored.result))) return { status: 409, reason: 'nothing new in this version' }
+        if (stored.result || !(waves > stored.waves || result)) return { status: 409, reason: 'nothing new in this version' }
       } else if (ip) {
         const recent = (startsByIp.get(ip) ?? []).filter((at) => nowMs - at < perIpWindowMs)
         if (recent.length >= perIpLimit) {
@@ -100,9 +104,13 @@ export function createBrakes({
         recent.push(nowMs)
         touch(startsByIp, ip, recent, maxTrackedIps)
       }
-      touch(keys, key, { waves: Math.max(waves, stored?.waves ?? 0), result: result || Boolean(stored?.result), at: nowMs }, maxTrackedKeys)
       writesThisSecond += 1
       return null
+    },
+    /** Remembers the version a write just stored: the waves and whether the match is over. */
+    stored({ key, waves, result }, nowMs) {
+      const before = keys.get(key)
+      touch(keys, key, { waves: Math.max(waves, before?.waves ?? 0), result: result || Boolean(before?.result), at: nowMs }, maxTrackedKeys)
     },
     trackedIps: () => startsByIp.size,
     trackedKeys: () => keys.size,

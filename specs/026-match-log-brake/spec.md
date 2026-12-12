@@ -43,7 +43,7 @@ A second fault, found by the audit: the per-IP map keeps an address past its win
 
 **(b) Count matches, not sends.**
 - *Per IP:* at most 10 new keys in 10 minutes. A new key is one this instance has not stored yet.
-- *Known keys:* a key the instance already stored is written again only when the log grows: more waves than the stored version, or a result the stored version lacked.
+- *Known keys:* a key the instance already stored is written again only when the log grows: more waves than the stored version, or the result. A match whose result is stored is over, and nothing replaces it.
 - *Nothing new:* a send that adds nothing (the restart's repeat, a stale version) is answered 409 «nothing new in this version» and not written.
 - *Gain:* a match is bounded at 41 writes without a counter. Players behind one address are counted by their matches. The same rule keeps a stale version from overwriting a newer one on the same instance.
 - *Cost:* a second bounded map in the instance, key → waves stored and result seen, and about thirty lines with their tests. An update that lands on another instance is a new key there: it counts towards that instance's 10, and the ordering guard does not cross instances.
@@ -57,6 +57,7 @@ A second fault, found by the audit: the per-IP map keeps an address past its win
 - **The brake** (`infra/lambda/match-log/brakes.mjs`) takes the key, the waves and whether the log has a result, besides the address and the time.
   - Order: the per-second brake first, then the known-key rule, then the per-IP limit on new keys.
   - The per-IP limit stays `PER_IP_LIMIT = 10` in `PER_IP_WINDOW_MS`, now counting new keys. Its comment says what a match sends and why it counts keys.
+  - A key is remembered only after its write to S3 succeeded (`stored`), so a failed write leaves the same version welcome again, which lets the restart's repeat store a result whose first write failed (found by the change audit).
   - The key map holds at most `MAX_TRACKED_KEYS = 5000`, and a key leaves it two hours after its last write. A match that outlives that, or a key pushed out, counts as new once more.
 - **Pruning** (Outcome 4). On every call the brake drops, from the oldest entries of the address map, every address whose last timestamp is past the window, and every key older than two hours. Both maps keep their entries in order of last use, so the sweep stops at the first live entry.
 - **The handler** (`index.mjs`) passes `oleadas.length` and `resultado != null` from the validated log. Its log lines name the object key on refusals as on stores: `refused 409 nothing new in this version partidas/<day>/<key>.json ip=found`. The key is the match's random UUID, already logged on every store; the address is still never logged.
