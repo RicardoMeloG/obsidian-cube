@@ -71,13 +71,12 @@ const roundNear = (unit, value) => (unit === 'ms' ? Math.round(value) : Math.rou
 export function judge(key, values, limit, { causes = [], disturbed = false } = {}) {
   const id = metricId(key)
   const definition = METRICS[id]
-  if (causes.length > 0) return { verdict: 'fail', reason: [...new Set(causes)].join('; ') }
-  if (values.length === 0 || values.some((value) => typeof value !== 'number' || !Number.isFinite(value))) {
-    return { verdict: 'missing', reason: 'no value in every run' }
-  }
-  const middle = median(values)
-  const margin = marginFor(id, middle)
-  const facts = { median: middle, margin, min: Math.min(...values), max: Math.max(...values) }
+  const complete = values.length > 0 && values.every((value) => typeof value === 'number' && Number.isFinite(value))
+  const middle = complete ? median(values) : undefined
+  const margin = complete ? marginFor(id, middle) : undefined
+  const facts = complete ? { median: middle, margin, min: Math.min(...values), max: Math.max(...values) } : {}
+  if (causes.length > 0) return { verdict: 'fail', reason: [...new Set(causes)].join('; '), ...facts }
+  if (!complete) return { verdict: 'missing', reason: 'no value in every run' }
   if (definition.floor !== undefined && middle < definition.floor) return { verdict: 'fail', reason: `under its floor of ${definition.floor}`, ...facts }
   if (limit !== undefined && limit !== null && middle > limit) return { verdict: 'fail', reason: `over its limit of ${limit}`, ...facts }
   if (disturbed) return { verdict: 'inconclusive', reason: 'the CPU was busy during a run and its repeat', ...facts }

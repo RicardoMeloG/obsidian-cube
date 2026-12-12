@@ -1,6 +1,6 @@
 # 019: A Performance Gate
 
-**Status:** accepted by the owner on 2026-12-03, on condition that the confirmation pass of audit 2 found nothing grave: it found no high finding, and its six findings are answered here (`audit-2.md`, Confirmation pass). Revised twice on 2026-12-02, after audit 1 (`audit-1.md`) with the first probes and after audit 2 (`audit-2.md`) with a second round, and once on 2026-12-03 after the confirmation pass, with a third probe (section 10). Asked for by pending item dt-14 (load audit of 2026-11-14, finding M-4). The owner took D-1 to D-4 on 2026-11-21 and D-5 to D-7 on 2026-12-02 (section 3). The build waits for spec 023 to land on `main` (section 11). It adds a gate, so it is a large change (spec 012): spec, independent audit recorded next to it, revision, build, gates, visual verification, and commits that name it.
+**Status:** built on 2026-12-12 in `feat/performance-gate-019`, on `main`'s tree after spec 023 landed (on 2026-12-05, with its layout fix on 2026-12-11). Acceptance 1 to 9 pass (section 14); acceptance 10, the external measurements, is still to do. Before that: accepted by the owner on 2026-12-03, on condition that the confirmation pass of audit 2 found nothing grave: it found no high finding, and its six findings are answered here (`audit-2.md`, Confirmation pass). Revised twice on 2026-12-02, after audit 1 (`audit-1.md`) with the first probes and after audit 2 (`audit-2.md`) with a second round, and once on 2026-12-03 after the confirmation pass, with a third probe (section 10). Asked for by pending item dt-14 (load audit of 2026-11-14, finding M-4). The owner took D-1 to D-4 on 2026-11-21 and D-5 to D-7 on 2026-12-02 (section 3). The build waits for spec 023 to land on `main` (section 11). It adds a gate, so it is a large change (spec 012): spec, independent audit recorded next to it, revision, build, gates, visual verification, and commits that name it.
 **Builds on:** spec 018 (idle cadence, ticks by sector, caching), dt-53 (the scene's clock no longer restarts when the frame loop changes at rest), the GPU plexus of dt-12 (C-3), `check:budget` (spec 010, H-07: the ratchet this gate imitates), `scripts/lib/gpu-guard.mjs` (the owner's rule of one large GPU job at a time, `AGENTS.md`), and the load audit of 2026-11-14: its thresholds and its scripts `medir.mjs` and `reposo.mjs`, which stay outside the repository.
 
 ## 1. Problem
@@ -118,7 +118,7 @@ Installed with `addInitScript`, before any page script:
 - **Paint, long tasks, documents.** `PerformanceObserver` with `buffered: true` for `paint` (first contentful paint) and `longtask`; Resource Timing for the site document.
 - **The scene's own marks**, added by the build of this spec where they can be tested: `useSceneIdle` (`idleCadence.ts`) calls `performance.mark('scene-rest')` when the rest starts and `performance.mark('scene-active')` when it ends, and a small `useSceneReady` hook, which `SceneLayer.tsx` uses for its `ready` state, calls `performance.mark('scene-ready', { detail: 'compiled' })` or `{ detail: 'timeout' }`. `idleCadence.test.tsx` gains the cases for the first two, and `useSceneReady` gets a test with fake timers for both causes. User Timing costs a visitor nothing and shows in any profiler.
 - **Busy time.** CDP `Performance.getMetrics` (`TaskDuration`, `Timestamp`).
-- **Its own cost.** One animation-frame callback per frame and a cached lookup per draw call. The build measures P-5 on the cube page with and without the instrumentation once and writes the difference here.
+- **Its own cost.** One animation-frame callback per frame and a cached lookup per draw call. The build measured P-5 on the cube page without and with the instrumentation, four alternating runs each, on 2026-12-12: medians of 6.1 % and 6.4 %. The 0.3-point difference is inside the runs' own spread (4.9 to 7.7 %).
 
 ### 5.2 The rest: the scene's marks
 
@@ -162,7 +162,11 @@ The owner's rule (`AGENTS.md`, one large GPU job at a time): measure the card be
 - **The integrated GPU (D-7).** The check does not use the RTX. In the probe, Chromium never appeared among `nvidia-smi`'s processes, and Windows' per-process GPU engine counters showed its four processes on the Radeon's adapter only, none on the NVIDIA card's (section 10). The RTX is still read before and after every scenario (`gpu-guard.mjs`, extended with the median of five `utilization.gpu` readings over 2.5 s) and recorded in the output, but it does not gate: a local model on it slows neither the Radeon nor this check.
 - **If the adapter is the NVIDIA card** (a Chromium update that drops `--force_low_power_gpu` would do it, and section 5.4 refuses `--update` then): the check refuses while the card is busy (utilization at or over 15 % before the run), while it has less than 1,280 MB free (`fitsOnGpu` with 1,024 MB, plus the guard's own 256 MB margin, so a loaded model is never pushed into system memory, the failure that froze the machine on 2026-11-14), and when `nvidia-smi` cannot be read, so the guard never passes blind. It names the processes on the card (`gpuProcesses`; on this Windows machine `--query-compute-apps` lists graphics processes too) and stops none of them.
 
-The build sets the CPU threshold from readings of this machine at rest and writes it here.
+The build kept the CPU threshold at 25 %. On this machine at rest the CPU reads 3 to 4 % busy. Between scenarios, while one Chromium closes and the next starts, it reads up to about 15 % on a quiet machine, and 20.5 % at most over the build's runs.
+
+What the guard cannot see is work that starts and stops between its samples. Twice during the build the agent ran other work while the check measured: downloads, a TypeScript compile, publishing an artifact. The guard read at most 17.5 and 20.5 %, both under its threshold, yet P-6 read 18.5 and 18.2 % on a page whose quiet runs never passed 15.3 %. One of those runs was inconclusive and the other was over the limit. P-6, the busy share with the pointer moving and the CPU slowed 4×, is the metric most sensitive to other load.
+
+So the check needs the machine left alone while it runs. A failure of P-6 alone after other work is first run again on a quiet machine.
 
 ### 5.6 Files
 
@@ -183,6 +187,16 @@ From the probes' runs (section 10), one run of the default scope:
 
 About 2.3 minutes a run, so about **7 minutes** for the three runs of the default, about **12** with `--all`, and about **20** with `--all --runs=5`. The draft's "about 4 minutes" did not hold (audit 1, item 8). The guard is a third of it; the build may sample it once per run instead of per scenario if a disturbance shows in the timings anyway, and corrects this table after the first prototype.
 
+Measured by the build, with the guard before and after every scenario as specified:
+
+| Scope | Time |
+|---|---|
+| Default, three runs | 5 min 44 s to 5 min 48 s over nine runs, about 1.9 minutes a run |
+| `--all`, three runs (sixteen scenarios) | 10 min 9 s, about 3.4 minutes a run |
+| `--all --runs=5` | about 17 minutes, by the same rate |
+
+The guard did not need thinning: no run lost a scenario to a disturbance it saw.
+
 ## 7. Non-goals
 
 - Fixing any metric. This spec measures and holds the line; the intro (dt-11), splitting the JS (M-1) and the rest of C-5 have their own items.
@@ -202,6 +216,8 @@ About 2.3 minutes a run, so about **7 minutes** for the three runs of the defaul
 8. With the owner's content in `public/content/`, the check's copy still carries only the example: its prerendered name and its documents' hashes are the example's; a copy built without the switch refuses with exit 3.
 9. On a scratch branch without the `scene-rest` mark the scenario fails ("rest not marked"), and the marks' unit tests fail too.
 10. Once, written down here, not a gate: WebPageTest on a real mid-range Android (4G, three runs, median), PageSpeed Insights, and the owner's laptop on battery.
+
+Acceptance 1 to 9 passed on 2026-12-12 (section 14). Acceptance 10 is still to do: WebPageTest needs an account, PageSpeed Insights' keyless quota refused on 2026-11-21, and the laptop on battery is the owner's.
 
 ## 9. Validation
 
@@ -294,6 +310,7 @@ Every run started from compiled shaders, 1.06 to 1.21 s after the scene mounted;
 
 - `main` does not build against the installed packages today: spec 023 removed Inter from `node_modules`, and `main`'s `methodology.css` still imports it. The probes therefore ran on `feat/visual-direction-023`, whose fonts and palette differ from `main` and can move the first paint and the name (P-1, P-2).
 - The build waits for spec 023 to land on `main`, with the world colours of its D-4 if the owner keeps them. Its first step measures P-1 to P-4 again on that merged tree, and the baseline (the first `--update`) is taken there. Until then the numbers of section 4.2 are indicative.
+- Done: spec 023 landed on `main` on 2026-12-05 and its layout fix on 2026-12-11. `main` builds again, and the baseline was taken on that tree (section 14).
 - The owner accepted this spec on 2026-12-03 (status line).
 
 ## 12. Audit 1, answered
@@ -330,3 +347,66 @@ What it says:
 - The mobile score is held down by the main thread, not by the network: 4.0 s of script evaluation in the single bundle, with long tasks of 1.5 s and 0.7 s after the first paint (the scene being built). The LCP element is the name (`h1`). The weight is small and nothing shifts.
 - Best practices on mobile loses two audits: no source maps for the bundle (a deliberate choice for a public site) and «Document doesn't use legible font sizes»: on a 412 px phone only 26% of the text is 12 px or larger. The body of the AGENTIC proofs and steps renders at 10.9 px, the proofs' small print at 8.4 px, the dock labels at 9.8 px. `check:layout` proves the text fits; it does not judge its size.
 - Not done yet: WebPageTest on a real mid-range Android (needs an account), PageSpeed Insights itself (field data needs traffic CrUX does not have), and the owner's laptop on battery.
+
+## 14. Build, 2026-12-12
+
+Built on `feat/performance-gate-019` (`739ff71`), which is `main` at `85a44a9` plus this spec's branch. Measured on the owner's machine: AMD Ryzen 9 7950X3D (32 threads), the integrated Radeon through `--force_low_power_gpu`, Playwright 1.60 and Chromium 148.0.7778.96. The scenarios and the instrumentation are as specified. What the build changed or added is written in sections 2 (exit 2 for a metric without a limit, two diagnostic options), 5.1 (the instrumentation's cost), 5.3 (two margins), 5.4 (the copy's content) and 5.5 (the CPU threshold, and what the guard cannot see).
+
+### 14.1 The baseline
+
+Taken with `--update` on 2026-12-12 from three runs; the medians and the limits they gave, in `scripts/checks/perf.json`:
+
+| Metric | Page | Median | Limit |
+|---|---|---|---|
+| P-1a name readable, load cost (phone) | `/` | 4,129 ms | 4,542 ms |
+| P-1b name readable, first visit (phone) | `/` | 6,849 ms | 7,534 ms |
+| P-2a name readable, load cost (desktop) | `/` | 348 ms | 448 ms |
+| P-2b name readable, first visit (desktop) | `/` | 3,060 ms | 3,366 ms |
+| P-3 first 3D frame (phone) | `/` | 4,672 ms | 5,140 ms |
+| P-4 total blocking time (phone) | `/` | 320 ms | 620 ms |
+| P-5 main thread busy at rest | cube page, SYSTEMS, RESEARCH | 7.9, 21.7, 15.0 % | 11.9, 25.7, 19.1 % |
+| P-6 busy with the pointer moving | cube page | 13.9 % | 18 % |
+| P-7 frames drawn per second at rest | cube page, SYSTEMS, RESEARCH | 27.3, 30.0, 30.1 | 30.4, 33.1, 33.2 |
+| P-8 draw calls per drawn frame | cube page, SYSTEMS, RESEARCH | 36.0, 37.0, 42.8 | 38, 39, 44.8 |
+| P-9a, P-9b the canvas | `/` | 1920×1080 at density 1; 2880×1620 at density 2 | invariants |
+
+Against the probes of section 10: P-2a dropped from about 0.5 s to 0.35 s with spec 023's fonts. P-1a rose from 3.7 s to 4.1 s, a different chain on another card and tree. The rest match.
+
+### 14.2 Acceptance
+
+| # | Case | Result |
+|---|---|---|
+| 1 | Three consecutive runs on an unchanged tree | All three passed, none inconclusive (2026-12-12, 00:54 to 01:11). Two earlier attempts each lost one run to work the agent ran at the same time (section 5.5): one P-6 inconclusive, one P-6 over its limit |
+| 2 | The cadence undone (frame loop always `always`) | P-7 failed on every page: 49.5 fps on the cube page, 60.0 on SYSTEMS, 60.1 on RESEARCH. P-5 failed on SYSTEMS (37.5 %) and RESEARCH (22.3 %) and passed on the cube page (9.6 %, limit 11.9), as the gaps below require |
+| 3 | The AGENTIC plexus on the CPU (no `gpuDisplacement`) | Both P-5 (17.8 %, limit 11.9) and P-6 (35.7 %, limit 18) failed on the cube page |
+| 4 | Two `--update` runs on an unchanged tree | `perf.json` byte for byte as it was, after both, twice |
+| 5 | Another adapter, then another CPU, in a scratch copy of `perf.json` | P-3 and P-7 skipped and `--update` refused ("another adapter than the accepted one"); with the CPU edited, refused before measuring, exit 3 |
+| 6 | The card guard with a fake `nvidia-smi` | Unit tests (`scripts/checks/perf.test.ts`): it refuses on the NVIDIA card when busy, under 1,280 MB free or unreadable, names the processes and only ever queries `nvidia-smi`; on the Radeon none of these refuses; a renderer it cannot name refuses |
+| 7 | WebGL refused, and the scene throwing | Both: P-3 failed ("no draw on the scene canvas within 30 s"), P-4, P-5, P-6, P-7 and P-8 missing, P-9 failed, exit 1 |
+| 8 | The owner's content in `public/content/` | The copy carried only the example, with its served documents' hashes equal to the accepted ones, and the run passed. A copy built without the switch refused, exit 3 ("index.html carries another name than the example's") |
+| 9 | No `scene-rest` mark | Every rest scenario failed with "rest not marked", the window still measured and printed from 20 s after the first frame; the marks' unit test failed |
+
+The gaps acceptance 2 asks for: a 6 s window at steady full rate, after the world has loaded, with the pointer moving along P-6's path, three runs each (median), against P-5's baseline median. P-5 must fail where the gap is at least two margins, 8 points.
+
+| Page | At rest (P-5) | Full rate, pointer moving | Gap | P-5 with the cadence undone |
+|---|---|---|---|---|
+| Cube page | 7.9 % | 12.2 % | 4.3 | passed: not required |
+| SYSTEMS | 21.7 % | 39.9 % | 18.2 | failed |
+| RESEARCH | 15.0 % | 25.1 % | 10.1 | failed |
+
+The pages of `--all` got their limits from one `--update` run with `--all`, three runs, on 2026-12-12; the default metrics' limits did not change. Medians:
+
+| Metric | `/es` | PRODUCTS | SECURITY | CONTACT |
+|---|---|---|---|---|
+| P-1a, P-1b | 4,091 ms, 6,843 ms | | | |
+| P-2a, P-2b | 346 ms, 3,026 ms | | | |
+| P-3, P-4 | 4,664 ms, 216 ms | | | |
+| P-5 | | 12.7 % | 10.9 % | 10.8 % |
+| P-7 | | 30.1 | 30.0 | 30.1 |
+| P-8 | | 43.8 | 37.0 | 38.8 |
+
+### 14.3 What the runs showed
+
+- **Total blocking time is bimodal.** The long task just before the first 3D frame takes about 170 ms in some runs and about 370 ms in others, everything else equal (six phone runs: 176, 367, 372, 163, 174, 374 ms). The extra 200 ms looks like work on the first frame that the scene's precompile does not cover. It is recorded as a finding for the owner's panel, not fixed here.
+- **The guard sees only between scenarios** (section 5.5).
+- **The Radeon's rest is uneven with the plexus on the GPU.** The cube page rests at 27.3 frames a second; with the plexus on the CPU it rests at an even 30.2. P-7's limit holds either way.

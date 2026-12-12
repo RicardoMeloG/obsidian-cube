@@ -28,11 +28,27 @@
         "date": "2026-12-12"
       }
     },
+    "P-1a /es": {
+      "limit": 4500,
+      "unit": "ms",
+      "setBy": {
+        "median": 4091,
+        "date": "2026-12-12"
+      }
+    },
     "P-1b /": {
       "limit": 7534,
       "unit": "ms",
       "setBy": {
         "median": 6849,
+        "date": "2026-12-12"
+      }
+    },
+    "P-1b /es": {
+      "limit": 7528,
+      "unit": "ms",
+      "setBy": {
+        "median": 6843,
         "date": "2026-12-12"
       }
     },
@@ -44,11 +60,27 @@
         "date": "2026-12-12"
       }
     },
+    "P-2a /es": {
+      "limit": 446,
+      "unit": "ms",
+      "setBy": {
+        "median": 346,
+        "date": "2026-12-12"
+      }
+    },
     "P-2b /": {
       "limit": 3366,
       "unit": "ms",
       "setBy": {
         "median": 3060,
+        "date": "2026-12-12"
+      }
+    },
+    "P-2b /es": {
+      "limit": 3329,
+      "unit": "ms",
+      "setBy": {
+        "median": 3026,
         "date": "2026-12-12"
       }
     },
@@ -60,11 +92,27 @@
         "date": "2026-12-12"
       }
     },
+    "P-3 /es": {
+      "limit": 5131,
+      "unit": "ms",
+      "setBy": {
+        "median": 4664,
+        "date": "2026-12-12"
+      }
+    },
     "P-4 /": {
       "limit": 620,
       "unit": "ms",
       "setBy": {
         "median": 320,
+        "date": "2026-12-12"
+      }
+    },
+    "P-4 /es": {
+      "limit": 516,
+      "unit": "ms",
+      "setBy": {
+        "median": 216,
         "date": "2026-12-12"
       }
     },
@@ -76,11 +124,35 @@
         "date": "2026-12-12"
       }
     },
+    "P-5 /contact": {
+      "limit": 14.8,
+      "unit": "%",
+      "setBy": {
+        "median": 10.8,
+        "date": "2026-12-12"
+      }
+    },
+    "P-5 /products": {
+      "limit": 16.7,
+      "unit": "%",
+      "setBy": {
+        "median": 12.7,
+        "date": "2026-12-12"
+      }
+    },
     "P-5 /research": {
       "limit": 19.1,
       "unit": "%",
       "setBy": {
         "median": 15,
+        "date": "2026-12-12"
+      }
+    },
+    "P-5 /security": {
+      "limit": 14.9,
+      "unit": "%",
+      "setBy": {
+        "median": 10.9,
         "date": "2026-12-12"
       }
     },
@@ -108,11 +180,35 @@
         "date": "2026-12-12"
       }
     },
+    "P-7 /contact": {
+      "limit": 33.2,
+      "unit": "fps",
+      "setBy": {
+        "median": 30.1,
+        "date": "2026-12-12"
+      }
+    },
+    "P-7 /products": {
+      "limit": 33.2,
+      "unit": "fps",
+      "setBy": {
+        "median": 30.1,
+        "date": "2026-12-12"
+      }
+    },
     "P-7 /research": {
       "limit": 33.2,
       "unit": "fps",
       "setBy": {
         "median": 30.1,
+        "date": "2026-12-12"
+      }
+    },
+    "P-7 /security": {
+      "limit": 33.1,
+      "unit": "fps",
+      "setBy": {
+        "median": 30,
         "date": "2026-12-12"
       }
     },
@@ -132,11 +228,35 @@
         "date": "2026-12-12"
       }
     },
+    "P-8 /contact": {
+      "limit": 40.8,
+      "unit": "calls",
+      "setBy": {
+        "median": 38.8,
+        "date": "2026-12-12"
+      }
+    },
+    "P-8 /products": {
+      "limit": 45.8,
+      "unit": "calls",
+      "setBy": {
+        "median": 43.8,
+        "date": "2026-12-12"
+      }
+    },
     "P-8 /research": {
       "limit": 44.8,
       "unit": "calls",
       "setBy": {
         "median": 42.8,
+        "date": "2026-12-12"
+      }
+    },
+    "P-8 /security": {
+      "limit": 39,
+      "unit": "calls",
+      "setBy": {
+        "median": 37,
         "date": "2026-12-12"
       }
     },
