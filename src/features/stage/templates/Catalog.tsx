@@ -45,13 +45,10 @@ export function Catalog({ composition, face, counter, onOpenDetail }: TemplatePr
         <FaceActions face={face} onOpenDetail={onOpenDetail} />
       </article>
 
-      <article className="st-panel st-panel--glass ca-detail" style={rise(1)} key={item.id}>
+      <article className="st-panel ca-detail" style={rise(1)} key={item.id}>
         <header className="ca-detail__head">
           <div>
-            <p className="st-eyebrow">
-              <span aria-hidden className="st-eyebrow__mark" />
-              {item.meta}
-            </p>
+            <p className="st-eyebrow">{item.meta}</p>
             <h3>{item.name}</h3>
           </div>
           <span className="ca-status">
@@ -88,7 +85,7 @@ export function Catalog({ composition, face, counter, onOpenDetail }: TemplatePr
                   {href ? (
                     <a className="focus-ring" href={href} target={/^https:/i.test(href) ? '_blank' : undefined} rel="noreferrer">
                       {link.label}
-                      <ArrowUpRight aria-hidden size={15} strokeWidth={1.7} />
+                      <ArrowUpRight aria-hidden size={16} strokeWidth={1.5} />
                     </a>
                   ) : (
                     <span>{link.label}</span>

@@ -8,7 +8,7 @@
     { "id": "contact", "enabled": true }
   ],
   "faces": {
-    "agentic": { "worldId": "agentic", "accent": "#b8aeff", "icon": "sparkles" },
+    "agentic": { "worldId": "agentic", "accent": "#b89ad9", "icon": "sparkles" },
     "products": { "worldId": "products", "accent": "#c08b5a", "icon": "box" },
     "systems": { "worldId": "systems", "accent": "#8bb4dd", "icon": "database" },
     "security": { "worldId": "security", "accent": "#89d6c7", "icon": "shield" },

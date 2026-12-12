@@ -103,9 +103,9 @@ export function DetailDialog({ detail, faceLabel, closeLabel, onClose, restoreFo
       </button>
       <div className="min-h-0 overflow-auto overscroll-contain">
         {/* The first lines share the top-right corner with the close button. */}
-        <p className="m-0 mb-3 pr-[2.9rem] text-dialog-eyebrow text-violet-300/88 uppercase">{faceLabel}</p>
+        <p className="m-0 mb-3 pr-[2.9rem] text-dialog-eyebrow text-violet-300/88">{faceLabel}</p>
         <h2
-          className="m-0 max-w-[12ch] pr-[2.9rem] text-dialog-title text-ink-50/98 focus:outline-none focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-violet-300/55"
+          className="m-0 max-w-[12ch] pr-[2.9rem] font-display font-medium text-dialog-title text-ink-50/98 focus:outline-none focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-violet-300/55"
           id="detail-dialog-title"
           ref={titleRef}
           tabIndex={-1}
@@ -150,5 +150,5 @@ export function DetailDialog({ detail, faceLabel, closeLabel, onClose, restoreFo
 }
 
 const LINK_TILE = 'grid min-h-[5.8rem] gap-[0.35rem] bg-night-950/90 p-4 text-ink-50/90 no-underline'
-const LINK_LABEL = 'text-link-label uppercase'
+const LINK_LABEL = 'text-link-label'
 const LINK_NOTE = 'text-link-note text-ink-200/66'

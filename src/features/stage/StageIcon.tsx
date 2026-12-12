@@ -14,16 +14,32 @@ import {
   Scale,
   Send,
   ShieldCheck,
-  Sparkles,
   Split,
   TrendingUp,
   TriangleAlert,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 import type { IconId } from '@/kernel/icons'
 
-const ICONS: Record<IconId, LucideIcon> = {
-  sparkles: Sparkles,
+type IconProps = { 'aria-hidden'?: boolean; size?: number; strokeWidth?: number }
+
+// The AGENTIC face's own glyph, the geometry PremiumCube's drawFaceGlyph
+// paints on the cube (a double diamond, a cross and a core), in place of
+// Lucide's Sparkles, the generic "AI" symbol (spec 023, §3.4). The icon id in
+// visual.json stays `sparkles`, so no content changes.
+function AgenticGlyph({ size = 18, strokeWidth = 1.5, ...rest }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      <path d="M12 1.5 22.5 12 12 22.5 1.5 12Z" opacity="0.55" />
+      <path d="M12 6 18 12 12 18 6 12Z" />
+      <path d="M3 12h18M12 3v18" />
+      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+const ICONS: Record<IconId, ComponentType<IconProps>> = {
+  sparkles: AgenticGlyph,
   box: Box,
   database: Database,
   shield: ShieldCheck,
@@ -47,7 +63,7 @@ const ICONS: Record<IconId, LucideIcon> = {
 // Line icons of the stage (the kernel catalog, ICON_IDS), drawn in the current colour.
 export function StageIcon({ id, size = 18 }: { id: IconId; size?: number }) {
   const Icon = ICONS[id]
-  return <Icon aria-hidden size={size} strokeWidth={1.6} />
+  return <Icon aria-hidden size={size} strokeWidth={1.5} />
 }
 
 // Brand marks Lucide no longer ships (paths from Simple Icons, CC0).

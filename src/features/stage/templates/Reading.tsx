@@ -27,7 +27,7 @@ export function Reading({ composition, face, counter, onOpenDetail }: TemplatePr
       </div>
 
       <div className="rd-right">
-        <article className="st-panel st-panel--glass rd-column" style={rise(1)}>
+        <article className="st-panel rd-column" style={rise(1)}>
           <small className="rd-question__label">{composition.questionLabel}</small>
           <RichText as="blockquote" className="rd-question" html={composition.question} />
           <ol className="rd-chain">

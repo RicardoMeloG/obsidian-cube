@@ -3,7 +3,7 @@
   "identity": {
     "displayName": "Portfolio Owner",
     "fullName": "Portfolio Owner",
-    "role": "Ingeniero de Productos Agénticos",
+    "role": "Ingeniero de productos agénticos",
     "keywords": "AI Engineer · LLM agents · Python · AWS",
     "links": {
       "github": "https://github.com/your-handle",
@@ -23,11 +23,11 @@
     {
       "id": "agentic",
       "label": "AGÉNTICO",
-      "title": "Productos Agénticos",
-      "eyebrow": "INGENIERÍA AGÉNTICA",
+      "title": "Productos agénticos",
+      "eyebrow": "Posicionamiento",
       "summary": "Diseño y construcción de <strong>sistemas autónomos</strong> que perciben, deciden y ejecutan acciones para generar <em>impacto real</em>.",
-      "ctaPrimary": { "label": "EXPLORAR ENFOQUE" },
-      "ctaSecondary": { "label": "VER METODOLOGÍA" },
+      "ctaPrimary": { "label": "Explorar enfoque" },
+      "ctaSecondary": { "label": "Ver metodología" },
       "detail": {
         "title": "Método agéntico",
         "summary": "Una forma de construir productos con agentes sin perder dirección: propósito claro, reglas duras, prototipo verificable y salida preparada para producción.",
@@ -85,11 +85,11 @@
     {
       "id": "products",
       "label": "PRODUCTOS",
-      "title": "Productos Públicos",
-      "eyebrow": "PRODUCTO ABIERTO",
+      "title": "Productos públicos",
+      "eyebrow": "Producto abierto",
       "summary": "Herramientas open source y experimentos de producto que demuestran ejecución, seguridad y usabilidad.",
-      "ctaPrimary": { "label": "ABRIR REPOSITORIO", "href": "https://github.com/your-handle/your-project" },
-      "ctaSecondary": { "label": "VER PROYECTOS" },
+      "ctaPrimary": { "label": "Abrir repositorio", "href": "https://github.com/your-handle/your-project" },
+      "ctaSecondary": { "label": "Ver proyectos" },
       "detail": {
         "title": "Productos públicos",
         "summary": "El objetivo es mostrar evidencia pública de criterio: utilidad, diseño, mantenimiento y evolución visible.",
@@ -180,11 +180,11 @@
     {
       "id": "systems",
       "label": "SISTEMAS",
-      "title": "Sistemas Productivos",
-      "eyebrow": "ARQUITECTURA",
+      "title": "Sistemas productivos",
+      "eyebrow": "Arquitectura",
       "summary": "Modernización legacy, bases de datos, arquitectura, dirección hacia cloud y restricciones operativas reales.",
-      "ctaPrimary": { "label": "VER ARQUITECTURA" },
-      "ctaSecondary": { "label": "CASOS DE ESTUDIO" },
+      "ctaPrimary": { "label": "Ver arquitectura" },
+      "ctaSecondary": { "label": "Casos de estudio" },
       "detail": {
         "title": "Base productiva",
         "summary": "El trabajo agéntico necesita fundamentos de ingeniería: continuidad operacional, datos confiables, límites claros y despliegues reproducibles.",
@@ -235,11 +235,11 @@
     {
       "id": "security",
       "label": "SEGURIDAD",
-      "title": "Criterio de Seguridad",
-      "eyebrow": "CONTROL DE RIESGO",
+      "title": "Criterio de seguridad",
+      "eyebrow": "Control de riesgo",
       "summary": "Defaults seguros, MFA, rate limiting, validación y conciencia de riesgo productivo.",
-      "ctaPrimary": { "label": "VER CONTROLES" },
-      "ctaSecondary": { "label": "MODELO DE AMENAZAS" },
+      "ctaPrimary": { "label": "Ver controles" },
+      "ctaSecondary": { "label": "Modelo de amenazas" },
       "detail": {
         "title": "Seguridad proporcional",
         "summary": "La seguridad debe responder al riesgo real: proteger administración y datos sensibles sin poner fricción innecesaria al visitante.",
@@ -276,11 +276,11 @@
     {
       "id": "research",
       "label": "INVESTIGACIÓN",
-      "title": "Investigación Independiente",
-      "eyebrow": "INVESTIGACIÓN",
+      "title": "Investigación independiente",
+      "eyebrow": "Investigación",
       "summary": "Filosofía aplicada a IA: distinguir salida de verdad, representación de realidad y conducta de agencia.",
-      "ctaPrimary": { "label": "VER SISTEMA" },
-      "ctaSecondary": { "label": "CONCEPTOS" },
+      "ctaPrimary": { "label": "Ver sistema" },
+      "ctaSecondary": { "label": "Conceptos" },
       "detail": {
         "title": "Sistema filosófico",
         "summary": "La investigación funciona como criterio de diseño para IA: distinguir salida de verdad, representación de realidad, significado de procesamiento y agencia de propósito prestado.",
@@ -312,10 +312,10 @@
       "id": "contact",
       "label": "CONTACTO",
       "title": "Contacto",
-      "eyebrow": "CONTACTO",
+      "eyebrow": "Contacto",
       "summary": "Links profesionales y canales de contacto para colaboración y oportunidades.",
-      "ctaPrimary": { "label": "VER CANALES" },
-      "ctaSecondary": { "label": "ABRIR GITHUB", "href": "https://github.com/your-handle" },
+      "ctaPrimary": { "label": "Ver canales" },
+      "ctaSecondary": { "label": "Abrir GitHub", "href": "https://github.com/your-handle" },
       "detail": {
         "title": "Canales profesionales",
         "summary": "El contacto debe ser directo y serio: perfiles públicos para contexto, código para evidencia y formulario para mensajes estructurados.",

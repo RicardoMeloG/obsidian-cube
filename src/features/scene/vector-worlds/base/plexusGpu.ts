@@ -1,6 +1,6 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, LineBasicMaterial, Vector3 } from 'three'
 import type { IUniform } from 'three'
-import { VECTOR_WORLD_THEME } from './theme'
+import { VECTOR_WORLD_THEME, type VectorWorldTheme } from './theme'
 
 // The moving plexus on the GPU (dt-12, load audit C-3). The CPU version
 // displaced every point, searched the neighbours for links and uploaded about
@@ -117,7 +117,7 @@ const LINE_VERTEX_COLOR = /* glsl */ `
 
 // three's own line material, so fog, tone mapping and the output colour space
 // stay exactly those of the CPU version; only the vertex stage is extended.
-export function createPlexusLineMaterial(displacement: PlexusGpuDisplacement, lineDistance: number): LineBasicMaterial {
+export function createPlexusLineMaterial(displacement: PlexusGpuDisplacement, lineDistance: number, theme: VectorWorldTheme = VECTOR_WORLD_THEME): LineBasicMaterial {
   const material = new LineBasicMaterial({
     vertexColors: true,
     transparent: true,
@@ -126,15 +126,15 @@ export function createPlexusLineMaterial(displacement: PlexusGpuDisplacement, li
     fog: true,
     blending: AdditiveBlending,
   })
-  const [r, g, b] = VECTOR_WORLD_THEME.lineColorRgb
+  const [r, g, b] = theme.lineColorRgb
   const uniforms: PlexusUniforms = {
     ...displacement.uniforms,
     uLineDistance: { value: lineDistance },
     // Linear values, used as the CPU version used its vertex colours.
     uLineColor: { value: new Vector3(r, g, b) },
-    uLineIntensity: { value: VECTOR_WORLD_THEME.lineGlobalIntensity },
-    uCrestLow: { value: VECTOR_WORLD_THEME.crestBoostLow },
-    uCrestHigh: { value: VECTOR_WORLD_THEME.crestBoostHigh },
+    uLineIntensity: { value: theme.lineGlobalIntensity },
+    uCrestLow: { value: theme.crestBoostLow },
+    uCrestHigh: { value: theme.crestBoostHigh },
   }
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)

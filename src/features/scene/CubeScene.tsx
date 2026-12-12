@@ -180,9 +180,10 @@ export function CubeScene({
   const rigRef = useRef<Group>(null)
   // 0 = camera at the front (hero layout, intro, face change), 1 = pulled back.
   const depthRef = useRef(recede ? 1 : 0)
-  const worldId = sections.find((section) => section.id === activeSectionId)?.worldId ?? null
+  const worldFace = sections.find((section) => section.id === activeSectionId)
+  const worldId = worldFace?.worldId ?? null
   const platformGlowTexture = useMemo(
-    () => createGlowTexture('rgba(180, 170, 255, 0.85)', 'rgba(110, 96, 230, 0.32)'),
+    () => createGlowTexture('rgba(201, 179, 230, 0.85)', 'rgba(122, 82, 184, 0.32)'),
     [],
   )
   const beamTexture = useMemo(() => createBeamTexture(), [])
@@ -555,8 +556,8 @@ export function CubeScene({
 
   return (
     <>
-      <color attach="background" args={['#08050d']} />
-      <fog attach="fog" args={['#08050d', 9, 26]} />
+      <color attach="background" args={['#08060c']} />
+      <fog attach="fog" args={['#08060c', 9, 26]} />
 
       <PerspectiveCamera
         makeDefault
@@ -567,10 +568,10 @@ export function CubeScene({
 
       <ambientLight intensity={0.08} />
 
-      <directionalLight position={[-4.2, 2.2, -3.4]} intensity={0.55} color={new Color('#5a5cff')} />
-      <pointLight position={[0, -1.32, 0.9]} intensity={7.4} color={new Color('#7a6cff')} distance={5.5} />
+      <directionalLight position={[-4.2, 2.2, -3.4]} intensity={0.55} color={new Color('#68469c')} />
+      <pointLight position={[0, -1.32, 0.9]} intensity={7.4} color={new Color('#7a52b8')} distance={5.5} />
       <pointLight position={[1.6, 0.6, 2.4]} intensity={1.1} color={new Color('#c9d2ff')} distance={4.2} />
-      <pointLight position={[-1.6, 0.6, 2.4]} intensity={1.1} color={new Color('#9387ff')} distance={4.2} />
+      <pointLight position={[-1.6, 0.6, 2.4]} intensity={1.1} color={new Color('#a685d6')} distance={4.2} />
 
       {/* Every light lengthens the shader of the cube's glass and of the
           platform, and the cost is paid at every pixel. Three more spots
@@ -593,7 +594,7 @@ export function CubeScene({
         angle={0.34}
         penumbra={0.7}
         intensity={3.4}
-        color={new Color('#9aa0ff')}
+        color={new Color('#bca4e0')}
       />
 
       <group
@@ -647,17 +648,17 @@ export function CubeScene({
 
         <mesh position={[0, -1.41, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.18, 1.196, 200]} />
-          <meshBasicMaterial color="#b8aeff" transparent opacity={0.55} depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+          <meshBasicMaterial color="#c9b3e6" transparent opacity={0.55} depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
         </mesh>
 
         <mesh position={[0, -1.408, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.52, 1.534, 240]} />
-          <meshBasicMaterial color="#8a7eff" transparent opacity={0.42} depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+          <meshBasicMaterial color="#a685d6" transparent opacity={0.42} depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
         </mesh>
 
         <mesh position={[0, -1.406, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.92, 1.93, 260]} />
-          <meshBasicMaterial color="#6b66ff" transparent opacity={0.3} depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+          <meshBasicMaterial color="#7a52b8" transparent opacity={0.3} depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
         </mesh>
 
         <mesh position={[0, -1.404, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -679,7 +680,7 @@ export function CubeScene({
         />
       )}
 
-      <VectorWorldStage worldId={worldId} onSettled={handleWorldSettled} />
+      <VectorWorldStage worldId={worldId} face={worldFace?.id ?? null} accent={worldFace?.accent ?? null} onSettled={handleWorldSettled} />
 
       <mesh position={[0, 4.6, -0.4]}>
         <planeGeometry args={[0.9, 5]} />

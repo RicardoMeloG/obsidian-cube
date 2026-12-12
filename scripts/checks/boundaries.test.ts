@@ -1,10 +1,21 @@
 // @vitest-environment node
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 // The architecture boundaries in eslint.config.js (ADR 005, spec 010 H-04b and
 // H-15), proved against probe files: a weakened rule fails here.
 const eslint = new ESLint()
+
+// The first lint loads eslint.config.js with its plugins and warms the
+// TypeScript parser, once for .ts and once for JSX: about 1.5 s on an idle
+// machine, while each probe after it takes milliseconds. Charged to the first
+// test, it went past vitest's 5 s limit when the full suite loaded the machine
+// (twice, beside a software-rendered check). It is setup, so it runs here with
+// a limit of its own, and each test measures only its rule.
+beforeAll(async () => {
+  await eslint.lintText('export {}\n', { filePath: 'src/kernel/probe.ts' })
+  await eslint.lintText('export const A = () => <p />\n', { filePath: 'src/features/stage/probe.tsx' })
+}, 30_000)
 
 async function restrictedImports(filePath: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath })

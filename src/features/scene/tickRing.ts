@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three'
 
-const MAJOR_COLOR = '#dcd6ff'
-const MINOR_COLOR = '#8d82ff'
+const MAJOR_COLOR = '#d9caee'
+const MINOR_COLOR = '#a685d6'
 const TICK_WIDTH = 0.0085
 // Sectors per ring. One mesh per sector keeps the depth order the separate
 // tick meshes had (see buildTickSectors) at a few draw calls per ring.

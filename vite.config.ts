@@ -222,18 +222,21 @@ function machineLayer(): Plugin {
   }
 }
 
-// Inter's latin file is on every first view (ADR 006): preloading it lets the
-// browser fetch it with the stylesheet instead of after it. The hash is known
-// only once the bundle exists, hence a post-build hook.
+// The four latin font files are on every first view (ADR 006, spec 023): the
+// sans and the display face, upright and italic. Preloading them lets the
+// browser fetch them with the stylesheet instead of after it, and the title's
+// italic second line does not shift after the first paint. The hashes are
+// known only once the bundle exists, hence a post-build hook.
+const LATIN_FONT = /(instrument-sans|newsreader)-latin-wght-(normal|italic)-[^/]+\.woff2$/
+
 function preloadLatinFont(): Plugin {
   return {
     name: 'preload-latin-font',
     transformIndexHtml: {
       order: 'post',
       handler(_html, context) {
-        const font = Object.keys(context.bundle ?? {}).find((file) => /inter-latin-wght-normal-[^/]+\.woff2$/.test(file))
-        if (!font) return
-        return [{ tag: 'link', attrs: { rel: 'preload', href: `/${font}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }]
+        const fonts = Object.keys(context.bundle ?? {}).filter((file) => LATIN_FONT.test(file)).sort()
+        return fonts.map((font) => ({ tag: 'link', attrs: { rel: 'preload', href: `/${font}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' as const }))
       },
     },
   }

@@ -25,6 +25,11 @@ export type InterfaceCopy = {
   contactLink: string
   githubLink: string
   linkedinLink: string
+  // The copy button beside CONTACT's e-mail channel (2026-12-04).
+  copyAddress: string
+  copyAddressLabel: string
+  copied: string
+  copyFailed: string
 }
 
 const COPY: Record<SiteLocale, InterfaceCopy> = {
@@ -46,6 +51,10 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     contactLink: 'Email',
     githubLink: 'GitHub',
     linkedinLink: 'LinkedIn',
+    copyAddress: 'Copy',
+    copyAddressLabel: 'Copy the email address',
+    copied: 'Copied',
+    copyFailed: 'Could not copy',
   },
   es: {
     experienceLabel: 'Portafolio',
@@ -65,6 +74,10 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     contactLink: 'Correo',
     githubLink: 'GitHub',
     linkedinLink: 'LinkedIn',
+    copyAddress: 'Copiar',
+    copyAddressLabel: 'Copiar la dirección de correo',
+    copied: 'Copiado',
+    copyFailed: 'No se pudo copiar',
   },
 }
 

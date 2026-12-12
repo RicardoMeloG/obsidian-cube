@@ -155,7 +155,7 @@ const fragmentShader = /* glsl */ `
     float core = 1.0 - smoothstep(0.0, 0.22, d);
     float halo = 1.0 - smoothstep(0.1, 0.5, d);
     vec3 ice = vec3(0.92, 0.96, 1.0);
-    vec3 violet = vec3(0.74, 0.69, 1.0);
+    vec3 violet = vec3(0.788, 0.702, 0.902);
     gl_FragColor = vec4(mix(violet, ice, vTone), (core + 0.7 * halo * halo) * vAlpha);
   }
 `

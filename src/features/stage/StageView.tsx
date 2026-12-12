@@ -9,6 +9,7 @@ import type { PanelTransition } from '@/features/experience/experienceStore'
 import { useLayoutMode } from '@/styles/layoutModes'
 // The shared stage styles load before the templates', which refine them.
 import './stage.css'
+import { emailChannelHref } from './contactEmail'
 import { ordinal } from './motion'
 import { StageComposition } from './StageComposition'
 import { StageDock } from './StageDock'
@@ -55,6 +56,8 @@ export function StageView({
   const counter = `${ordinal(FACE_ORDER.indexOf(displayedSection.id))} / ${ordinal(FACE_ORDER.length - 1)}`
   const { stacked } = useLayoutMode()
   const contentRef = useRef<HTMLElement | null>(null)
+  // «Correo» writes straight away when CONTACT has an e-mail channel (2026-12-04).
+  const contactHref = emailChannelHref(sections)
 
   // Hero (stacked): a face chosen from the dock while reading further down
   // opens at its beginning, not halfway through it.
@@ -93,10 +96,11 @@ export function StageView({
         onExplore={onExplore}
         onContemplate={onContemplate}
         onContact={() => onRequestFace('contact')}
+        contactHref={contactHref}
       />
 
       <section className="stage-content" key={displayedSection.id} ref={contentRef} aria-label={displayedSection.label}>
-        <StageComposition face={displayedSection} counter={counter} onOpenDetail={onOpenDetail} />
+        <StageComposition face={displayedSection} counter={counter} onOpenDetail={onOpenDetail} copy={copy} />
       </section>
 
       <p className="stage-hint" aria-live="polite">

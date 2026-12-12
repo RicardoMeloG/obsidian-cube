@@ -9,7 +9,7 @@ import { ringProgress } from './introTimeline'
 // so it inherits the platform's scale and height.
 const START_RADIUS = 0.6
 const END_RADIUS = 2.65
-const RING_COLOR = new Color('#b8aeff')
+const RING_COLOR = new Color('#c9b3e6')
 
 export function LandingRing({ getTime }: { getTime: () => number }) {
   const meshRef = useRef<Mesh>(null)

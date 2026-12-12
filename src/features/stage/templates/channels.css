@@ -1,13 +1,14 @@
 /* Stage template `channels` (spec 011, AD-01): its placement on the
    desktop stage's 12-column grid, and the blocks particular to it. Stacked
-   screens read its blocks in order, one column (stage.css). */
+   screens read its blocks in order, one column (stage.css). Open structure
+   (spec 023): the channels as rows with hairlines, icons without tiles. */
 @reference "../../../index.css";
 
 @layer components {
   .ch-left {
     display: grid;
     align-content: start;
-    gap: 1.1em;
+    gap: var(--gap-group);
 
     @variant desktop {
       grid-column: 1 / span 5;
@@ -19,21 +20,19 @@
     display: inline-flex;
     align-items: center;
     gap: 0.7em;
-    font-size: 0.84em;
+    font-size: var(--fs-body);
     color: var(--ink-2);
   }
 
   .ch-availability span {
-    width: 0.6em;
-    height: 0.6em;
+    width: 0.5em;
+    height: 0.5em;
     border-radius: 999px;
     background: var(--accent);
-    box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--accent) 18%, transparent), 0 0 1em var(--accent);
   }
 
   .ch-channels {
     display: grid;
-    gap: 0.55em;
   }
 
   .ch-channels a {
@@ -41,24 +40,21 @@
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 1em;
-    padding: 0.75em 1em;
-    border: 1px solid var(--hair);
-    border-radius: 0.85em;
-    background: var(--glass);
+    padding: var(--row-pad) 0.2em;
+    border-bottom: 1px solid var(--hair);
     color: var(--ink);
     text-decoration: none;
-    backdrop-filter: blur(12px);
     transition: border-color 180ms, transform 180ms;
   }
 
   .ch-channels a:hover {
-    border-color: var(--hair-accent);
+    border-bottom-color: var(--hair-accent);
     transform: translateX(0.2em);
   }
 
-  .ch-channels .st-tile {
-    width: 2.7em;
-    height: 2.7em;
+  /* In the e-mail row the row moves, so link, button and hairline go together. */
+  .ch-channel--copy > a:hover {
+    transform: none;
   }
 
   .ch-channels a > span:nth-child(2) {
@@ -67,15 +63,93 @@
   }
 
   .ch-channels strong {
-    font-size: 1em;
+    font-size: var(--fs-row);
   }
 
   .ch-channels small {
-    font-size: 0.8em;
+    font-size: var(--fs-label);
     color: var(--ink-3);
   }
 
   .ch-channels a > svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
     color: var(--ink-3);
+  }
+
+  /* The e-mail row (2026-12-04): its link and, beside it, the copy button,
+     under one hairline. The button is a sibling of the link, never inside it. */
+  .ch-channel--copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5em;
+    border-bottom: 1px solid var(--hair);
+    transition: border-color 180ms, transform 180ms;
+  }
+
+  .ch-channel--copy > a {
+    border-bottom: 0;
+  }
+
+  .ch-channel--copy:has(> a:hover) {
+    border-bottom-color: var(--hair-accent);
+    transform: translateX(0.2em);
+  }
+
+  .ch-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 32px;
+    padding: 0.3em 0.5em;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--fs-control);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .ch-copy:hover {
+    color: var(--ink);
+  }
+
+  .ch-copy svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.5;
+    flex: none;
+  }
+
+  /* The three words share one cell: the button keeps the width of the longest
+     and the row never reflows when the word changes. */
+  .ch-copy__text {
+    display: grid;
+  }
+
+  .ch-copy__text > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .ch-copy__text > [data-on] {
+    visibility: visible;
+  }
+
+  /* On a phone the button is its icon (min 32 px square); its name and the
+     status region still say everything. */
+  @variant phone {
+    .ch-copy {
+      justify-content: center;
+      min-width: 32px;
+      padding: 0.3em;
+    }
+
+    .ch-copy__text {
+      display: none;
+    }
   }
 }

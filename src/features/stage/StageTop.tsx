@@ -16,12 +16,15 @@ type StageTopProps = {
   // Opens the art mode (spec 017): the face's world alone.
   onContemplate: () => void
   onContact: () => void
+  // CONTACT's e-mail channel, when it has one: «Correo» then opens the
+  // visitor's mail app in one click instead of going to the face.
+  contactHref?: string
 }
 
 // The stage's top bar: the name first, the button that brings the cube
 // forward, and the ways to reach the owner (CONTACT and the profiles in
 // `identity.links`, spec 011, AD-02).
-export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange, explore, onExplore, onContemplate, onContact }: StageTopProps) {
+export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange, explore, onExplore, onContemplate, onContact, contactHref }: StageTopProps) {
   // Profiles that are not plain https links are left out (dp-06).
   const links = { github: safeHref(identity.links?.github), linkedin: safeHref(identity.links?.linkedin) }
   return (
@@ -34,20 +37,27 @@ export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange
 
       <div className="stage-modes">
         <button className="stage-explore focus-ring" type="button" aria-pressed={explore} onClick={() => onExplore(!explore)}>
-          {explore ? <X aria-hidden size={15} strokeWidth={1.8} /> : <Rotate3d aria-hidden size={15} strokeWidth={1.6} />}
+          {explore ? <X aria-hidden size={16} strokeWidth={1.5} /> : <Rotate3d aria-hidden size={16} strokeWidth={1.5} />}
           <span>{explore ? copy.exploreBack : copy.explore}</span>
         </button>
         <button className="stage-explore focus-ring" type="button" onClick={onContemplate}>
-          <Expand aria-hidden size={14} strokeWidth={1.7} />
+          <Expand aria-hidden size={16} strokeWidth={1.5} />
           <span>{copy.contemplate}</span>
         </button>
       </div>
 
       <div className="stage-actions">
-        <button className="stage-link focus-ring" type="button" onClick={onContact}>
-          <StageIcon id="mail" size={16} />
-          <span>{copy.contactLink}</span>
-        </button>
+        {contactHref ? (
+          <a className="stage-link focus-ring" href={contactHref}>
+            <StageIcon id="mail" size={16} />
+            <span>{copy.contactLink}</span>
+          </a>
+        ) : (
+          <button className="stage-link focus-ring" type="button" onClick={onContact}>
+            <StageIcon id="mail" size={16} />
+            <span>{copy.contactLink}</span>
+          </button>
+        )}
         {links.github && (
           <a className="stage-link focus-ring" href={links.github} target="_blank" rel="noreferrer">
             <GithubMark />

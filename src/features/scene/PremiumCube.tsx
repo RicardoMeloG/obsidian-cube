@@ -5,8 +5,9 @@ import { AdditiveBlending, CanvasTexture, Color, LinearFilter, LinearMipmapLinea
 import type { CanvasTexture as FaceTexture, Mesh, MeshBasicMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import type { FaceId } from '@/kernel/faces'
 import type { ResolvedFace } from '@/kernel/visualContent'
+import { LABEL_FALLBACK, LABEL_FAMILY, useLabelFontReady } from './labelFont'
 
-const FACE_ACCENT_SOFT = 'rgba(170, 160, 255, 0.6)'
+const FACE_ACCENT_SOFT = 'rgba(201, 179, 230, 0.6)'
 
 // Per-face glyph (ADR 003) — recovered from an earlier iteration. Every face
 // keeps the shared "double-diamond" frame (the cube grammar) but carries its own
@@ -140,7 +141,8 @@ function getFaceLabelTypography(label: string) {
   return { fontSize: 116, letterSpacing: 28 }
 }
 
-function createFaceTexture(section: ResolvedFace) {
+function createFaceTexture(section: ResolvedFace, labelFontReady: boolean) {
+  const family = labelFontReady ? LABEL_FAMILY : LABEL_FALLBACK
   const size = 1536
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -211,7 +213,7 @@ function createFaceTexture(section: ResolvedFace) {
   ctx.restore()
 
   const innerGlow = ctx.createRadialGradient(size * 0.5, size * 0.42, 0, size * 0.5, size * 0.5, size * 0.46)
-  innerGlow.addColorStop(0, 'rgba(140, 130, 255, 0.24)')
+  innerGlow.addColorStop(0, 'rgba(122, 82, 184, 0.24)')
   innerGlow.addColorStop(0.46, 'rgba(60, 50, 140, 0.08)')
   innerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
   ctx.fillStyle = innerGlow
@@ -222,7 +224,7 @@ function createFaceTexture(section: ResolvedFace) {
   const faceTypography = getFaceLabelTypography(section.label)
 
   ctx.fillStyle = 'rgba(244, 245, 255, 0.98)'
-  ctx.font = `300 ${faceTypography.fontSize}px "Inter", "Helvetica Neue", Arial, sans-serif`
+  ctx.font = `400 ${faceTypography.fontSize}px ${family}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.letterSpacing = `${faceTypography.letterSpacing}px`
@@ -233,7 +235,7 @@ function createFaceTexture(section: ResolvedFace) {
 
   ctx.shadowBlur = 0
   ctx.fillStyle = 'rgba(220, 218, 250, 0.78)'
-  ctx.font = '300 58px "Inter", "Helvetica Neue", Arial, sans-serif'
+  ctx.font = `400 58px ${family}`
   ctx.letterSpacing = '20px'
   ctx.fillText('OBSIDIAN CUBE', size * 0.5, size * 0.69)
 
@@ -270,7 +272,7 @@ function createShineTexture() {
   const gradient = ctx.createRadialGradient(size * 0.5, size * 0.5, 0, size * 0.5, size * 0.5, size * 0.5)
   gradient.addColorStop(0, 'rgba(255,255,255,1)')
   gradient.addColorStop(0.12, 'rgba(214,214,255,0.95)')
-  gradient.addColorStop(0.3, 'rgba(132,123,255,0.38)')
+  gradient.addColorStop(0.3, 'rgba(122,82,184,0.38)')
   gradient.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, size, size)
@@ -425,7 +427,12 @@ type PremiumCubeProps = {
 }
 
 export function PremiumCube({ activeSectionId, animateGlints, sections, shadows }: PremiumCubeProps) {
-  const faceTextures = useMemo(() => sections.map(createFaceTexture), [sections])
+  // Drawn with the fallback until the lettering's font is ready, then again.
+  const labelFontReady = useLabelFontReady()
+  const faceTextures = useMemo(
+    () => sections.map((section) => createFaceTexture(section, labelFontReady)),
+    [sections, labelFontReady],
+  )
   // Six 1536 px canvases on the GPU: freed when the faces change or the cube leaves.
   useEffect(() => () => faceTextures.forEach((texture) => texture?.dispose()), [faceTextures])
   const facePanels = [

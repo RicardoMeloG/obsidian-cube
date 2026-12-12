@@ -54,7 +54,7 @@ describe('edge security headers', () => {
     const code = headersFunctionCode(securityHeaders)
     const cache = (uri: string, status = 200) => run(code, {}, uri, status)['cache-control']?.value
     expect(cache('/assets/index-DE9iOdKj.js')).toBe(IMMUTABLE)
-    expect(cache('/assets/inter-latin-wght-normal-Dx4kXJAl.woff2', 304)).toBe(IMMUTABLE)
+    expect(cache('/assets/newsreader-latin-wght-normal-Dx4kXJAl.woff2', 304)).toBe(IMMUTABLE)
     expect(cache(`/content/media/${'a1'.repeat(32)}.webp`)).toBe(IMMUTABLE)
     expect(cache(`/content/media/${'a1'.repeat(32)}-thumb.webp`)).toBe(IMMUTABLE)
     for (const uri of ['/index.html', '/es/seguridad/index.html', '/content/site.es.json', '/content/media/photo.webp', '/js-flag.js', '/llms.txt', '/environments/obsidian-hall.cubeuv.webp']) {

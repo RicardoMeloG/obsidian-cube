@@ -23,7 +23,7 @@ const IDLE_MS = 2000
 // lifts over the site.
 type Phase = 'off' | 'covering' | 'on' | 'leaving' | 'revealing'
 
-export type ArtWorld = { face: FaceId; worldId: WorldId }
+export type ArtWorld = { face: FaceId; worldId: WorldId; accent: string }
 
 type ArtModeLayerProps = {
   active: boolean
@@ -173,13 +173,13 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
     >
       {showArt && (
         <div className="art-mode__canvas" aria-hidden="true">
-          <ArtModeCanvas key={current.worldId} worldId={current.worldId} onReady={handleWorldReady} />
+          <ArtModeCanvas key={current.worldId} worldId={current.worldId} face={current.face} accent={current.accent} onReady={handleWorldReady} />
         </div>
       )}
 
       <header className="art-mode__chrome">
         <button className="art-mode__back focus-ring" type="button" onClick={leave} tabIndex={controlsTab}>
-          <ArrowLeft aria-hidden size={15} strokeWidth={1.8} />
+          <ArrowLeft aria-hidden size={16} strokeWidth={1.5} />
           <span>{copy.artBack}</span>
         </button>
         {current && (

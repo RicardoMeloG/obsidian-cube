@@ -25,8 +25,14 @@ describe('normalizeSections', () => {
 
     expect(agentic.title).toBe('Mi título')
     expect(agentic.composition).toEqual(exampleAgentic.composition)
-    expect(agentic.eyebrow).toBe(exampleAgentic.eyebrow)
     expect(agentic.composition).not.toEqual(english.find((section) => section.id === 'agentic')!.composition)
+  })
+
+  it('shows no eyebrow on a published face that has none, and the example one only on a face the content lacks (spec 023, D-2)', () => {
+    const published: SiteSection[] = [{ id: 'agentic', label: 'AGÉNTICO', title: 'Mi título', summary: 'Mi resumen.' }]
+    const faces = normalizeSections(published, 'es')
+    expect(faces.find((section) => section.id === 'agentic')!.eyebrow).toBe('')
+    expect(faces.find((section) => section.id === 'research')!.eyebrow).toBe(spanish.find((section) => section.id === 'research')!.eyebrow)
   })
 
   it('uses the eyebrow the content provides, in either locale (E-09)', () => {

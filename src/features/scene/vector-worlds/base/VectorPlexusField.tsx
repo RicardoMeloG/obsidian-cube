@@ -7,6 +7,7 @@ import { buildPlexusPairs, createPlexusLineMaterial, createPlexusPairGeometry } 
 import type { PlexusGpuDisplacement } from './plexusGpu'
 import { createDotTexture, createHorizonGlowTexture, makeSeededRandom } from './textures'
 import { VECTOR_WORLD_THEME } from './theme'
+import { useWorldTheme } from './worldTheme'
 
 // ── Shared plexus config defaults (tuned to the wave — all worlds inherit) ───
 // These are the "base vector design": grid density, jitter, line proximity,
@@ -31,7 +32,6 @@ const PLEXUS_DEFAULTS = {
   depthScaleFar: 1.0,
 } as const
 
-const LINE_COLOR_RGB = VECTOR_WORLD_THEME.lineColorRgb
 const LINE_GLOBAL_INTENSITY = VECTOR_WORLD_THEME.lineGlobalIntensity
 const CREST_BOOST_LOW = VECTOR_WORLD_THEME.crestBoostLow
 const CREST_BOOST_HIGH = VECTOR_WORLD_THEME.crestBoostHigh
@@ -48,7 +48,9 @@ export type VectorPlexusFieldProps = {
 
   // The same surface for the shaders (plexusGpu.ts). An animated field that
   // has it is displaced and linked on the GPU; without it, or when static,
-  // the CPU computes it.
+  // the CPU computes it. It must keep its identity across renders (create it
+  // once, e.g. useMemo): a new object rebuilds the link pairs, the materials
+  // and their shaders (dt-39).
   gpuDisplacement?: PlexusGpuDisplacement
 
   // Grid layout — defaults match the wave. Override for larger/denser fields.
@@ -119,6 +121,8 @@ export function VectorPlexusField({
   rotation = [0, 0, 0],
   paused = false,
 }: VectorPlexusFieldProps) {
+  const theme = useWorldTheme()
+  const LINE_COLOR_RGB = theme.lineColorRgb
   const particleCount = cols * rows
   const stepX = width / (cols - 1)
   const stepY = depth / (rows - 1)
@@ -218,12 +222,12 @@ export function VectorPlexusField({
   }, [gpu, maxLineSegments])
 
   // ── Materials ──────────────────────────────────────────────────────────────
-  const dotTexture          = useMemo(() => createDotTexture(), [])
-  const horizonGlowTexture  = useMemo(() => createHorizonGlowTexture(), [])
-  const pointMaterial       = useMemo(() => createCrestPointMaterial({ dotTexture, displacement: gpu }), [dotTexture, gpu])
+  const dotTexture          = useMemo(() => createDotTexture(theme), [theme])
+  const horizonGlowTexture  = useMemo(() => createHorizonGlowTexture(theme.horizonGlowColor), [theme])
+  const pointMaterial       = useMemo(() => createCrestPointMaterial({ dotTexture, displacement: gpu, theme }), [dotTexture, gpu, theme])
   const lineMaterial        = useMemo(
-    () => (gpu ? createPlexusLineMaterial(gpu, lineDistance) : createVectorLineMaterial({ fog: true, depthTest: true, depthWrite: false })),
-    [gpu, lineDistance],
+    () => (gpu ? createPlexusLineMaterial(gpu, lineDistance, theme) : createVectorLineMaterial({ fog: true, depthTest: true, depthWrite: false })),
+    [gpu, lineDistance, theme],
   )
 
   // R3F does not dispose objects passed as props: free each one when it is
@@ -243,6 +247,7 @@ export function VectorPlexusField({
   // ── If static (terrain), compute displacement once after mount ────────────
   const staticInitialized = useRef(false)
   const frameParity = useRef(0)
+  const paintedThemeRef = useRef<typeof theme | null>(null)
 
   // Parallax — subtle group tilt following pointer.
   function applyParallax(pointer: { x: number; y: number }) {
@@ -259,6 +264,10 @@ export function VectorPlexusField({
   // ── Frame loop ─────────────────────────────────────────────────────────────
   useFrame(({ clock, pointer }) => {
     if (paused) return
+    if (paintedThemeRef.current !== theme) {
+      staticInitialized.current = false
+      paintedThemeRef.current = theme
+    }
     const pointsObj = pointsRef.current
     const linesObj  = linesRef.current
     if (!pointsObj || !linesObj) return

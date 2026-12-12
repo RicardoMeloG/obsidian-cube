@@ -46,7 +46,8 @@
     border-radius: 999px;
     background: var(--nudge-fill);
     color: var(--color-ink-50);
-    font-size: 0.86em;
+    /* Never under 12 px (spec 023, §3.5): 0.86 of the smallest base is 11.2. */
+    font-size: max(12px, 0.86em);
     font-weight: 700;
     letter-spacing: 0.02em;
     white-space: nowrap;

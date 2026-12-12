@@ -30,7 +30,7 @@ describe('stage compositions', () => {
           const required = face.composition.template === 'catalog' && slot.startsWith('items[]') && !/\.(name|meta|status)$/.test(slot) ? values.slice(0, 1) : values
           for (const value of required) expect(shown, `${slot}: ${value}`).toContain(value)
         }
-        expect(shown).toContain(face.eyebrow)
+        if (face.eyebrow) expect(shown).toContain(face.eyebrow)
         if (face.ctaPrimary) expect(shown).toContain(face.ctaPrimary.label)
       })
     }
@@ -67,5 +67,14 @@ describe('stage compositions', () => {
       const html = renderToStaticMarkup(<StageComposition face={hostile(face) as typeof face} counter="01 / 06" onOpenDetail={() => {}} />)
       expect(html, face.composition.template).not.toContain('javascript:')
     }
+  })
+
+  // A face may have no eyebrow (spec 023, D-2): no empty paragraph, the counter stays.
+  it('render no eyebrow for a face without one, and keep the counter', () => {
+    const faces = resolveSections(normalizeSections(getDefaultSiteContent('es').sections, 'es'), getDefaultVisualContent())
+    const face = { ...faces[0], eyebrow: '' }
+    const html = renderToStaticMarkup(<StageComposition face={face} counter="01 / 06" onOpenDetail={() => {}} />)
+    expect(html).not.toContain('st-eyebrow')
+    expect(html).toContain('01 / 06')
   })
 })

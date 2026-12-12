@@ -19,6 +19,8 @@ import {
   makeSeededRandom,
 } from '../base/textures'
 import { VECTOR_WORLD_THEME } from '../base/theme'
+import { useDisposable } from '../base/useDisposable'
+import { useWorldTheme } from '../base/worldTheme'
 import type { WorldProps } from '../types'
 
 // ── World-local config ────────────────────────────────────────────────────────
@@ -66,7 +68,6 @@ const SKYLINE_X_SPAN = CONFIG.skylineXSpan
 const SKYLINE_INTENSITY = CONFIG.skylineIntensity
 const SKYLINE_LAYERS = CONFIG.skylineLayers
 
-const LINE_COLOR_RGB = VECTOR_WORLD_THEME.lineColorRgb
 const LINE_GLOBAL_INTENSITY = VECTOR_WORLD_THEME.lineGlobalIntensity
 
 // Fake atmospheric perspective: bases dissolve into the dark horizon, only the
@@ -455,7 +456,7 @@ function buildCityGraph() {
 }
 
 // Baked, fog-free far-horizon silhouettes — adds depth without per-frame cost.
-function buildSkyline() {
+function buildSkyline(LINE_COLOR_RGB: readonly number[]) {
   const rand = makeSeededRandom(0xc1745)
   const positions: number[] = []
   const colors: number[] = []
@@ -540,6 +541,8 @@ export function SystemsWorld({
   fogLines = false,
   skylineDepthTest = true,
 }: SystemsWorldProps = {}) {
+  const theme = useWorldTheme()
+  const LINE_COLOR_RGB = theme.lineColorRgb
   const graph = useMemo(() => buildCityGraph(), [])
 
   const pointGeometry = useMemo(() => {
@@ -562,26 +565,27 @@ export function SystemsWorld({
   }, [graph.lampHeadIndices.length])
 
   const skylineGeometry = useMemo(() => {
-    const { positions, colors } = buildSkyline()
+    const { positions, colors } = buildSkyline(LINE_COLOR_RGB)
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(positions, 3))
     geometry.setAttribute('color', new BufferAttribute(colors, 3))
     return geometry
-  }, [])
+  }, [LINE_COLOR_RGB])
 
-  const dotTexture = useMemo(() => createDotTexture(), [])
-  const glowTexture = useMemo(() => createGlowTexture(), [])
+  const dotTexture = useMemo(() => createDotTexture(theme), [theme])
+  const glowTexture = useMemo(() => createGlowTexture(theme), [theme])
 
-  const pointMaterial = useMemo(() => createDepthPointMaterial({ dotTexture }), [dotTexture])
+  const pointMaterial = useMemo(() => createDepthPointMaterial({ dotTexture, theme }), [dotTexture, theme])
 
   const glowMaterial = useMemo(
     () =>
       createGlowMaterial({
         glowTexture,
-        color: VECTOR_WORLD_THEME.lampGlowColor,
+        theme,
+        color: theme.lampGlowColor,
         pointSizeFactor: VECTOR_WORLD_THEME.pointSizeFactor * CONFIG.lampGlowSizeMultiplier,
       }),
-    [glowTexture],
+    [glowTexture, theme],
   )
 
   const lineMaterial = useMemo(
@@ -601,6 +605,18 @@ export function SystemsWorld({
       }),
     [skylineDepthTest],
   )
+
+  // Each object above is freed when it is replaced or the world leaves.
+  useDisposable(pointGeometry)
+  useDisposable(lineGeometry)
+  useDisposable(glowGeometry)
+  useDisposable(skylineGeometry)
+  useDisposable(dotTexture)
+  useDisposable(glowTexture)
+  useDisposable(pointMaterial)
+  useDisposable(glowMaterial)
+  useDisposable(lineMaterial)
+  useDisposable(skylineMaterial)
 
   const pointsRef = useRef<Points>(null)
   const linesRef = useRef<LineSegments>(null)

@@ -4,6 +4,7 @@ import type { Composition, TemplateId } from '@/kernel/compositions'
 import { safeHref } from '@/kernel/links'
 import type { FaceCta } from '@/kernel/siteContent'
 import type { ResolvedFace } from '@/kernel/visualContent'
+import type { InterfaceCopy } from '@/features/content/copy'
 import { RichText } from '@/features/content/RichText'
 import { splitTitleIntoTwoLines } from '@/features/content/splitTitle'
 import { cx } from '@/ui/cx'
@@ -16,6 +17,8 @@ export type TemplateProps<T extends TemplateId> = {
   face: ResolvedFace
   counter: string
   onOpenDetail: (trigger?: HTMLElement) => void
+  // Interface strings (not content); absent in tests that render content only.
+  copy?: InterfaceCopy
 }
 
 // The few blocks every template is built from (panel, heading, chips, labels,
@@ -26,10 +29,8 @@ export function Heading({ face, counter, size = 'l' }: { face: ResolvedFace; cou
   return (
     <div className="st-heading">
       <div className="st-heading__top">
-        <p className="st-eyebrow">
-          <span aria-hidden className="st-eyebrow__mark" />
-          {face.eyebrow}
-        </p>
+        {/* A face may have no eyebrow (spec 023, D-2); the counter keeps its place. */}
+        {face.eyebrow && <p className="st-eyebrow">{face.eyebrow}</p>}
         <span className="st-counter">{counter}</span>
       </div>
       <h2 className={cx('st-title', size === 'm' && 'st-title--m')}>

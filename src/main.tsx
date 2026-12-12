@@ -1,8 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Inter, self-hosted (ADR 006): every visitor gets the metrics the layout
-// check measured. The browser fetches only the subsets the page uses.
-import '@fontsource-variable/inter/wght.css'
+// Instrument Sans and Newsreader, self-hosted (ADR 006, spec 023): every
+// visitor gets the metrics the layout check measured. Weight axis only; the
+// browser fetches only the subsets the page uses.
+import '@fontsource-variable/instrument-sans/wght.css'
+import '@fontsource-variable/instrument-sans/wght-italic.css'
+import '@fontsource-variable/newsreader/wght.css'
+import '@fontsource-variable/newsreader/wght-italic.css'
 import './index.css'
 import App from './app/App'
 
