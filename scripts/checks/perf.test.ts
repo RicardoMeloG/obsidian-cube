@@ -203,7 +203,7 @@ describe('the canvas', () => {
     expect(canvasProblems({ first: sample(2880, 1620), samples: [sample(2880, 1620), sample(3360, 1890)] }, 2)).toEqual([])
     expect(canvasProblems({ first: sample(3840, 2160), samples: [sample(3840, 2160)] }, 2)).toEqual(['the first frame is 3840×2160 (CSS 1920×1080), not 1.5×'])
     expect(canvasProblems({ first: sample(2880, 1620), samples: [sample(4000, 2250)] }, 2)).toHaveLength(1)
-    expect(canvasProblems({ first: null, samples: [] }, 2)).toEqual(['no scene canvas was drawn'])
+    expect(canvasProblems({ first: null, samples: [] }, 2)).toEqual(['no scene canvas to measure'])
   })
 })
 

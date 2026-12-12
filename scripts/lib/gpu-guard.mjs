@@ -21,7 +21,7 @@ export function gpuMemory(run = execFileSync) {
 }
 
 /** The median of `samples` readings of the first NVIDIA card's utilization,
- *  in %, taken `intervalMs` apart (five over 2.5 s by default: one reading
+ *  in %, taken `intervalMs` apart (five readings 500 ms apart by default, about 2 s: one reading
  *  catches a spike), or null when nvidia-smi cannot be read. */
 export async function gpuUtilization(run = execFileSync, { samples = 5, intervalMs = 500, sleep = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
   const readings = []

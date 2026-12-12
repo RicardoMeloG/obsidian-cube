@@ -250,7 +250,7 @@ export function cpuBusy(before, after) {
 export function canvasProblems({ first, samples }, scale) {
   const near = (value, target) => Math.abs(value - target) <= 1
   const size = (sample) => `${sample.width}×${sample.height} (CSS ${sample.cssWidth}×${sample.cssHeight})`
-  if (!first || samples.length === 0) return ['no scene canvas was drawn']
+  if (!first || samples.length === 0) return ['no scene canvas to measure']
   if (scale === 1) {
     return samples.filter((sample) => !near(sample.width, sample.cssWidth) || !near(sample.height, sample.cssHeight)).map((sample) => `${size(sample)} is not the CSS size`)
   }

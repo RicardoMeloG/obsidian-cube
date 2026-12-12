@@ -86,13 +86,14 @@ function instrument({ nudgeSeen, refuseWebgl, siteDocument }) {
       return /^(webgl2?|experimental-webgl)$/.test(type) ? null : getContext.call(this, type, ...rest)
     }
   }
-  // Which canvas a draw call is for, cached once the canvas is in the document.
+  // Which canvas a draw call is for, cached once the canvas is in the document;
+  // a canvas taken out of it counts as detached again.
   const kinds = new WeakMap()
   const kindOf = (canvas) => {
-    const known = kinds.get(canvas)
-    if (known) return known
     if (!canvas || typeof canvas.closest !== 'function') return 'other'
     if (!canvas.isConnected) return 'detached'
+    const known = kinds.get(canvas)
+    if (known) return known
     const kind = canvas.closest('.cube-canvas') ? 'scene' : canvas.closest('.art-mode__canvas') ? 'art' : 'other'
     kinds.set(canvas, kind)
     return kind
@@ -327,9 +328,11 @@ function canvasScenario(scale) {
         }
       }
       // Without the rest the invariant is unproven: the scenario fails (section 5.2).
+      // A canvas gone when it is measured fails too (canvasProblems on no sample).
       const drawn = samples.filter(Boolean)
-      const problems = state.firstDraw === null || drawn.length ? canvasProblems({ first: state.firstSize, samples: drawn }, scale) : []
+      const problems = []
       if (state.firstDraw !== null && !rested) problems.push('rest not marked within 20 s of the first 3D frame')
+      if (rested || state.firstDraw === null || drawn.length) problems.push(...canvasProblems({ first: state.firstSize, samples: drawn }, scale))
       const last = samples.filter(Boolean).at(-1)
       return { invariant: { key, problems, detail: last ? `${last.width}×${last.height} (CSS ${last.cssWidth}×${last.cssHeight})` : 'no canvas' }, renderer: state.renderer }
     },
