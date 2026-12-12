@@ -6,6 +6,8 @@
 // recognised title and skill is named once: repeating keywords is stuffing.
 //
 // Pure and DOM-free, like renderSeo.ts.
+import { faceBlocks } from '../detailBlocks'
+import type { DetailContent } from '../detailBlocks'
 import { isAllowedHref } from '../links'
 import type { ProfileContent } from '../profileContent'
 import type { SiteContent, SiteLocale } from '../siteContent'
@@ -18,8 +20,12 @@ import { absoluteUrl, escapeHtml, isProfileUrl, jsonForScript, keywordList, toPl
 
 export { LLMS_FILE, PROFILE_PAGES }
 
-// A language's site document with its profile, when the owner wrote one.
-export type MachineInput = SiteContent & { profile?: ProfileContent }
+// A language's site document with its profile and its detail blocks (spec
+// 025), when the owner wrote them.
+export type MachineInput = SiteContent & { profile?: ProfileContent; detail?: DetailContent | null }
+
+// Each face with the blocks of the same face, if the detail document has any.
+const facesOf = (content: MachineInput) => content.sections.map((section) => faceText(section, faceBlocks(content.detail, section.id)))
 
 const LABELS: Record<SiteLocale, Record<'keywords' | 'location' | 'languages' | 'titles' | 'skills' | 'roles' | 'education' | 'research' | 'profiles' | 'site' | 'other' | 'profilePage' | 'methodology', string>> = {
   en: {
@@ -105,7 +111,7 @@ function compact(record: Record<string, unknown>): Record<string, unknown> {
 
 export function buildProfileJsonLd(content: MachineInput): Record<string, unknown> {
   const { identity, seo, profile, locale } = content
-  const faces = content.sections.map(faceText)
+  const faces = facesOf(content)
   const personId = `${seo.siteUrl ?? ''}/#person`
   const person = compact({
     '@type': 'Person',
@@ -192,7 +198,7 @@ function markdownFace(face: FaceText, siteUrl?: string): string[] {
 export function renderLlmsTxt(content: MachineInput): string {
   const { identity, seo, profile, locale } = content
   const label = LABELS[locale]
-  const faces = content.sections.map(faceText)
+  const faces = facesOf(content)
   const page = (target: SiteLocale) => absoluteUrl(`/${PROFILE_PAGES[target]}`, seo.siteUrl)
   // The search description usually names the role already.
   const summary = seo.description.includes(identity.role) ? seo.description : `${identity.role}. ${seo.description}`
@@ -257,7 +263,7 @@ export function renderProfilePage(content: MachineInput): string {
   const { identity, seo, profile, locale } = content
   const label = LABELS[locale]
   const other = OTHER_LOCALE[locale]
-  const faces = content.sections.map(faceText)
+  const faces = facesOf(content)
   const section = (heading: string, body: string) => (body ? `\n        <h2>${escapeHtml(heading)}</h2>\n        ${body}` : '')
   const facts = [
     identity.keywords ? `${label.keywords}: ${escapeHtml(keywordList(identity.keywords).join(', '))}` : '',

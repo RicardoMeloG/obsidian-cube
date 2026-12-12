@@ -21,6 +21,8 @@ public/content/site.es.json
 public/content/visual.json
 public/content/profile.en.json
 public/content/profile.es.json
+public/content/detail.en.json
+public/content/detail.es.json
 
 # Editor directories and files
 .vscode/*

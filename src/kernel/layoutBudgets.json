@@ -165,5 +165,104 @@
         }
       }
     }
+  },
+  "blocks": {
+    "_note": "Spec 025 (2026-12-12): the detail dialog's blocks, in detail.{en,es}.json. Rich text counts visible characters. Proven by the stress check of the open dialog (S4).",
+    "maxBlocks": 12,
+    "heading": 32,
+    "kinds": {
+      "figures": {
+        "chars": {
+          "items[].value": 10,
+          "items[].label": 60
+        },
+        "counts": {
+          "items": {
+            "min": 2,
+            "max": 4
+          }
+        }
+      },
+      "bars": {
+        "chars": {
+          "unit": 12,
+          "items[].label": 28,
+          "caption": 160
+        },
+        "counts": {
+          "items": {
+            "min": 2,
+            "max": 8
+          }
+        }
+      },
+      "line": {
+        "chars": {
+          "unit": 12,
+          "points[].label": 10,
+          "caption": 160
+        },
+        "counts": {
+          "points": {
+            "min": 3,
+            "max": 12
+          }
+        }
+      },
+      "timeline": {
+        "chars": {
+          "items[].when": 16,
+          "items[].title": 60,
+          "items[].text": 200
+        },
+        "counts": {
+          "items": {
+            "min": 2,
+            "max": 10
+          }
+        }
+      },
+      "steps": {
+        "chars": {
+          "items[].title": 32,
+          "items[].text": 140
+        },
+        "counts": {
+          "items": {
+            "min": 3,
+            "max": 6
+          }
+        }
+      },
+      "cases": {
+        "chars": {
+          "items[].title": 48,
+          "items[].context": 64,
+          "items[].problem": 220,
+          "items[].action": 220,
+          "items[].result": 160
+        },
+        "counts": {
+          "items": {
+            "min": 1,
+            "max": 4
+          }
+        }
+      },
+      "evidence": {
+        "chars": {
+          "caption": 160,
+          "text": 300,
+          "image.alt": 140
+        },
+        "counts": {}
+      },
+      "text": {
+        "chars": {
+          "body": 900
+        },
+        "counts": {}
+      }
+    }
   }
 }

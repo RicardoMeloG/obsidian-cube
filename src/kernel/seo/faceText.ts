@@ -1,9 +1,11 @@
 // A face as plain text for the layer for machines (ADR 009): the
-// heading, the composition's text by template and the detail, in reading
-// order. Only what the document itself holds: a face without its own
+// heading, the composition's text by template, the detail and its blocks
+// (spec 025, D-4), in reading order. Only what the document itself holds: a face without its own
 // composition or detail gives its heading only, never the example's text,
 // which would put made-up facts under the owner's name.
 import type { Composition } from '../compositions'
+import { normalizeBlocks } from '../detailBlocks'
+import type { DetailBlock } from '../detailBlocks'
 import type { SiteSection } from '../siteContent'
 import { toPlainText } from './renderSeo'
 
@@ -109,7 +111,36 @@ function compositionGroups(composition: Composition): TextGroup[] {
   }
 }
 
-export function faceText(section: SiteSection): FaceText {
+// A block as plain text (spec 025, §3.9): figures as «value label», a chart as
+// its rows, a case as its three lines, a timeline as its periods, an image as
+// its alternative text and caption. Every string through toPlainText.
+const amount = (value: number, unit?: string) => (unit ? `${value} ${unit}` : String(value))
+
+function blockGroup(block: DetailBlock): TextGroup {
+  const entries = ((): TextEntry[] => {
+    switch (block.kind) {
+      case 'figures':
+        return block.items.map((item) => ({ text: `${toPlainText(item.value)} ${toPlainText(item.label)}` }))
+      case 'bars':
+        return [...block.items.map((item) => ({ text: `${toPlainText(item.label)}: ${amount(item.value, block.unit && toPlainText(block.unit))}` })), ...(block.caption ? [{ text: toPlainText(block.caption) }] : [])]
+      case 'line':
+        return [...block.points.map((point) => ({ text: `${toPlainText(point.label)}: ${amount(point.value, block.unit && toPlainText(block.unit))}` })), ...(block.caption ? [{ text: toPlainText(block.caption) }] : [])]
+      case 'timeline':
+        return block.items.map((item) => ({ title: toPlainText(item.title), meta: [toPlainText(item.when)], text: plain(item.text) }))
+      case 'steps':
+        return block.items.map((item, index) => ({ title: `${index + 1}. ${toPlainText(item.title)}`, text: toPlainText(item.text) }))
+      case 'cases':
+        return block.items.map((item) => ({ title: toPlainText(item.title), meta: [toPlainText(item.context)], text: [item.problem, item.action, item.result].map((part) => toPlainText(part)).join(' · ') }))
+      case 'evidence':
+        return [{ text: [toPlainText(block.image.alt), toPlainText(block.caption), plain(block.text)].filter(Boolean).join('. ') }]
+      case 'text':
+        return [{ text: toPlainText(block.body) }]
+    }
+  })()
+  return { heading: toPlainText(block.heading), entries }
+}
+
+export function faceText(section: SiteSection, blocks: readonly DetailBlock[] = []): FaceText {
   const { detail } = section
   const groups = section.composition ? compositionGroups(section.composition) : []
   if (detail) {
@@ -122,6 +153,7 @@ export function faceText(section: SiteSection): FaceText {
       ],
     })
   }
+  groups.push(...normalizeBlocks(blocks).map(blockGroup))
   const ctas = [section.ctaPrimary, section.ctaSecondary].flatMap((cta) => (cta ? (link(cta.label, cta.href) ?? []) : []))
   return {
     label: section.label,
