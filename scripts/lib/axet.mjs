@@ -77,7 +77,7 @@ function bridge(args) {
 // A bridge answer as an audit run, shaped like a local model's. A run whose
 // model is unknown keeps the instance name and no provider, so the gate never
 // counts it.
-/** @typedef {{ model: string, provider?: string, modelId?: string, instance?: string, task?: string, findings: unknown[] | null, seconds?: number, error?: string }} AuditRun */
+/** @typedef {{ model: string, provider?: string, modelId?: string, instance?: string, task?: string, findings: unknown[] | null, seconds?: number, error?: string, parts?: number }} AuditRun */
 /** @returns {AuditRun} */
 export function toRun(result, parse) {
   /** @type {AuditRun} */
@@ -101,8 +101,28 @@ export function toRun(result, parse) {
   return run
 }
 
-// Every instance at once; one whose model already audited this diff is skipped.
-export async function axetAudit({ prompt, hash, head, previous, parse }) {
+// One instance's passes over the parts of a diff, as one run: its findings
+// count only when every part was answered, so a pass that stopped part way
+// never stands for the whole diff.
+/** @param {AuditRun[]} parts @param {number} expected @returns {AuditRun} */
+export function mergeParts(parts, expected) {
+  const failed = parts.find((run) => !run.findings) ?? (parts.length < expected ? parts.at(-1) : undefined)
+  const merged = {
+    ...parts[0],
+    task: parts.map((run) => run.task).filter(Boolean).join(','),
+    seconds: parts.reduce((sum, run) => sum + (run.seconds ?? 0), 0),
+    parts: expected,
+    findings: failed ? null : parts.flatMap((run) => run.findings ?? []),
+  }
+  if (failed) merged.error = `part ${parts.indexOf(failed) + 1} of ${expected}: ${failed.error ?? 'no answer'}`
+  else delete merged.error
+  return merged
+}
+
+// Every instance at once, each over the parts in order (an aXet request past
+// about 40,000 characters times out at the service, 2026-12-12); an instance
+// whose model already audited this diff is skipped.
+export async function axetAudit({ prompts, hash, head, previous, parse }) {
   if (!process.env.AXET_BRIDGE || !existsSync(process.env.AXET_BRIDGE)) throw new Error('AXET_BRIDGE (in .env) must name the bridge script, axet.mjs')
   const names = axetInstances()
   if (names.length === 0) throw new Error('AXET_INSTANCES (in .env) must list the bridge instances, e.g. openai,anthropic')
@@ -113,10 +133,16 @@ export async function axetAudit({ prompt, hash, head, previous, parse }) {
     const done = model && previous.find((run) => run.model === `${AXET_PREFIX}${model.nombre}` && Array.isArray(run.findings))
     if (done) return { run: done, already: true }
     try {
-      const request = `.axet-audit/request-${hash}.md`
-      writeFileSync(join(prepareWorktree(name, head), request), AXET_RULES + prompt)
-      const result = await bridge(['auditar', '--instancia', name, '--carpeta', resolve(process.env.AXET_WORKTREES, `axet-${name}`), '--pedido', request, '--minutos', '20'])
-      return { run: toRun({ instancia: name, ...result }, parse), already: false }
+      const folder = prepareWorktree(name, head)
+      const parts = []
+      for (const [index, prompt] of prompts.entries()) {
+        const request = `.axet-audit/request-${hash}-${index + 1}.md`
+        writeFileSync(join(folder, request), AXET_RULES + prompt)
+        const result = await bridge(['auditar', '--instancia', name, '--carpeta', folder, '--pedido', request, '--minutos', '20'])
+        parts.push(toRun({ instancia: name, ...result }, parse))
+        if (!parts.at(-1).findings) break
+      }
+      return { run: mergeParts(parts, prompts.length), already: false }
     } catch (error) {
       return { run: toRun({ instancia: name, estado: 'error', detalle: error.message }, parse), already: false }
     }

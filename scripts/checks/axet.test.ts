@@ -2,7 +2,7 @@
 // aXet as the change auditor (spec 012, D-6): how a bridge answer becomes an
 // audit run the push gate can count, and how the instance list is read.
 import { describe, expect, it } from 'vitest'
-import { axetInstances, isOwnLinkedWorktree, toRun } from '../lib/axet.mjs'
+import { axetInstances, isOwnLinkedWorktree, mergeParts, toRun } from '../lib/axet.mjs'
 
 const parse = (text: string) => {
   const findings = JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? '').findings
@@ -52,5 +52,33 @@ describe('isOwnLinkedWorktree', () => {
     expect(isOwnLinkedWorktree('E:/repo', porcelain, 'E:/repo')).toBe(false)
     expect(isOwnLinkedWorktree('E:/repo/audit-runs/axet-openai', porcelain, 'E:/repo')).toBe(false)
     expect(isOwnLinkedWorktree('E:/elsewhere/axet-openai', porcelain, 'E:/elsewhere/axet-openai')).toBe(false)
+  })
+})
+
+// A long diff goes to aXet in parts; a model's pass stands for the diff only
+// when it answered every part (2026-12-12).
+describe('mergeParts', () => {
+  const part = (task: string, findings: unknown[] | null, extra = {}) => toRun({ instancia: 'openai', estado: findings ? 'terminada' : 'error', tarea: task, modelo: model, respuesta: findings ? JSON.stringify({ findings }) : '', segundos: 30, detalle: 'timed out', ...extra }, parse)
+
+  it('joins the findings, tasks and time of every answered part', () => {
+    const run = mergeParts([part('1', [{ file: 'a' }]), part('2', []), part('3', [{ file: 'b' }])], 3)
+    expect(run).toMatchObject({ model: 'axet:model-a', provider: 'openai', task: '1,2,3', seconds: 90, parts: 3, findings: [{ file: 'a' }, { file: 'b' }] })
+    expect(run.error).toBeUndefined()
+  })
+
+  it('has no findings when a part failed, and says which', () => {
+    const run = mergeParts([part('1', []), part('2', null)], 3)
+    expect(run.findings).toBeNull()
+    expect(run.error).toMatch(/^part 2 of 3: error: timed out/)
+  })
+
+  it('has no findings when it stopped before the last part', () => {
+    const run = mergeParts([part('1', []), part('2', [])], 3)
+    expect(run.findings).toBeNull()
+    expect(run.error).toMatch(/^part 2 of 3/)
+  })
+
+  it('a single part is the plain run', () => {
+    expect(mergeParts([part('7', [])], 1)).toMatchObject({ task: '7', parts: 1, findings: [] })
   })
 })
