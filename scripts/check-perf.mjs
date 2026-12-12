@@ -333,8 +333,8 @@ function canvasScenario(scale) {
       const problems = []
       if (state.firstDraw !== null && !rested) problems.push('rest not marked within 20 s of the first 3D frame')
       if (rested || state.firstDraw === null || drawn.length) problems.push(...canvasProblems({ first: state.firstSize, samples: drawn }, scale))
-      // The sample at the rest must exist: earlier ones never stand for it.
-      if (rested && drawn.length && !samples.at(-1)) problems.push('no scene canvas at the rest')
+      // Every sample must find the canvas: one that did not is never covered by the others.
+      if (drawn.length && drawn.length < samples.length) problems.push('no scene canvas when measured')
       const last = samples.filter(Boolean).at(-1)
       return { invariant: { key, problems, detail: last ? `${last.width}×${last.height} (CSS ${last.cssWidth}×${last.cssHeight})` : 'no canvas' }, renderer: state.renderer }
     },
