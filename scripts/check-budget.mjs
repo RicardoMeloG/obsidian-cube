@@ -68,15 +68,42 @@ for (const view of views) {
   if (late.length > 0) process.exitCode = 1
 }
 
+// The renderer and its CSS travel only when a dialog needs them. A missing
+// chunk (e.g. a static import) must fail even if the total still fits.
+const chunks = ['js', 'css'].map((extension) => resolve(`assets/DetailBlocks-*.${extension}`))
+if (chunks.some((files) => files.length !== 1)) {
+  console.error('Expected one separate DetailBlocks script and one stylesheet. Check the lazy import and rebuild.')
+  process.exit(1)
+}
+const lazy = chunks.flat().reduce((sum, file) => sum + gzipSync(readFileSync(join(DIST, file))).length, 0)
+for (const page of readdirSync(DIST, { recursive: true }).filter((name) => name.endsWith('.html'))) {
+  const html = readFileSync(join(DIST, page), 'utf8')
+  if (/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["'][^"']*\bDetailBlocks-[^"']+\.(?:js|css)\b/i.test(html)) {
+    console.error(`Dialog assets must not load from ${page}.`)
+    process.exitCode = 1
+  }
+}
+if (!Number.isSafeInteger(budget.lazyLimitBytes) || budget.lazyLimitBytes <= 0) {
+  console.error('Missing or invalid lazyLimitBytes.')
+  process.exit(1)
+}
+console.log(`Rich dialog: ${kb(lazy)} gzip (limit ${kb(budget.lazyLimitBytes)}).`)
+if (lazy > budget.lazyLimitBytes) {
+  console.error(`Rich dialog over budget by ${lazy - budget.lazyLimitBytes} bytes.`)
+  process.exitCode = 1
+}
+
 if (process.argv.includes('--update')) {
+  if (process.exitCode) process.exit(1)
   if (total > budget.limitBytes) {
     console.log('Not raising the limit: a larger first view needs a spec that says why.')
     process.exitCode = 1
   } else {
     // Never above the current limit: the 1% headroom must not let the ratchet climb.
     const limitBytes = Math.min(budget.limitBytes, Math.ceil(total * 1.01))
-    writeFileSync(BUDGET_PATH, `${JSON.stringify({ ...budget, limitBytes }, null, 2)}\n`)
-    console.log(`Limit set to ${kb(limitBytes)}.`)
+    const lazyLimitBytes = Math.min(budget.lazyLimitBytes, Math.ceil(lazy * 1.01))
+    writeFileSync(BUDGET_PATH, `${JSON.stringify({ ...budget, limitBytes, lazyLimitBytes }, null, 2)}\n`)
+    console.log(`Limits set to ${kb(limitBytes)} and ${kb(lazyLimitBytes)}.`)
   }
 } else if (total > budget.limitBytes) {
   console.log(`Over budget by ${kb(total - budget.limitBytes)}.`)

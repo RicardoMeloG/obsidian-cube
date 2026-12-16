@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import exampleEn from '../../public/content/site.example.en.json'
 import exampleEs from '../../public/content/site.example.es.json'
+import { BLOCK_BUDGETS, BLOCK_KINDS, DetailContentSchema } from '../../src/kernel/detailBlocks'
+import { EXAMPLE_MEDIA_PREFIX } from '../../src/kernel/compositions'
 import budgets from '../../src/kernel/layoutBudgets.json'
 import { LAYOUT_BUDGETS, publishIssues, PublishableSiteContentSchema, slotValues, TEMPLATE_BUDGETS, visibleLength } from '../../src/kernel/publishRules'
 import { SiteContentSchema } from '../../src/kernel/siteContent'
 import type { SiteSection } from '../../src/kernel/siteContent'
-import { buildStressContent, fillTo } from './stressContent.mjs'
+import { buildStressContent, buildStressDetail, fillTo } from './stressContent.mjs'
 
 describe('stress content', () => {
   for (const [locale, example] of [
@@ -17,6 +19,41 @@ describe('stress content', () => {
 
     it(`passes the publish rules (${locale})`, () => {
       expect(publishIssues(PublishableSiteContentSchema.parse(stress))).toEqual([])
+    })
+
+    it(`opens SECURITY's full detail document with the secondary action (${locale})`, () => {
+      const security = (stress.sections as SiteSection[]).find((face) => face.id === 'security')!
+      expect(security.detail).toBeDefined()
+      expect(security.ctaSecondary?.label).toHaveLength(LAYOUT_BUDGETS.ctaLabel)
+      expect(security.ctaSecondary).not.toHaveProperty('href')
+
+      const detail = DetailContentSchema.parse(buildStressDetail(locale))
+      expect(detail.locale).toBe(locale)
+      const blocks = detail.faces.security!.blocks
+      expect(blocks).toHaveLength(BLOCK_BUDGETS.maxBlocks)
+      expect(new Set(blocks.map(({ kind }) => kind))).toEqual(new Set(BLOCK_KINDS))
+      for (const block of blocks) {
+        expect(block.heading).toHaveLength(BLOCK_BUDGETS.heading)
+        if (block.kind === 'evidence') expect(block.image.src.startsWith(EXAMPLE_MEDIA_PREFIX)).toBe(true)
+      }
+      for (const kind of BLOCK_KINDS) {
+        const { chars, counts } = BLOCK_BUDGETS.kinds[kind]
+        const sameKind = blocks.filter((block) => block.kind === kind)
+        // A repeated kind can omit an optional field. Every slot must be
+        // exercised at least once, and every value present must reach its limit.
+        for (const [slot, max] of Object.entries(chars)) {
+          const fields = sameKind.flatMap((block) => slotValues(block, slot))
+          expect(fields.length, `${kind} ${slot}`).toBeGreaterThan(0)
+          for (const { value } of fields) expect(visibleLength(String(value)), `${kind} ${slot}`).toBe(max)
+        }
+        for (const [slot, { max }] of Object.entries(counts)) {
+          for (const block of sameKind) {
+            const lists = slotValues(block, slot)
+            expect(lists.length, `${kind} ${slot}`).toBeGreaterThan(0)
+            for (const { value } of lists) expect(value, `${kind} ${slot}`).toHaveLength(max)
+          }
+        }
+      }
     })
 
     it(`fills every budgeted field to its limit (${locale})`, () => {

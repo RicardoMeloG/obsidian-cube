@@ -6,6 +6,14 @@
 // (audit-3 F-6). If both fit, any content the admin accepts fits.
 // stressContent.test.ts checks they pass the publish rules.
 
+import detailFixture from './fixtures/detail-blocks.json' with { type: 'json' }
+
+// The dialog's blocks travel in their own document (spec 025, D-10).
+// Their /examples/ images stay intact, outside the stage's publishable().
+export function buildStressDetail(locale) {
+  return structuredClone(detailFixture[locale])
+}
+
 // Long words, so lines break late, as in the Spanish copy.
 const WORDS = ['implementación', 'arquitectura', 'observabilidad', 'verificable', 'producción', 'integración', 'experimentación']
 
@@ -117,6 +125,7 @@ export function buildStressContent(example, budgets, { bare = false } = {}) {
       composition: section.composition && fillComposition(publishable(section.composition), budgets.templates[section.composition.template]),
       // Every face links an artifact, as the publish rules require.
       ctaPrimary: { label: fillTo(section.ctaPrimary?.label ?? '', chars.ctaLabel), href: 'https://example.com/artifact' },
+      // No href: this button opens the detail, including SECURITY's twelve blocks.
       ctaSecondary: { label: fillTo(section.ctaSecondary?.label ?? '', chars.ctaLabel) },
     }
     if (section.detail?.links) {

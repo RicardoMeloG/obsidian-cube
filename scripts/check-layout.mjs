@@ -40,7 +40,7 @@ import { resolve, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { buildStressContent } from './checks/stressContent.mjs'
+import { buildStressContent, buildStressDetail } from './checks/stressContent.mjs'
 import { missingFonts, REQUIRED_FONTS } from './checks/fonts.mjs'
 
 const require = createRequire(import.meta.url)
@@ -84,6 +84,7 @@ if (reviewManifest) {
 // checked at night): 1920×1080 is desktop, 1600×725 and 1366×768 are
 // desktop-short, 390×844 is stacked. A run that misses a mode fails.
 const PR_VIEWPORTS = ['1920x1080', '1600x725', '1366x768', '390x844']
+const DETAIL_VIEWPORTS = ['1366x768', '1600x725', '390x844']
 // 2560x864 and 2000x675: wide and short screens like the owner's (spec 023).
 const FULL_VIEWPORTS = ['2560x864', '2048x1152', '2000x675', '1920x1080', '1600x725', '1536x864', '1440x900', '1366x768', '1280x720', '768x1024', '390x844', '320x568']
 const LAYOUT_MODES = ['stacked', 'desktop', 'desktop-short']
@@ -115,16 +116,20 @@ const examples = { en: readJson('../public/content/site.example.en.json'), es: r
 // Serves the site documents for --content=stress|example. The stress content
 // is served twice: every slot at its budget, then without the optional blocks
 // (audit-3 F-6), the other shape the admin accepts.
-let stressBare = false
-async function serveContent(context) {
-  if (contentMode === 'built') return
+async function serveContent(context, mode = contentMode, bare = false) {
+  if (mode === 'built') return
   // Stress content points at owner media; any image stands in for it.
   const stand = readFileSync(fileURLToPath(new URL('../public/examples/project-1.webp', import.meta.url)))
   await context.route('**/content/media/*.webp', (route) => route.fulfill({ contentType: 'image/webp', body: stand }))
   await context.route('**/content/site.*.json', (route) => {
     const locale = route.request().url().includes('site.es.json') ? 'es' : 'en'
-    if (contentMode === 'example') return route.fulfill({ status: 404, body: '' })
-    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(buildStressContent(examples[locale], budgets, { bare: stressBare })) })
+    if (mode === 'example') return route.fulfill({ status: 404, body: '' })
+    return route.fulfill({ json: buildStressContent(examples[locale], budgets, { bare }) })
+  })
+  await context.route('**/content/detail.*.json', (route) => {
+    if (mode === 'example') return route.fulfill({ status: 404, body: '' })
+    const locale = route.request().url().includes('detail.es.json') ? 'es' : 'en'
+    return route.fulfill({ json: buildStressDetail(locale) })
   })
 }
 
@@ -375,6 +380,93 @@ function measureStage({ queries }) {
   return { mode, failures }
 }
 
+// Spec 025 §3.9. Run after the lazy document, renderer and fonts arrive and
+// the panel has reached its final width. ResizeObserver lays out the SVG text.
+async function measureDetail(expected) {
+  const failures = new Set()
+  const dialog = document.querySelector('dialog[open]')
+  const panel = dialog.querySelector(':scope > div')
+  await document.fonts.ready
+  await Promise.all(dialog.getAnimations().map((animation) => animation.finished))
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  if (panel.scrollWidth > panel.clientWidth) failures.add('horizontal-scroll')
+
+  const text = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT)
+  for (let node = text.nextNode(); node; node = text.nextNode()) {
+    if (!node.textContent.trim()) continue
+    const element = node.parentElement
+    const size = parseFloat(getComputedStyle(element).fontSize)
+    // A viewBox could shrink SVG text even with a computed size of 12 px.
+    const matrix = element instanceof SVGTextElement && element.getScreenCTM()
+    if (size < 12 || (matrix && size * Math.hypot(matrix.c, matrix.d) < 12)) failures.add(`small-text ${element.localName}`)
+  }
+
+  const blocks = [...panel.querySelectorAll('[data-detail-block]')]
+  if (blocks.length !== expected.length) failures.add('block-count')
+  for (const [i, block] of expected.entries()) {
+    const section = blocks[i]
+    const id = `${block.kind}-${i + 1}`
+    if (section?.dataset.detailBlock !== block.kind || section.querySelector('h3')?.textContent !== block.heading) {
+      failures.add(`${id} missing-block`)
+      continue
+    }
+    if (block.kind === 'evidence') {
+      const image = section.querySelector('img')
+      const attrs = { loading: 'lazy', decoding: 'async', src: block.image.src, width: block.image.width, height: block.image.height }
+      for (const [key, value] of Object.entries(attrs)) {
+        if (image?.getAttribute(key) !== String(value)) failures.add(`${id} image-${key}`)
+      }
+    }
+    if (block.kind !== 'bars' && block.kind !== 'line') continue
+    const chart = section.querySelector('[role="img"]')
+    const box = chart?.getBoundingClientRect()
+    const labels = [...section.querySelectorAll('[data-chart-label]')].map((label) => label.getBoundingClientRect())
+    // Bars have a category and a value each. A line has three y ticks,
+    // at least its final x label and its final value, even on a phone.
+    if (!box || labels.length < (block.kind === 'bars' ? 2 * block.items.length : 5)) {
+      failures.add(`${id} missing-labels`)
+      continue
+    }
+    for (const [j, a] of labels.entries()) {
+      if (!a.width || !a.height || a.left < box.left || a.top < box.top || a.right > box.right || a.bottom > box.bottom) {
+        failures.add(`${id} label-${j} outside`)
+      }
+      for (let k = j + 1; k < labels.length; k++) {
+        const b = labels[k]
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) failures.add(`${id} labels-${j}-${k} overlap`)
+      }
+    }
+  }
+
+  // The final block may be taller than the panel. Its bottom must come
+  // into view clear of the sticky index, in a user-scrollable container.
+  panel.scrollTo({ top: panel.scrollHeight, behavior: 'instant' })
+  const area = panel.getBoundingClientRect()
+  const last = blocks.at(-1)
+  const end = last?.getBoundingClientRect()
+  if (!['auto', 'scroll'].includes(getComputedStyle(panel).overflowY) || !panel.scrollTop || !end?.height ||
+      end.bottom > area.bottom + 1 || end.bottom <= area.top ||
+      !last.contains(document.elementFromPoint((end.left + end.right) / 2, end.bottom - 1))) failures.add('last-block-unreachable')
+  return [...failures]
+}
+
+function stressTrigger(page, locale) {
+  // Match the filled label so the bundled example cannot satisfy the check.
+  const face = buildStressContent(examples[locale], budgets).sections.find(({ id }) => id === 'security')
+  return page.locator('.stage[data-face="security"] .stage-content').getByRole('button', { name: face.ctaSecondary.label, exact: true })
+}
+
+async function checkStressDialog(page, locale, where, results) {
+  await stressTrigger(page, locale).click()
+  await page.waitForSelector('dialog[open] [data-detail-block]', { timeout: 10000 })
+  const expected = buildStressDetail(locale).faces.security.blocks
+  for (const failure of await page.evaluate(measureDetail, expected)) results.layout.push(`${where} security dialog ${failure}`)
+  const axe = await new AxeBuilder({ page }).include('dialog[open]').analyze()
+  for (const violation of axe.violations) results.axe.push(`${where} security dialog ${violation.id}`)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 })
+}
+
 // On an unexpected error the page's own errors and a screenshot go to
 // layout-report/ (uploaded by CI), so a failure there can be read, not guessed.
 const REPORT_DIR = fileURLToPath(new URL('../layout-report/', import.meta.url))
@@ -382,7 +474,7 @@ const REPORT_DIR = fileURLToPath(new URL('../layout-report/', import.meta.url))
 async function checkPage(browser, viewport, locale, variant = '') {
   const [width, height] = viewport.split('x').map(Number)
   const context = await browser.newContext({ viewport: { width, height }, locale: BROWSER_LOCALE[locale] })
-  await serveContent(context)
+  await serveContent(context, contentMode, variant === 'bare')
   const page = await context.newPage()
   watchCsp(page, [viewport, locale, variant].filter(Boolean).join(' '))
   const pageErrors = []
@@ -439,6 +531,9 @@ async function measurePage(page, viewport, locale, variant = '') {
     mode = measured.mode
     for (const failure of measured.failures) results.layout.push(`${where} ${face} ${failure}`)
     for (const warning of measured.warnings ?? []) console.log(`  warning: ${where} ${face} ${warning}`)
+    if (face === 'security' && contentMode === 'stress' && !variant && DETAIL_VIEWPORTS.includes(viewport)) {
+      await checkStressDialog(page, locale, where, results)
+    }
     await page.evaluate(() => window.scrollTo(0, 0))
   }
 
@@ -449,6 +544,70 @@ async function measurePage(page, viewport, locale, variant = '') {
 const launch = (args) => chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args })
 const NO_WEBGL = ['--disable-webgl', '--disable-webgl2']
 const SOFTWARE_WEBGL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+
+// Always exercise the index and table controls, even when the selected
+// build or example has no detail document of its own (spec 025 §3.9).
+async function checkStressFocus(browser, fail) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: BROWSER_LOCALE.es, reducedMotion: 'reduce' })
+  try {
+    await serveContent(context, 'stress')
+    const page = await context.newPage()
+    watchCsp(page, 'behaviour security dialog')
+    await page.goto(`${BASE}/es/seguridad?intro=0`)
+    await page.waitForSelector('.stage[data-transition="idle"][data-face="security"]', { timeout: 60000 })
+    const opener = await stressTrigger(page, 'es').elementHandle({ timeout: 10000 })
+    await opener.press('Enter')
+    const dialog = page.locator('dialog[open]')
+    await dialog.locator('[data-detail-block]').first().waitFor({ timeout: 10000 })
+    const links = dialog.locator('nav a[href]:visible')
+    if (await links.count() < budgets.blocks.maxBlocks) fail('security dialog-index')
+
+    // Visit every stop in order, including each index link, then wrap
+    // forward and backward. A trap stuck on a single control must fail too.
+    const controls = dialog.locator(':is(button:enabled, a[href]):visible')
+    const count = await controls.count()
+    for (let i = 0; i < count + 2; i++) {
+      const key = i === count + 1 ? 'Shift+Tab' : 'Tab'
+      const target = i === count + 1 ? controls.last() : controls.nth(i % count)
+      await page.keyboard.press(key)
+      if (!(await target.evaluate((element) => document.activeElement === element))) {
+        fail(`security dialog-focus ${key} ${i}`)
+        break
+      }
+    }
+
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached', timeout: 5000 }).catch(() => fail('security dialog-escape'))
+    await page.waitForFunction((element) => document.activeElement === element, opener, { timeout: 5000 }).catch(() => fail('security dialog-focus-return'))
+
+    // The browser can cache a failed import, and the preload helper can
+    // remember a failed stylesheet. A mocked import cannot catch either.
+    if (contentMode === 'built') {
+      for (const extension of ['js', 'css']) {
+        const test = await context.newPage()
+        test.setDefaultTimeout(10000)
+        watchCsp(test, 'behaviour detail recovery')
+        await test.route(`**/assets/DetailBlocks-*.${extension}`, (route) => route.abort(), { times: 1 })
+        await test.goto(`${BASE}/es/seguridad?intro=0`)
+        await stressTrigger(test, 'es').press('Enter')
+        await test.locator('dialog [role="status"] button').click()
+        const index = test.locator('dialog .detail-index')
+        await index.waitFor()
+        if (!(await index.evaluate((element) => getComputedStyle(element).position === 'sticky'))) {
+          fail(`security dialog-retry-${extension}-unstyled`)
+        }
+        await test.keyboard.press('Escape')
+        await test.locator('dialog[open]').waitFor({ state: 'detached' })
+        if (!(await stressTrigger(test, 'es').evaluate((element) => element === document.activeElement))) {
+          fail(`security dialog-retry-${extension}-focus`)
+        }
+        await test.close()
+      }
+    }
+  } finally {
+    await context.close()
+  }
+}
 
 // Degradation (spec 010, AD-09 and H-18): no visitor gets a blank page.
 async function checkDegradation(noWebglBrowser) {
@@ -588,6 +747,8 @@ async function checkWorldContrast() {
 async function checkBehaviour(noWebglBrowser) {
   const failures = []
   const fail = (id) => failures.push(`behaviour ${id}`)
+  await checkStressFocus(noWebglBrowser, fail)
+  if (contentMode !== 'built') return failures
 
   const context = await noWebglBrowser.newContext({ viewport: { width: 1440, height: 900 }, locale: BROWSER_LOCALE.en })
   try {
@@ -856,7 +1017,7 @@ async function main() {
     browser = await launch(NO_WEBGL)
     // Stress content twice: every slot at its budget, then without the
     // optional blocks (audit-3 F-6).
-    const variants = contentMode === 'stress' ? [['', false], ['bare', true]] : [['', false]]
+    const variants = contentMode === 'stress' ? ['', 'bare'] : ['']
     console.log(`Build tested: ${reviewBuild ?? 'dist (default build)'}`)
     if (reviewManifest) console.log(`Content provenance: ${JSON.stringify({ documents: reviewManifest.documents, faces: reviewManifest.faces })}`)
     else console.log('Content provenance: built files; owner drafts were not selected for this run.')
@@ -865,8 +1026,7 @@ async function main() {
     const modes = new Set()
     for (const viewport of viewports) {
       for (const locale of LOCALES) {
-        for (const [variant, bare] of variants) {
-          stressBare = bare
+        for (const variant of variants) {
           const results = await checkPage(browser, viewport, locale, variant)
           found.layout.push(...results.layout)
           found.axe.push(...results.axe)
@@ -882,11 +1042,11 @@ async function main() {
 
     if (contentMode === 'built') {
       found.layout.push(...(await checkDegradation(browser)))
-      found.layout.push(...(await checkBehaviour(browser)))
       if (args.has('--worlds')) found.layout.push(...(await checkWorldContrast()))
     } else if (args.has('--worlds')) {
       console.log('  worlds: not run, the contrast over the worlds is measured on the built content')
     }
+    found.layout.push(...(await checkBehaviour(browser)))
     found.layout.push(...cspViolations)
 
     if (args.has('--update-known') && contentMode !== 'built') {
