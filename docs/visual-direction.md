@@ -1,5 +1,7 @@
 # Visual Direction: Obsidian Interface System
 
+This document is the single source of the site's look. The project skill `.claude/skills/obsidian-cube-designer/` applies it to any visual change and points here instead of repeating its values.
+
 ## North Star
 
 The visual system should feel like polished obsidian: dark, precise, reflective, quiet, and premium. It should signal engineering discipline and independent thought, not generic startup energy.
@@ -19,9 +21,8 @@ Name: Obsidian Technical Luxury.
 The design should read as premium because it is precise, not because it is decorated. Use restraint:
 
 - Use open surfaces: the composition's text sits on the scene over a soft dark veil, with fine hairlines between rows; reflection and glass belong to the cube, not to the panels (spec 023).
-- Use copper/gold only as a micro-accent: active states and thin rules. Numbers are text in the face accent, and the panels and the dialog have no corner marks (spec 023); the cube's frame keeps its brackets.
-- Use ice-blue for technical signal: glyphs, focus lines, status, and spatial depth.
-- Prefer custom geometric glyphs over generic icon packs when the symbol is part of the cube language.
+- The face accent is what marks each face: its eyebrow, labels, icons, numbers and primary button (Cube Rules). Copper is PRODUCTS' accent, not an accent of the whole interface. The panels and the dialog have no corner marks (spec 023); the cube's frame keeps its brackets.
+- Ice-blue belongs to the scene's light (glints, spatial depth), not to the interface's accents.
 - Avoid filling empty space with decoration unless it reinforces navigation, structure, or hierarchy.
 
 ## Cube Rules
@@ -39,7 +40,7 @@ The design should read as premium because it is precise, not because it is decor
 
 Default field (always present):
 
-- Deep obsidian field (`#02040a` to `#03050b`) with a subtle dotted grid (faint blue-violet intersections, low alpha).
+- Deep obsidian field (`#08060c`, the scene's background and fog since spec 023) with a subtle dotted grid (faint blue-violet intersections, low alpha).
 - A vertical light beam descends onto the cube from above as ambient continuity.
 - A wide, soft violet volumetric glow surrounds the cube and platform — this is the signature ambient. It should read as nebula/aurora, never as a generic SaaS purple gradient.
 - The platform under the cube has concentric rings with chronometer-style tick marks and a small bright center point.
@@ -107,6 +108,7 @@ Surface rules (for the composition's blocks; spec 023, which supersedes the glas
 - Chips are text: dot-separated, in the tertiary colour. Numbers are tabular figures in the accent, without a circle. A status is a word in its colour, not a badge.
 - Icons are line icons at 16 px with a 1.5 px stroke, in the accent, with no tile, border or circle; the AGENTIC face's icon is its own cube glyph, not Sparkles. Brand logos keep their shapes.
 - Repeated rows share one interaction model and visual grammar.
+- The top bar's links and the dock keep their glass: they are controls over the scene, not reading surfaces, so the panel rule does not reach them (spec 023, §3.3).
 
 ## Detail Dialogs (spec 025)
 
@@ -165,6 +167,20 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 - No permanent distracting motion.
 - With reduced motion, keep each world in a static pose without pointer parallax, including in the art gallery. Leave manual rotation and face selection available.
 
+## Harmony Rules
+
+The nine rules every visual change is judged against. They were written in the palette and style labs (2026-11-26 to 28; the lab notes are not in the repository) and are reconstructed here from those notes and from the findings of spec 023 (§1). The outside design audits (spec 023, §9 and `audit-2.md`) applied rules 1 and 3 to 9; rule 2 is set aside by the owner's standing choice to keep the amount of violet for now (spec 023, T-3). The wording of rules 1, 5 and 6 is pending the owner's confirmation.
+
+1. Premium on dark: low saturation, little colour, deep tones for the ambient, no neon glow, no gradient on text, solid fills.
+2. Colour means something (an action, a state, the face) rather than decorating, about a tenth of the interface. Not applied today: the owner keeps the current amount of violet as part of the look (spec 023, T-3).
+3. One colour per title: no two-tone titles. The second line of a face title is set apart by italic, not by colour.
+4. No generic AI-interface look: the patterns listed under Prohibited Visual Patterns, and one even spacing everywhere.
+5. Spacing with rhythm: what belongs together sits close, and groups have more air between them; the spacing scales with the screen height so nothing scrolls inside a column.
+6. Few typefaces and a clear scale: weight and size carry the hierarchy; no light weights at small sizes.
+7. Legibility: nothing below 12 px on any layout; text that carries meaning meets 4.5:1 against what is really behind it (over the scene, not over a flat colour; `scripts/check-stage-contrast.mjs` enforces 4.5:1 at the 5th percentile), and small text in a custom colour aims for 7:1.
+8. Consistency: one capitalisation convention (sentence case), one icon language (same size and stroke), alignment that shows hierarchy.
+9. Every label says something true and does not repeat what sits next to it.
+
 ## Prohibited Visual Patterns
 
 - Generic purple gradients used as decoration (the violet ambient must read as volumetric/nebula light, not as a flat SaaS gradient).
@@ -177,7 +193,6 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 - Bloom-driven glow.
 - Stock-like imagery that does not reveal useful meaning.
 - Gold ornament used as luxury decoration without structural purpose.
-- Icon styles that do not match the cube glyph geometry.
 - Per-face divergence beyond accent color and inner glyph: the frame, bevel, brackets and typography are shared by all six faces (ADR 003).
 - Six identical compositions. Each face picks its template (spec 011) so the walk across the cube does not feel like the same poster six times.
 - Full-page section overlays that hide the cube (the cube must remain visible in the primary experience).

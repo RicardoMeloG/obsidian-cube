@@ -256,6 +256,7 @@ Phase 1 (status on 2026-11-12):
 ## Other References (load on demand)
 
 - `docs/visual-direction.md` — design system (materials, color, motion, layout, tokens)
+- `.claude/skills/obsidian-cube-designer/` — Claude's design skill: it applies `docs/visual-direction.md` to visual changes, and the document stays the source for every agent
 - `docs/roadmap.md` — phase status, known gaps, priority order
 - `docs/architecture.md` — code architecture overview, module map, flows and the status of every rule
 - `docs/decisions/` — architectural decision records (001 spectacle as retention, 002 evidence before spectacle, 003 per-face accent and glyph, 004 Cognito-authenticated admin on AWS, 005 content kernel inside the site, 006 frontend architecture, 007 staged path to publishing, 008 compositions before content, 009 a layer for machines and clean addresses)
