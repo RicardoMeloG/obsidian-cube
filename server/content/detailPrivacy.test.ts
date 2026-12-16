@@ -65,11 +65,14 @@ describe('detailPrivacyIssues', () => {
 })
 
 describe('ContentService.validate on the detail document', () => {
-  it('blocks an unticked box in development too, where the layout rules only warn', async () => {
-    vi.stubEnv('APP_ENV', 'development')
+  it.each(['development', 'production'])('blocks missing or stale image consent in %s', async (env) => {
+    vi.stubEnv('APP_ENV', env)
     const content = new ContentService({ isAvailable: () => false } as unknown as ContentRepository)
     const check = await content.validate('detail.en', withEvidence(src(hashA)))
     expect(check.ok).toBe(false)
     expect(check.errors?.map((error) => error.message)).toEqual(expect.arrayContaining([expect.stringMatching(/Confirma/)]))
+    const changed = await content.validate('detail.en', withEvidence(src(hashA), src(hashB)))
+    expect(changed.ok).toBe(false)
+    expect(changed.errors?.map((error) => error.message)).toContainEqual(expect.stringMatching(/Cambiaste la imagen/))
   })
 })

@@ -38,6 +38,9 @@
      (spec 023; it was 60 % of ink-300, 5.3:1). */
   --color-ink-400: #a6afbc;
 
+  /* Non-highlighted chart marks (spec 025, 3.20:1 on night-800). */
+  --color-chart-context: #5b6472;
+
   /* The violet signature and its light tint ("violeta propio", spec 023). */
   --color-violet-200: #d6c4ec;
   --color-violet-300: #b89ad9;

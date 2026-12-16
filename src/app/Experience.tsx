@@ -13,6 +13,7 @@ import { useFaceTransition } from '@/features/experience/useFaceTransition'
 import { useCubeNudge } from '@/features/experience/useCubeNudge'
 import { useIntroLifecycle } from '@/features/experience/useIntroLifecycle'
 import { DetailDialog } from '@/features/faces/DetailDialog'
+import { DetailIntent, requestDetail } from '@/features/faces/detailIntent'
 import { CubeNudge } from '@/features/navigation/CubeNudge'
 import { RotateHint } from '@/features/navigation/RotateHint'
 import { SceneLayer } from '@/features/scene/SceneLayer'
@@ -25,6 +26,13 @@ import { ArtModeLayer } from './ArtModeLayer'
 import type { ArtWorld } from './ArtModeLayer'
 import './intro.css'
 import './shell.css'
+
+// A separate entry keeps the renderer, schema and styles out of the first view.
+const importBlocks = () => import('@/features/faces/DetailBlocks')
+// A browser can cache a rejected module URL. Vite can also skip a failed
+// stylesheet on a second import. Never show an unstyled partial result.
+let bundle: ReturnType<typeof importBlocks> | undefined
+const detailButtons = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.stage button.st-button'))
 
 // The cursor follows what the pointer can do with the cube.
 const CURSOR = { default: 'cursor-default', grab: 'cursor-grab', grabbing: 'cursor-grabbing' } as const
@@ -124,6 +132,28 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
     },
     [store],
   )
+  const [staleAssets, setStaleAssets] = useState(false)
+  function loadBlocks() {
+    bundle ??= importBlocks()
+    return bundle.catch((error) => {
+      setStaleAssets(true)
+      throw error
+    })
+  }
+  function reloadDetail() {
+    const index = detailButtons().findIndex((button) => button === restoreFocusRef.current)
+    history.replaceState({ ...history.state, retryDetail: [location.pathname, index] }, '')
+    location.reload()
+  }
+  // Only a visitor's explicit retry of failed assets can request this.
+  // Consume it once, even if the new deployment removed the opener.
+  useEffect(() => {
+    const retry = history.state?.retryDetail
+    if (!ready || !retry) return
+    history.replaceState({ ...history.state, retryDetail: null }, '')
+    if (retry[0] === location.pathname) detailButtons()[retry[1]]?.click()
+  }, [ready])
+
   const closeDetail = useCallback(() => store.dispatch({ type: 'detailClosed' }), [store])
   const requestFace = useCallback((face: FaceId) => store.dispatch({ type: 'faceRequested', face }), [store])
   const startArtMode = useCallback(() => store.dispatch({ type: 'artModeStarted' }), [store])
@@ -165,22 +195,24 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
       </div>
 
       {displayedSection && (
-        <StageView
-          identity={content.identity}
-          copy={copy}
-          locale={locale}
-          localeOptions={LOCALE_OPTIONS}
-          onLocaleChange={setLocale}
-          sections={resolvedSections}
-          activeFace={activeFace}
-          displayedSection={displayedSection}
-          transition={transition}
-          explore={explore}
-          onRequestFace={requestFace}
-          onExplore={(next) => store.dispatch({ type: next ? 'exploreStarted' : 'exploreEnded' })}
-          onOpenDetail={openDetail}
-          onContemplate={startArtMode}
-        />
+        <DetailIntent value={() => requestDetail(content.locale)}>
+          <StageView
+            identity={content.identity}
+            copy={copy}
+            locale={locale}
+            localeOptions={LOCALE_OPTIONS}
+            onLocaleChange={setLocale}
+            sections={resolvedSections}
+            activeFace={activeFace}
+            displayedSection={displayedSection}
+            transition={transition}
+            explore={explore}
+            onRequestFace={requestFace}
+            onExplore={(next) => store.dispatch({ type: next ? 'exploreStarted' : 'exploreEnded' })}
+            onOpenDetail={openDetail}
+            onContemplate={startArtMode}
+          />
+        </DetailIntent>
       )}
 
       <ArtModeLayer
@@ -192,10 +224,11 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
         onExit={endArtMode}
       />
 
-      {detail.open && dialogDetail && (
+      {detail.open && dialogDetail && activeSection && (
         <DetailDialog
           detail={dialogDetail}
-          faceLabel={activeSection?.label ?? ''}
+          source={{ face: activeFace, locale: content.locale, accent: activeSection.accent, load: loadBlocks, reload: staleAssets ? reloadDetail : undefined }}
+          faceLabel={activeSection.label}
           closeLabel={copy.close}
           onClose={closeDetail}
           restoreFocusRef={restoreFocusRef}

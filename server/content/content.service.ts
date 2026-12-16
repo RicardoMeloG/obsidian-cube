@@ -73,7 +73,8 @@ export class ContentService {
     // publishes work in progress and reads them as warnings (APP_ENV, appEnv.ts).
     const rules = (DOCS[docId].rules?.(result.data) ?? []).map(formatIssue)
     if (rules.length > 0 && publishRulesBlock()) return { ok: false, errors: rules }
-    const warnings = [...rules, ...(await this.languageWarnings(docId, data))]
+    const suggestions = (DOCS[docId].warnings?.(result.data) ?? []).map(formatIssue)
+    const warnings = [...rules, ...suggestions, ...(await this.languageWarnings(docId, data))]
     return warnings.length > 0 ? { ok: true, warnings } : { ok: true }
   }
 

@@ -1,13 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, use, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
+import type { FaceId } from '@/kernel/faces'
 import { safeHref } from '@/kernel/links'
-import type { FaceDetail } from '@/kernel/siteContent'
+import type { FaceDetail, SiteLocale } from '@/kernel/siteContent'
+import { interfaceCopy } from '@/features/content/copy'
 import { RichText } from '@/features/content/RichText'
+import { ErrorBoundary } from '@/lib/ErrorBoundary'
 import { cx } from '@/ui/cx'
+import { requestDetail } from './detailIntent'
+import { useFocusTrap } from './useFocusTrap'
 import './DetailDialog.css'
+
+type BlockSource = {
+  face: FaceId
+  locale: SiteLocale
+  accent: string
+  load: () => Promise<typeof import('./DetailBlocks')>
+  reload?: () => void
+}
 
 type DetailDialogProps = {
   detail: FaceDetail
+  source?: BlockSource
   faceLabel: string
   closeLabel: string
   onClose: () => void
@@ -20,59 +34,8 @@ type DetailDialogProps = {
 // the page inert. On top of that, focus lands on the title, Tab cycles inside
 // the panel, Escape and a click on the backdrop close it, the page scroll is
 // locked, and on close focus returns to the control that opened it.
-export function DetailDialog({ detail, faceLabel, closeLabel, onClose, restoreFocusRef }: DetailDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null)
-  const titleRef = useRef<HTMLHeadingElement | null>(null)
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    dialog.showModal()
-    const root = document.documentElement
-    const previousOverflow = root.style.overflow
-    root.style.overflow = 'hidden'
-    titleRef.current?.focus()
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-        return
-      }
-      if (event.key !== 'Tab' || !dialog) return
-      const focusables = Array.from(dialog.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')).filter(
-        (element) => !element.hasAttribute('disabled'),
-      )
-      if (focusables.length === 0) {
-        event.preventDefault()
-        titleRef.current?.focus()
-        return
-      }
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      const active = document.activeElement
-      // Focus on the title or anywhere outside the panel counts as a boundary
-      // in both directions.
-      const outside = !(active instanceof Element) || !dialog.contains(active) || active === titleRef.current
-      if (event.shiftKey && (active === first || outside)) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && (active === last || outside)) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      if (dialog.open) dialog.close()
-      root.style.overflow = previousOverflow
-      const restore = restoreFocusRef.current
-      restoreFocusRef.current = null
-      if (restore && restore.isConnected) restore.focus()
-    }
-  }, [onClose, restoreFocusRef])
+export function DetailDialog({ detail, source, faceLabel, closeLabel, onClose, restoreFocusRef }: DetailDialogProps) {
+  const { dialogRef, titleRef } = useFocusTrap(onClose, restoreFocusRef)
 
   // A click on the backdrop reaches the dialog itself, outside its box.
   function handleClick(event: MouseEvent<HTMLDialogElement>) {
@@ -125,6 +88,14 @@ export function DetailDialog({ detail, faceLabel, closeLabel, onClose, restoreFo
             ))}
           </ul>
         )}
+        {source && (
+          <BlockRegion
+            key={source.locale}
+            source={source}
+            hasLinks={!!detail.links?.length}
+            onRetry={() => titleRef.current?.focus({ preventScroll: true })}
+          />
+        )}
         {detail.links && detail.links.length > 0 && (
           // An odd last tile spans the row: the 1px gaps are the grid's own
           // background, so an empty cell would show as a violet block.
@@ -147,6 +118,47 @@ export function DetailDialog({ detail, faceLabel, closeLabel, onClose, restoreFo
       </div>
     </dialog>
   )
+}
+
+// Keep both the request and the lazy type above Suspense: a suspended first
+// render may be discarded, and lazy remembers a rejected import until retry.
+function attempt({ locale, load }: BlockSource, id: number) {
+  return { id, request: requestDetail(locale), Blocks: lazy(load) }
+}
+
+type RegionProps = { source: BlockSource; hasLinks: boolean }
+
+function BlockRegion({ source, hasLinks, onRetry }: RegionProps & { onRetry: () => void }) {
+  const [current, setCurrent] = useState(() => attempt(source, 0))
+  const copy = interfaceCopy(source.locale)
+  function retry() {
+    // Move focus before the button that owns it leaves the DOM.
+    onRetry()
+    setCurrent(attempt(source, current.id + 1))
+  }
+
+  const fallback = (
+    <p role="status" className="mt-4 text-dialog-point">
+      {copy.detailFailed}{' '}
+      <button type="button" className="focus-ring cursor-pointer underline" onClick={source.reload ?? retry}>
+        {source.reload ? copy.detailReload : copy.detailRetry}
+      </button>
+    </p>
+  )
+  return (
+    <ErrorBoundary key={current.id} label="Detail blocks" fallback={fallback}>
+      <Suspense fallback={<div aria-busy="true" />}>
+        <AvailableBlocks source={source} hasLinks={hasLinks} current={current} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
+
+function AvailableBlocks({ source, hasLinks, current }: RegionProps & { current: ReturnType<typeof attempt> }) {
+  const raw = use(current.request)
+  const blocks = raw?.faces?.[source.face]?.blocks
+  if (!Array.isArray(blocks) || !blocks.length) return null
+  return <current.Blocks raw={raw} face={source.face} locale={source.locale} accent={source.accent} hasLinks={hasLinks} />
 }
 
 const LINK_TILE = 'grid min-h-[5.8rem] gap-[0.35rem] bg-night-950/90 p-4 text-ink-50/90 no-underline'

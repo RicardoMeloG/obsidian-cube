@@ -30,6 +30,8 @@ export type DocDescriptor = {
   schema: ZodMiniType
   // Called with data the schema accepted.
   rules?: (data: unknown) => Issue[]
+  // Suggestions that never block publishing, even in production (spec 025).
+  warnings?: (data: unknown) => Issue[]
   // Rules that block in both phases, development included: privacy, not layout
   // (spec 025, D-5). Called with data the schema accepted and the media folder.
   privacy?: (data: unknown, mediaDir: string) => Promise<Issue[]>
@@ -63,7 +65,7 @@ export const DOCS: Record<DocId, DocDescriptor> = {
     file: 'visual.json',
     example: 'visual.example.json',
     schema: VisualContentSchema,
-    rules: (data: unknown) => accentIssues(data as VisualContent),
+    warnings: (data: unknown) => accentIssues(data as VisualContent),
   },
   'profile.en': {
     id: 'profile.en',
