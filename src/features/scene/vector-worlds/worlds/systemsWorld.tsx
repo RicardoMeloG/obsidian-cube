@@ -1,4 +1,5 @@
 import { useFrame } from '@react-three/fiber'
+import { useWorldFrame } from '../base/useWorldFrame'
 import { useMemo, useRef } from 'react'
 import {
   AdditiveBlending,
@@ -623,13 +624,11 @@ export function SystemsWorld({
   const glowRef = useRef<Points>(null)
   const nodePositions = useMemo(() => new Float32Array(graph.nodes.length * 3), [graph.nodes.length])
 
-  useFrame(({ clock }) => {
+  useWorldFrame((t) => {
     const points = pointsRef.current
     const lines = linesRef.current
     const glowPoints = glowRef.current
     if (!points || !lines || !glowPoints) return
-
-    const t = clock.getElapsedTime()
 
     graph.nodes.forEach((node, index) => {
       const base = index * 3

@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
+import { useWorldFrame } from '../base/useWorldFrame'
 import {
   AdditiveBlending,
   AlwaysStencilFunc,
@@ -950,13 +951,12 @@ export function ResearchWorld({
   useDisposable(hazeTexture)
   useDisposable(skyHeadMaterial)
 
-  useFrame(({ clock }) => {
+  useWorldFrame((elapsed) => {
     if (paused) return
     const trailObj = skyTrailRef.current
     const headObj = skyHeadRef.current
     if (!trailObj || !headObj) return
 
-    const elapsed = clock.getElapsedTime()
     // Intro: stars fade in from black, hold as static points for a few seconds,
     // then the spin + trail build-up begins (spin clock starts after the hold).
     const fadeIn = clamp01(elapsed / SKY_FADE_IN)
@@ -1027,7 +1027,7 @@ export function ResearchWorld({
     trailObj.geometry.attributes.color.needsUpdate = true
     headObj.geometry.attributes.position.needsUpdate = true
     headObj.geometry.attributes.aColor.needsUpdate = true
-  })
+  }, SKY_INTRO_HOLD + SKY_BUILD_DURATION) // The still shows the trails after the fade from black.
 
   return (
     <group position={position as [number, number, number]} rotation={rotation as [number, number, number]}>

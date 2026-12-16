@@ -146,7 +146,7 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 - Use smooth cubic easing.
 - No bounce effects.
 - No permanent distracting motion.
-- Respect future reduced-motion support.
+- With reduced motion, keep each world in a static pose without pointer parallax, including in the art gallery. Leave manual rotation and face selection available.
 
 ## Prohibited Visual Patterns
 

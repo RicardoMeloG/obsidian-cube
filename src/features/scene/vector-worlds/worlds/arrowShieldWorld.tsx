@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useWorldFrame } from '../base/useWorldFrame'
 import { useMemo, useRef } from 'react'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, PointsMaterial } from 'three'
 import type { LineSegments, Points } from 'three'
@@ -425,7 +425,7 @@ export function ArrowShieldWorld({
   const sparkRef = useRef<Points>(null)
   const hexRef = useRef<LineSegments>(null)
 
-  useFrame((_, rawDelta) => {
+  useWorldFrame((_, rawDelta) => {
     if (paused) return
     const projObj = projRef.current
     const impactObj = impactRef.current

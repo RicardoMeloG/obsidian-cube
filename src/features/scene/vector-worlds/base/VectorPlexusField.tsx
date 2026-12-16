@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useWorldFrame } from './useWorldFrame'
 import { useEffect, useMemo, useRef } from 'react'
 import { AdditiveBlending, BufferAttribute, BufferGeometry } from 'three'
 import type { Group, LineSegments, Points } from 'three'
@@ -262,7 +262,7 @@ export function VectorPlexusField({
   }
 
   // ── Frame loop ─────────────────────────────────────────────────────────────
-  useFrame(({ clock, pointer }) => {
+  useWorldFrame((t, _delta, pointer) => {
     if (paused) return
     if (paintedThemeRef.current !== theme) {
       staticInitialized.current = false
@@ -273,7 +273,7 @@ export function VectorPlexusField({
     if (!pointsObj || !linesObj) return
 
     if (gpu) {
-      gpu.update(clock.getElapsedTime())
+      gpu.update(t)
       applyParallax(pointer)
       return
     }
@@ -285,7 +285,6 @@ export function VectorPlexusField({
     if (!animated && staticInitialized.current) return
     if (animated && staticInitialized.current && (frameParity.current++ & 1) === 1) return
     const shouldUpdate = true
-    const t = clock.getElapsedTime()
 
     const positionAttr = pointsObj.geometry.attributes.position as BufferAttribute
     const positions    = positionAttr.array as Float32Array

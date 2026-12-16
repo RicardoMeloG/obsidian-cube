@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useWorldFrame } from '../base/useWorldFrame'
 import { useEffect, useMemo, useRef } from 'react'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, ShaderMaterial } from 'three'
 import type { Group, Texture } from 'three'
@@ -112,9 +112,9 @@ export function ContactWorld({ position = [0, 0, 0], rotation = [0, 0, 0], scale
   const squeezeRef = useRef<Group>(null)
   const parallaxRef = useRef<Group>(null)
 
-  useFrame(({ clock, pointer, size }) => {
+  useWorldFrame((t, _delta, pointer, size) => {
     if (paused) return
-    const drawn = advanceContactNetwork(network, clock.getElapsedTime(), glow, theme)
+    const drawn = advanceContactNetwork(network, t, glow, theme)
     uploaded(geometries.nodes)
     uploaded(geometries.heads)
     uploaded(geometries.port)

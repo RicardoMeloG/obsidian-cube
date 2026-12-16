@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useWorldFrame } from '../base/useWorldFrame'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AdditiveBlending,
@@ -861,12 +861,11 @@ export function ProductsWorld({
     mesh.instanceMatrix.needsUpdate = true
   }, [boxes, borderIndices, neighbours])
 
-  useFrame((state, rawDelta) => {
+  useWorldFrame((now, rawDelta) => {
     if (paused) return
     if (!simRef.current) simRef.current = createSim(boxes, borderIndices, neighbours)
     const sim = simRef.current
     const dt = Math.min(rawDelta, 0.05)
-    const now = state.clock.getElapsedTime()
     const { glow, lastVisit, packets, rand } = sim
     ;(globalThis as unknown as { __psim?: unknown }).__psim = sim
 
@@ -947,6 +946,8 @@ export function ProductsWorld({
       // lights before the head reaches it.
       exciteHead(glow, boxes, cur.current, hx, hy, hz)
       exciteHead(glow, boxes, cur.next, hx, hy, hz)
+      // A static repaint must not advance the ring history.
+      if (!dt) return
       // Record the head into this packet's ring history (the travelling ray).
       const hh = sim.histHead[idx]
       const hbase = (idx * TRAIL_LEN + hh) * 3
