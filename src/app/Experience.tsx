@@ -167,14 +167,14 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
     [store],
   )
 
-  // In the stacked layout the page scrolls and the cube hero takes its height
-  // from CSS, so the shell and canvas stop being pinned to the viewport height.
-  const pinned = { width: viewport.width || '100vw', height: stacked ? undefined : viewport.height || '100vh' }
+  // In stacked mode CSS sizes both elements to the available width. Pinning
+  // the viewport width would include the scrollbar and push the actions out.
+  const pinned = stacked ? undefined : { width: viewport.width || '100vw', height: viewport.height || '100vh' }
 
   return (
     <main
       className={cx(
-        'experience-shell relative block h-svh min-h-svh w-screen max-w-none overflow-hidden text-page-ink stacked:h-auto stacked:overflow-visible',
+        'experience-shell relative block h-svh min-h-svh w-screen max-w-none overflow-hidden text-page-ink stacked:grid stacked:h-auto stacked:w-full stacked:grid-cols-1 stacked:grid-rows-[auto_auto_1fr] stacked:overflow-visible',
         CURSOR[cursor],
       )}
       aria-label={copy.experienceLabel}
@@ -186,7 +186,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
       style={pinned}
     >
       <div
-        className="cube-canvas absolute inset-0 z-0 h-svh w-screen max-w-none transition-opacity delay-120 duration-520 motion-reduce:duration-1 stacked:relative stacked:inset-auto stacked:h-[52svh] stacked:min-h-72 stacked:w-full"
+        className="cube-canvas absolute inset-0 z-0 h-svh w-screen max-w-none transition-opacity delay-120 duration-520 motion-reduce:duration-1 stacked:relative stacked:inset-auto stacked:col-start-1 stacked:row-start-2 stacked:h-[52svh] stacked:min-h-72 stacked:w-full"
         aria-hidden="true"
         style={pinned}
       >
