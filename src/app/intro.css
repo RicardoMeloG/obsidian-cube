@@ -8,6 +8,12 @@
    utilities while it runs. `translate` (not `transform`) so it never collides
    with transforms those elements use. */
 
+/* Reserve the stage while its first document is pending. The cube can
+   already be turned, but the example's name and links stay out of reach. */
+.experience-shell[aria-busy='true'] .stage {
+  visibility: hidden;
+}
+
 .experience-shell[data-intro] :is(.stage-top, .stage-content, .stage-dock) {
   transition:
     opacity 700ms var(--ease-obsidian),

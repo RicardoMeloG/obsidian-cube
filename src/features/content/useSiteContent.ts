@@ -6,20 +6,25 @@ import { loadSiteContent, rememberLocale, resolveSiteLocale } from './loadConten
 export function useSiteContent() {
   const [locale, setLocale] = useState<SiteLocale>(() => resolveSiteLocale())
   const [content, setContent] = useState<SiteContent>(() => getDefaultSiteContent(resolveSiteLocale()))
-  // False while the page shows the bundled example, before the first load.
+  // The first request gates the stage. Keep showing the previous language on later switches.
   const [ready, setReady] = useState(false)
   const sections = useMemo(() => normalizeSections(content.sections, content.locale), [content.sections, content.locale])
 
   useEffect(() => {
     let isCurrent = true
 
+    // Keep the existing offline fallback even if a request stalls. A late
+    // response still replaces the example, as long as the locale is current.
+    const fallback = window.setTimeout(() => setReady(true), 3000)
     void loadSiteContent(locale).then((loadedContent) => {
       if (!isCurrent) return
+      window.clearTimeout(fallback)
       setContent(loadedContent)
       setReady(true)
     })
 
     return () => {
+      window.clearTimeout(fallback)
       isCurrent = false
     }
   }, [locale])

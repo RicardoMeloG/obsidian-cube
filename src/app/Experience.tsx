@@ -148,9 +148,10 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
         CURSOR[cursor],
       )}
       aria-label={copy.experienceLabel}
+      aria-busy={!ready}
       data-intro={intro !== 'done' ? intro : undefined}
       onDoubleClick={(event) => {
-        if (!isInterfaceTarget(event.target)) startArtMode()
+        if (ready && !isInterfaceTarget(event.target)) startArtMode()
       }}
       style={pinned}
     >
@@ -166,6 +167,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
 
       {displayedSection && (
         <StageView
+          pending={!ready}
           identity={content.identity}
           copy={copy}
           locale={locale}

@@ -16,6 +16,7 @@ import { StageDock } from './StageDock'
 import { StageTop } from './StageTop'
 
 type StageViewProps = {
+  pending?: boolean
   identity: SiteContent['identity']
   copy: InterfaceCopy
   locale: SiteLocale
@@ -42,6 +43,7 @@ export function StageView({
   locale,
   localeOptions,
   onLocaleChange,
+  pending = false,
   sections,
   activeFace,
   displayedSection,
@@ -80,6 +82,7 @@ export function StageView({
   return (
     <div
       className="stage accent-scope"
+      inert={pending}
       style={accentStyle}
       data-face={displayedSection.id}
       data-template={displayedSection.composition.template}
