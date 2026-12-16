@@ -48,7 +48,7 @@ if (targetRemotes.some((url) => publicRemotes.has(url))) fail('the backup target
 const remote = git(target, 'remote', 'get-url', 'origin')
 
 // 1. Files: the private content documents, their images and the local notes.
-const FILES = ['site.en.json', 'site.es.json', 'visual.json', 'profile.en.json', 'profile.es.json']
+const FILES = ['site.en.json', 'site.es.json', 'visual.json', 'profile.en.json', 'profile.es.json', 'detail.en.json', 'detail.es.json']
 mkdirSync(join(target, 'content'), { recursive: true })
 for (const name of FILES) {
   const source = join(ROOT, 'public/content', name)

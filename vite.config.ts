@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { parseDetailContent } from './src/kernel/detailBlocks.ts'
 import { ProfileContentSchema } from './src/kernel/profileContent.ts'
 import type { ProfileContent } from './src/kernel/profileContent.ts'
 import { LLMS_FILE, PROFILE_PAGES, renderMachineFiles } from './src/kernel/seo/renderMachine.ts'
@@ -73,7 +74,12 @@ function readMachineInput(locale: SiteLocale): MachineInput {
   const { file, content } = readContent(locale)
   const profileFile = file.includes('.example.') ? `profile.example.${locale}.json` : `profile.${locale}.json`
   const profile: ProfileContent | undefined = existsSync(new URL(profileFile, CONTENT_DIR)) ? readDocument(profileFile, ProfileContentSchema) : undefined
-  return { ...content, profile }
+  // The detail blocks go the same way (spec 025, D-10), read as the site reads
+  // them: a block or a face that does not match is dropped, not the build.
+  const detailFile = file.includes('.example.') ? `detail.example.${locale}.json` : `detail.${locale}.json`
+  const detailUrl = new URL(detailFile, CONTENT_DIR)
+  const detail = existsSync(detailUrl) ? parseDetailContent(JSON.parse(readFileSync(detailUrl, 'utf8'))) : null
+  return { ...content, profile, detail }
 }
 
 // The methodology pages (spec 022): rendered from docs/methodology/*.md into

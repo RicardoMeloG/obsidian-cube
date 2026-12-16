@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import exampleEn from '../../../public/content/site.example.en.json'
 import exampleEs from '../../../public/content/site.example.es.json'
+import fixture from '../../../scripts/checks/fixtures/detail-blocks.json'
+import { parseDetailContent } from '../detailBlocks'
 import { EXAMPLE_PROFILES } from '../profileContent'
 import { SiteContentSchema } from '../siteContent'
 import { buildProfileJsonLd, LLMS_FILE, PROFILE_PAGES, renderLlmsTxt, renderMachineFiles, renderProfilePage } from './renderMachine'
@@ -184,5 +186,40 @@ describe("CONTACT's e-mail channel", () => {
   it('is in the profile page, not in its JSON-LD', () => {
     expect(renderProfilePage(es)).toContain('mailto:owner@example.com')
     expect(JSON.stringify(buildProfileJsonLd(es))).not.toContain('mailto:')
+  })
+})
+
+// The detail blocks reach machines (spec 025, D-4): in llms.txt and the
+// profile pages, as plain text; never in the first view's HTML.
+describe('the detail blocks for machines', () => {
+  const detail = parseDetailContent(fixture.en)!
+  const withBlocks: MachineInput = { ...en, detail }
+  const security = en.sections.find((section) => section.id === 'security')!
+
+  it('llms.txt and the profile page carry every block of the face, as plain text', () => {
+    const blocks = detail.faces.security!.blocks
+    const text = renderLlmsTxt(withBlocks)
+    const page = renderProfilePage(withBlocks)
+    for (const block of blocks) {
+      expect(text).toContain(block.heading)
+      expect(page).toContain(block.heading)
+    }
+    const bars = blocks.find((block) => block.kind === 'bars')!
+    if (bars.kind !== 'bars') throw new Error('fixture without bars')
+    expect(text).toContain(`${bars.items[0].label}: ${bars.items[0].value} ${bars.unit}`)
+    const evidence = blocks.find((block) => block.kind === 'evidence')!
+    if (evidence.kind !== 'evidence') throw new Error('fixture without evidence')
+    expect(text).toContain(evidence.image.alt)
+    expect(text).not.toMatch(/<[a-z][^>]*>/i) // the rich text's tags are gone
+  })
+
+  it('a face without blocks, or no detail document, renders as before', () => {
+    expect(renderLlmsTxt({ ...en, detail: null })).toBe(renderLlmsTxt(en))
+    expect(renderProfilePage({ ...en, detail: { locale: 'en', faces: {} } })).toBe(renderProfilePage(en))
+  })
+
+  it('the first view\'s HTML never carries them', () => {
+    const html = renderStaticBody(withBlocks, security.id)
+    for (const block of detail.faces.security!.blocks) expect(html).not.toContain(block.heading)
   })
 })

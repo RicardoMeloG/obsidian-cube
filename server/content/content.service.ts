@@ -65,11 +65,16 @@ export class ContentService {
     if (!result.success) {
       return { ok: false, errors: formatIssues(result.error) }
     }
+    // Privacy rules block in both phases (spec 025, D-5); drafts are never
+    // validated, so they apply to every publish and never to work in progress.
+    const privacy = (await DOCS[docId].privacy?.(result.data, path.join(CONTENT_DIR, 'media'))) ?? []
+    if (privacy.length > 0) return { ok: false, errors: privacy.map(formatIssue) }
     // The publish rules block only in production; in development the owner
     // publishes work in progress and reads them as warnings (APP_ENV, appEnv.ts).
     const rules = (DOCS[docId].rules?.(result.data) ?? []).map(formatIssue)
     if (rules.length > 0 && publishRulesBlock()) return { ok: false, errors: rules }
-    const warnings = [...rules, ...(await this.languageWarnings(docId, data))]
+    const suggestions = (DOCS[docId].warnings?.(result.data) ?? []).map(formatIssue)
+    const warnings = [...rules, ...suggestions, ...(await this.languageWarnings(docId, data))]
     return warnings.length > 0 ? { ok: true, warnings } : { ok: true }
   }
 

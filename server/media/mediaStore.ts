@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
-import { readWebpSize } from './webp'
+import { inspectWebp, readWebpSize } from './webp'
 
 // Owner images (spec 011, AD-03). The admin page resizes and encodes them to
 // WebP in the browser; here they are checked and stored under their content
@@ -16,7 +16,9 @@ export const MEDIA_LIMITS = {
   thumb: { width: 320, height: 400 },
 }
 
-export type StoredMedia = { src: string; thumb?: string; width: number; height: number; bytes: number }
+// `problem`: a file stored before the chunk check that fails it now (spec 025): the
+// library marks it, so it is not picked again.
+export type StoredMedia = { src: string; thumb?: string; width: number; height: number; bytes: number; problem?: string }
 
 export class MediaError extends Error {}
 
@@ -26,12 +28,13 @@ function check(bytes: Uint8Array, limits: { width: number; height: number }) {
   if (bytes.length === 0 || bytes.length > MEDIA_LIMITS.bytes) {
     throw new MediaError(`La imagen debe pesar entre 1 byte y ${MEDIA_LIMITS.bytes / 1024 / 1024} MB.`)
   }
-  const size = readWebpSize(bytes)
-  if (!size) throw new MediaError('El archivo no es una imagen WebP.')
+  // Both upload paths, the image and its thumbnail, go through here (spec 025, §3.8).
+  const size = inspectWebp(bytes)
+  if (!size.ok) throw new MediaError(size.reason === 'no es una imagen WebP' ? 'El archivo no es una imagen WebP.' : `La imagen no se guarda: ${size.reason}. El admin la vuelve a codificar sin metadatos en Chromium (Edge o Chrome); súbela desde ahí.`)
   if (size.width > limits.width || size.height > limits.height) {
     throw new MediaError(`La imagen mide ${size.width}×${size.height}; el máximo es ${limits.width}×${limits.height}.`)
   }
-  return size
+  return { width: size.width, height: size.height }
 }
 
 export class MediaStore {
@@ -71,12 +74,16 @@ export class MediaStore {
         const file = path.join(this.dir, name)
         const [bytes, stat] = await Promise.all([fs.readFile(file), fs.stat(file)])
         const size = readWebpSize(bytes)
+        const checked = inspectWebp(bytes)
         const hash = name.slice(0, 64)
         const thumb = names.includes(`${hash}-thumb.webp`) ? `/content/media/${hash}-thumb.webp` : undefined
-        return { src: `/content/media/${name}`, thumb, width: size?.width ?? 0, height: size?.height ?? 0, bytes: bytes.length, time: stat.mtimeMs }
+        const problem = checked.ok ? undefined : checked.reason
+        return { src: `/content/media/${name}`, thumb, width: size?.width ?? 0, height: size?.height ?? 0, bytes: bytes.length, problem, time: stat.mtimeMs }
       }),
     )
-    return entries.sort((a, b) => b.time - a.time).map((entry) => ({ src: entry.src, thumb: entry.thumb, width: entry.width, height: entry.height, bytes: entry.bytes }))
+    return entries
+      .sort((a, b) => b.time - a.time)
+      .map((entry) => ({ src: entry.src, thumb: entry.thumb, width: entry.width, height: entry.height, bytes: entry.bytes, ...(entry.problem ? { problem: entry.problem } : {}) }))
   }
 
   // One stored file, by its exact name: the path never comes from the request.

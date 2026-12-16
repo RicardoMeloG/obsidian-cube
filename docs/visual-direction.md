@@ -108,6 +108,23 @@ Surface rules (for the composition's blocks; spec 023, which supersedes the glas
 - Icons are line icons at 16 px with a 1.5 px stroke, in the accent, with no tile, border or circle; the AGENTIC face's icon is its own cube glyph, not Sparkles. Brand logos keep their shapes.
 - Repeated rows share one interaction model and visual grammar.
 
+## Detail Dialogs (spec 025)
+
+The dialog scrolls inside its panel. The title, summary and points come first, then the optional blocks, then the links. Only a dialog with blocks widens to at most 58 rem and grows to `min(88vh, 56rem)`. Three or more blocks bring a sticky index. Its underlined entry tracks the current section, and selecting an entry moves focus to the heading below the index. On narrow screens the index scrolls sideways, clear of the close button.
+
+Hairlines separate sections. Headline figures sit side by side, two per row on narrow screens. A vertical timeline shows periods, numbered steps explain a method and each case follows the sequence problem, action, result. Steps and case details stack on narrow screens.
+
+### Charts
+
+- Horizontal bars compare magnitudes from zero. They rank values from largest to smallest unless the author chooses the original order. Each 14 px bar has its value at the tip. On narrow screens the category moves above the bar.
+- A single 2 px line shows change over time against three horizontal gridlines starting at zero. The final point carries its value. Hovering over any point reveals its label and value. The chart measures the available width and the labels, then omits intermediate axis labels as needed to keep the last one visible. Type stays at least 12 px.
+- In the dialog, numbers and labels use ink. The face accent marks data, timeline ticks and the current index entry. Below 3:1 against `--color-night-800`, those marks use `--color-violet-300`. When one bar is highlighted, its label and value are semibold and the other bars use `--color-chart-context`. Marks stay flat and still.
+- Each chart's accessible name gives the heading, minimum and maximum. The “View as table” button reveals all rows for keyboard, touch and screen-reader users. Both the name and the table identify the highlighted bar.
+
+### Evidence images
+
+Each image keeps its aspect ratio and has a visible caption below it. The optional explanation sits beside it on desktop and below it on narrow screens. The alternative text describes the evidence. The owner's privacy review covers all four together, including the text that appears in the machine-readable profile.
+
 ## Deep-dive Pages (Secondary)
 
 One exists: the methodology page (spec 022; `src/methodology/methodology.css`). A face's long form otherwise opens in its detail dialog. Any other (the project archive, the full research index) is its own decision. They are reached from the face's calls to action and follow these rules.

@@ -18,6 +18,25 @@
       inset 0 1px 0 color-mix(in srgb, var(--color-ink-50) 9%, transparent);
   }
 
+  /* The original dialog's size utilities stay intact for block-free faces.
+     Widen only once there are drawable blocks, never on a pending or failed
+     import. These two overrides must win over the utilities layer. */
+  .detail-dialog:has(.detail-blocks) {
+    width: min(58rem, 100vw - 2 * clamp(1rem, 4vw, 3rem)) !important;
+    max-height: min(88vh, 56rem) !important;
+    height: min(88vh, 56rem);
+    transition: width 180ms ease-out, max-height 180ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  /* Keep the close control above the sticky index. */
+  .detail-dialog:has(.detail-blocks) > button {
+    z-index: 2;
+  }
+
   .detail-dialog::backdrop {
     background: color-mix(in srgb, var(--color-obsidian-950) 72%, transparent);
     backdrop-filter: blur(10px);

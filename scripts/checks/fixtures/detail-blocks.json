@@ -1,0 +1,757 @@
+{
+  "_note": "Spec 025: the SECURITY face of detail.{en,es}.json at the maximum: twelve blocks, every kind, every list at its maximum and every text at its budget. Invented text; /examples/ images need no evidence box. Generated, then committed; stressContent.test.ts proves it still reaches every budget.",
+  "en": {
+    "locale": "en",
+    "faces": {
+      "security": {
+        "blocks": [
+          {
+            "kind": "steps",
+            "heading": "Method record threat finding cha",
+            "items": [
+              {
+                "title": "Server code system team data ris",
+                "text": "Review access analysis method record threat finding change response test server code system team data risk release layer control fix reviewx"
+              },
+              {
+                "title": "Team data risk release layer con",
+                "text": "Method record threat finding change response test server code system team data risk release layer control fix review access analysis methodx"
+              },
+              {
+                "title": "Release layer control fix review",
+                "text": "Finding change response test server code system team data risk release layer control fix review access analysis method record threat finding"
+              },
+              {
+                "title": "Fix review access analysis metho",
+                "text": "Test server code system team data risk release layer control fix review access analysis method record threat finding change response test se"
+              },
+              {
+                "title": "Analysis method record threat fi",
+                "text": "System team data risk release layer control fix review access analysis method record threat finding change response test server code systemx"
+              },
+              {
+                "title": "Threat finding change response t",
+                "text": "Risk release layer control fix review access analysis method record threat finding change response test server code system team data risk re"
+              }
+            ]
+          },
+          {
+            "kind": "figures",
+            "heading": "Finding change response test ser",
+            "items": [
+              {
+                "value": "12,345,678",
+                "label": "Server code system team data risk release layer control fixx"
+              },
+              {
+                "value": "1,000,000+",
+                "label": "Team data risk release layer control fix review access analy"
+              },
+              {
+                "value": "99.99 % ok",
+                "label": "Release layer control fix review access analysis method reco"
+              },
+              {
+                "value": "4.25 s p95",
+                "label": "Fix review access analysis method record threat finding chan"
+              }
+            ]
+          },
+          {
+            "kind": "bars",
+            "heading": "Test server code system team dat",
+            "unit": "System teamx",
+            "items": [
+              {
+                "label": "Review access analysis metho",
+                "value": 128.5
+              },
+              {
+                "label": "Method record threat finding",
+                "value": 97
+              },
+              {
+                "label": "Finding change response test",
+                "value": 64.25
+              },
+              {
+                "label": "Test server code system team",
+                "value": 51
+              },
+              {
+                "label": "System team data risk releas",
+                "value": 33
+              },
+              {
+                "label": "Risk release layer control f",
+                "value": 21.75
+              },
+              {
+                "label": "Control fix review access an",
+                "value": 9
+              },
+              {
+                "label": "Access analysis method recor",
+                "value": 0
+              }
+            ],
+            "highlight": 2,
+            "caption": "Risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer controlx"
+          },
+          {
+            "kind": "line",
+            "heading": "Control fix review access analys",
+            "unit": "Access analy",
+            "points": [
+              {
+                "label": "Server cod",
+                "value": 42
+              },
+              {
+                "label": "Team datax",
+                "value": 39.5
+              },
+              {
+                "label": "Release la",
+                "value": 35
+              },
+              {
+                "label": "Fix review",
+                "value": 31
+              },
+              {
+                "label": "Analysis m",
+                "value": 28.25
+              },
+              {
+                "label": "Threat fin",
+                "value": 22
+              },
+              {
+                "label": "Response t",
+                "value": 19
+              },
+              {
+                "label": "Code syste",
+                "value": 15.5
+              },
+              {
+                "label": "Data riskx",
+                "value": 12
+              },
+              {
+                "label": "Layer cont",
+                "value": 9
+              },
+              {
+                "label": "Review acc",
+                "value": 6.75
+              },
+              {
+                "label": "Method rec",
+                "value": 4
+              }
+            ],
+            "caption": "Record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding chang"
+          },
+          {
+            "kind": "cases",
+            "heading": "Change response test server code",
+            "items": [
+              {
+                "title": "Review access analysis method record threat find",
+                "context": "Server code system team data risk release layer control fix revi",
+                "problem": "<strong>Review acces</strong>s analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code sy",
+                "action": "<strong>Server code </strong>system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis meth",
+                "result": "<strong>Review acces</strong>s analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis meth"
+              },
+              {
+                "title": "Method record threat finding change response tes",
+                "context": "Team data risk release layer control fix review access analysisx",
+                "problem": "<strong>Method recor</strong>d threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk rel",
+                "action": "<strong>Team data ri</strong>sk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat fi",
+                "result": "<strong>Method recor</strong>d threat finding change response test server code system team data risk release layer control fix review access analysis method record threat findin"
+              },
+              {
+                "title": "Finding change response test server code systemx",
+                "context": "Release layer control fix review access analysis method record t",
+                "problem": "<strong>Finding chan</strong>ge response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fi",
+                "action": "<strong>Release laye</strong>r control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change re",
+                "result": "<strong>Finding chan</strong>ge response test server code system team data risk release layer control fix review access analysis method record threat finding change response tes"
+              },
+              {
+                "title": "Test server code system team data risk release l",
+                "context": "Fix review access analysis method record threat finding change r",
+                "problem": "<strong>Test server </strong>code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis",
+                "action": "<strong>Fix review a</strong>ccess analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server cod",
+                "result": "<strong>Test server </strong>code system team data risk release layer control fix review access analysis method record threat finding change response test server code system tea"
+              }
+            ]
+          },
+          {
+            "kind": "evidence",
+            "heading": "Team data risk release layer con",
+            "image": {
+              "src": "/examples/project-1.webp",
+              "thumb": "/examples/project-1-thumb.webp",
+              "alt": "Release layer control fix review access analysis method record threat finding change response test server code system team data risk release",
+              "width": 1600,
+              "height": 1000
+            },
+            "caption": "Fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysisx",
+            "text": "<strong>Analysis met</strong>hod record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat find"
+          },
+          {
+            "kind": "timeline",
+            "heading": "Threat finding change response t",
+            "items": [
+              {
+                "when": "Server code syst",
+                "title": "Review access analysis method record threat finding change r",
+                "text": "<strong>Server code </strong>system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix reviewx"
+              },
+              {
+                "when": "Team data risk r",
+                "title": "Method record threat finding change response test server cod",
+                "text": "<strong>Team data ri</strong>sk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis met"
+              },
+              {
+                "when": "Release layer co",
+                "title": "Finding change response test server code system team data ri",
+                "text": "<strong>Release laye</strong>r control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record thre"
+              },
+              {
+                "when": "Fix review acces",
+                "title": "Test server code system team data risk release layer control",
+                "text": "<strong>Fix review a</strong>ccess analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change resp"
+              },
+              {
+                "when": "Analysis methodx",
+                "title": "System team data risk release layer control fix review acces",
+                "text": "<strong>Analysis met</strong>hod record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server c"
+              },
+              {
+                "when": "Threat finding c",
+                "title": "Risk release layer control fix review access analysis method",
+                "text": "<strong>Threat findi</strong>ng change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data ri"
+              },
+              {
+                "when": "Response test se",
+                "title": "Control fix review access analysis method record threat find",
+                "text": "<strong>Response tes</strong>t server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer contr"
+              },
+              {
+                "when": "Code system team",
+                "title": "Access analysis method record threat finding change response",
+                "text": "<strong>Code system </strong>team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review accessx"
+              },
+              {
+                "when": "Data risk releas",
+                "title": "Record threat finding change response test server code syste",
+                "text": "<strong>Data risk re</strong>lease layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method r"
+              },
+              {
+                "when": "Layer control fi",
+                "title": "Change response test server code system team data risk relea",
+                "text": "<strong>Layer contro</strong>l fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat findi"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "heading": "Response test server code system",
+            "body": "<strong>Code system </strong>team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat findi"
+          },
+          {
+            "kind": "bars",
+            "heading": "Data risk release layer controlx",
+            "items": [
+              {
+                "label": "Review access analysis metho",
+                "value": 1
+              },
+              {
+                "label": "Method record threat finding",
+                "value": 2
+              },
+              {
+                "label": "Finding change response test",
+                "value": 3
+              },
+              {
+                "label": "Test server code system team",
+                "value": 4
+              },
+              {
+                "label": "System team data risk releas",
+                "value": 5
+              },
+              {
+                "label": "Risk release layer control f",
+                "value": 6
+              },
+              {
+                "label": "Control fix review access an",
+                "value": 7
+              },
+              {
+                "label": "Access analysis method recor",
+                "value": 8
+              }
+            ],
+            "order": "given",
+            "caption": "Layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review ac"
+          },
+          {
+            "kind": "line",
+            "heading": "Review access analysis method re",
+            "points": [
+              {
+                "label": "Server cod",
+                "value": 999999999.99
+              },
+              {
+                "label": "Team datax",
+                "value": 999998999.99
+              },
+              {
+                "label": "Release la",
+                "value": 999997999.99
+              },
+              {
+                "label": "Fix review",
+                "value": 999996999.99
+              },
+              {
+                "label": "Analysis m",
+                "value": 999995999.99
+              },
+              {
+                "label": "Threat fin",
+                "value": 999994999.99
+              },
+              {
+                "label": "Response t",
+                "value": 999993999.99
+              },
+              {
+                "label": "Code syste",
+                "value": 999992999.99
+              },
+              {
+                "label": "Data riskx",
+                "value": 999991999.99
+              },
+              {
+                "label": "Layer cont",
+                "value": 999990999.99
+              },
+              {
+                "label": "Review acc",
+                "value": 999989999.99
+              },
+              {
+                "label": "Method rec",
+                "value": 999988999.99
+              }
+            ]
+          },
+          {
+            "kind": "evidence",
+            "heading": "Method record threat finding cha",
+            "image": {
+              "src": "/examples/project-2.webp",
+              "thumb": "/examples/project-2-thumb.webp",
+              "alt": "Finding change response test server code system team data risk release layer control fix review access analysis method record threat finding",
+              "width": 1600,
+              "height": 1000
+            },
+            "caption": "Test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system tea"
+          },
+          {
+            "kind": "text",
+            "heading": "System team data risk release la",
+            "body": "<strong>Risk release</strong> layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response test server code system team data risk release layer control fix review access analysis method record threat finding change response tes"
+          }
+        ]
+      }
+    }
+  },
+  "es": {
+    "locale": "es",
+    "faces": {
+      "security": {
+        "blocks": [
+          {
+            "kind": "steps",
+            "heading": "Método registro amenaza hallazgo",
+            "items": [
+              {
+                "title": "Servidor código sistema equipo d",
+                "text": "Revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa c"
+              },
+              {
+                "title": "Equipo datos riesgo entrega capa",
+                "text": "Método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión ac"
+              },
+              {
+                "title": "Entrega capa control mejora revi",
+                "text": "Hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método reg"
+              },
+              {
+                "title": "Mejora revisión acceso análisisx",
+                "text": "Prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cam"
+              },
+              {
+                "title": "Análisis método registro amenaza",
+                "text": "Sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba se"
+              },
+              {
+                "title": "Amenaza hallazgo cambio respuest",
+                "text": "Riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema"
+              }
+            ]
+          },
+          {
+            "kind": "figures",
+            "heading": "Hallazgo cambio respuesta prueba",
+            "items": [
+              {
+                "value": "12.345.678",
+                "label": "Servidor código sistema equipo datos riesgo entrega capa con"
+              },
+              {
+                "value": "1.000.000+",
+                "label": "Equipo datos riesgo entrega capa control mejora revisión acc"
+              },
+              {
+                "value": "99,99 % ok",
+                "label": "Entrega capa control mejora revisión acceso análisis métodox"
+              },
+              {
+                "value": "4,25 s p95",
+                "label": "Mejora revisión acceso análisis método registro amenaza hall"
+              }
+            ]
+          },
+          {
+            "kind": "bars",
+            "heading": "Prueba servidor código sistema e",
+            "unit": "Sistema equi",
+            "items": [
+              {
+                "label": "Revisión acceso análisis mét",
+                "value": 128.5
+              },
+              {
+                "label": "Método registro amenaza hall",
+                "value": 97
+              },
+              {
+                "label": "Hallazgo cambio respuesta pr",
+                "value": 64.25
+              },
+              {
+                "label": "Prueba servidor código siste",
+                "value": 51
+              },
+              {
+                "label": "Sistema equipo datos riesgox",
+                "value": 33
+              },
+              {
+                "label": "Riesgo entrega capa controlx",
+                "value": 21.75
+              },
+              {
+                "label": "Control mejora revisión acce",
+                "value": 9
+              },
+              {
+                "label": "Acceso análisis método regis",
+                "value": 0
+              }
+            ],
+            "highlight": 2,
+            "caption": "Riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo"
+          },
+          {
+            "kind": "line",
+            "heading": "Control mejora revisión acceso a",
+            "unit": "Acceso análi",
+            "points": [
+              {
+                "label": "Servidor c",
+                "value": 42
+              },
+              {
+                "label": "Equipo dat",
+                "value": 39.5
+              },
+              {
+                "label": "Entrega ca",
+                "value": 35
+              },
+              {
+                "label": "Mejora rev",
+                "value": 31
+              },
+              {
+                "label": "Análisis m",
+                "value": 28.25
+              },
+              {
+                "label": "Amenaza ha",
+                "value": 22
+              },
+              {
+                "label": "Respuestax",
+                "value": 19
+              },
+              {
+                "label": "Código sis",
+                "value": 15.5
+              },
+              {
+                "label": "Datos ries",
+                "value": 12
+              },
+              {
+                "label": "Capa contr",
+                "value": 9
+              },
+              {
+                "label": "Revisión a",
+                "value": 6.75
+              },
+              {
+                "label": "Método reg",
+                "value": 4
+              }
+            ],
+            "caption": "Registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método regist"
+          },
+          {
+            "kind": "cases",
+            "heading": "Cambio respuesta prueba servidor",
+            "items": [
+              {
+                "title": "Revisión acceso análisis método registro amenaza",
+                "context": "Servidor código sistema equipo datos riesgo entrega capa control",
+                "problem": "<strong>Revisión acc</strong>eso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio r",
+                "action": "<strong>Servidor cód</strong>igo sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control m",
+                "result": "<strong>Revisión acc</strong>eso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisi"
+              },
+              {
+                "title": "Método registro amenaza hallazgo cambio respuest",
+                "context": "Equipo datos riesgo entrega capa control mejora revisión accesox",
+                "problem": "<strong>Método regis</strong>tro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidorx",
+                "action": "<strong>Equipo datos</strong> riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso an",
+                "result": "<strong>Método regis</strong>tro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método"
+              },
+              {
+                "title": "Hallazgo cambio respuesta prueba servidor código",
+                "context": "Entrega capa control mejora revisión acceso análisis método regi",
+                "problem": "<strong>Hallazgo cam</strong>bio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo da",
+                "action": "<strong>Entrega capa</strong> control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método regist",
+                "result": "<strong>Hallazgo cam</strong>bio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallaz"
+              },
+              {
+                "title": "Prueba servidor código sistema equipo datos ries",
+                "context": "Mejora revisión acceso análisis método registro amenaza hallazgo",
+                "problem": "<strong>Prueba servi</strong>dor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa co",
+                "action": "<strong>Mejora revis</strong>ión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo c",
+                "result": "<strong>Prueba servi</strong>dor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba"
+              }
+            ]
+          },
+          {
+            "kind": "evidence",
+            "heading": "Equipo datos riesgo entrega capa",
+            "image": {
+              "src": "/examples/project-1.webp",
+              "thumb": "/examples/project-1-thumb.webp",
+              "alt": "Entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo",
+              "width": 1600,
+              "height": 1000
+            },
+            "caption": "Mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora",
+            "text": "<strong>Análisis mét</strong>odo registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión"
+          },
+          {
+            "kind": "timeline",
+            "heading": "Amenaza hallazgo cambio respuest",
+            "items": [
+              {
+                "when": "Servidor códigox",
+                "title": "Revisión acceso análisis método registro amenaza hallazgo ca",
+                "text": "<strong>Servidor cód</strong>igo sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo en"
+              },
+              {
+                "when": "Equipo datos rie",
+                "title": "Método registro amenaza hallazgo cambio respuesta prueba ser",
+                "text": "<strong>Equipo datos</strong> riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejor"
+              },
+              {
+                "when": "Entrega capa con",
+                "title": "Hallazgo cambio respuesta prueba servidor código sistema equ",
+                "text": "<strong>Entrega capa</strong> control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso an"
+              },
+              {
+                "when": "Mejora revisiónx",
+                "title": "Prueba servidor código sistema equipo datos riesgo entrega c",
+                "text": "<strong>Mejora revis</strong>ión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registr"
+              },
+              {
+                "when": "Análisis métodox",
+                "title": "Sistema equipo datos riesgo entrega capa control mejora revi",
+                "text": "<strong>Análisis mét</strong>odo registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo camb"
+              },
+              {
+                "when": "Amenaza hallazgo",
+                "title": "Riesgo entrega capa control mejora revisión acceso análisisx",
+                "text": "<strong>Amenaza hall</strong>azgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servi"
+              },
+              {
+                "when": "Respuesta prueba",
+                "title": "Control mejora revisión acceso análisis método registro amen",
+                "text": "<strong>Respuesta pr</strong>ueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equip"
+              },
+              {
+                "when": "Código sistema e",
+                "title": "Acceso análisis método registro amenaza hallazgo cambio resp",
+                "text": "<strong>Código siste</strong>ma equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega cap"
+              },
+              {
+                "when": "Datos riesgo ent",
+                "title": "Registro amenaza hallazgo cambio respuesta prueba servidor c",
+                "text": "<strong>Datos riesgo</strong> entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revis"
+              },
+              {
+                "when": "Capa control mej",
+                "title": "Cambio respuesta prueba servidor código sistema equipo datos",
+                "text": "<strong>Capa control</strong> mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis m"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "heading": "Respuesta prueba servidor código",
+            "body": "<strong>Código siste</strong>ma equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio re"
+          },
+          {
+            "kind": "bars",
+            "heading": "Datos riesgo entrega capa contro",
+            "items": [
+              {
+                "label": "Revisión acceso análisis mét",
+                "value": 1
+              },
+              {
+                "label": "Método registro amenaza hall",
+                "value": 2
+              },
+              {
+                "label": "Hallazgo cambio respuesta pr",
+                "value": 3
+              },
+              {
+                "label": "Prueba servidor código siste",
+                "value": 4
+              },
+              {
+                "label": "Sistema equipo datos riesgox",
+                "value": 5
+              },
+              {
+                "label": "Riesgo entrega capa controlx",
+                "value": 6
+              },
+              {
+                "label": "Control mejora revisión acce",
+                "value": 7
+              },
+              {
+                "label": "Acceso análisis método regis",
+                "value": 8
+              }
+            ],
+            "order": "given",
+            "caption": "Capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa c"
+          },
+          {
+            "kind": "line",
+            "heading": "Revisión acceso análisis métodox",
+            "points": [
+              {
+                "label": "Servidor c",
+                "value": 999999999.99
+              },
+              {
+                "label": "Equipo dat",
+                "value": 999998999.99
+              },
+              {
+                "label": "Entrega ca",
+                "value": 999997999.99
+              },
+              {
+                "label": "Mejora rev",
+                "value": 999996999.99
+              },
+              {
+                "label": "Análisis m",
+                "value": 999995999.99
+              },
+              {
+                "label": "Amenaza ha",
+                "value": 999994999.99
+              },
+              {
+                "label": "Respuestax",
+                "value": 999993999.99
+              },
+              {
+                "label": "Código sis",
+                "value": 999992999.99
+              },
+              {
+                "label": "Datos ries",
+                "value": 999991999.99
+              },
+              {
+                "label": "Capa contr",
+                "value": 999990999.99
+              },
+              {
+                "label": "Revisión a",
+                "value": 999989999.99
+              },
+              {
+                "label": "Método reg",
+                "value": 999988999.99
+              }
+            ]
+          },
+          {
+            "kind": "evidence",
+            "heading": "Método registro amenaza hallazgo",
+            "image": {
+              "src": "/examples/project-2.webp",
+              "thumb": "/examples/project-2-thumb.webp",
+              "alt": "Hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método reg",
+              "width": 1600,
+              "height": 1000
+            },
+            "caption": "Prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba"
+          },
+          {
+            "kind": "text",
+            "heading": "Sistema equipo datos riesgo entr",
+            "body": "<strong>Riesgo entre</strong>ga capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor código sistema equipo datos riesgo entrega capa control mejora revisión acceso análisis método registro amenaza hallazgo cambio respuesta prueba servidor códi"
+          }
+        ]
+      }
+    }
+  }
+}

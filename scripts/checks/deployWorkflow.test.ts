@@ -42,6 +42,10 @@ describe('deploy workflow', () => {
     expect(build).toMatch(/for doc in site\.en site\.es profile\.en profile\.es visual; do/)
     expect(build).toContain('curl --fail')
     expect(build).toContain('"https://ricardomelog.com/content/$doc.json" -o "public/content/$doc.json"')
+    // The detail blocks are optional, but only a 404 skips them (spec 025, D-10).
+    expect(build).toMatch(/for doc in detail\.en detail\.es; do/)
+    expect(build).toMatch(/if \[ "\$code" = "404" \]; then rm -f "public\/content\/\$doc\.json"/)
+    expect(build).toMatch(/elif \[ "\$code" != "200" \]; then .*exit 1; fi/)
   })
 
   it('only the upload job, in the production environment, can get an OIDC token', () => {

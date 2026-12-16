@@ -24,11 +24,27 @@ const examples = {
   'profile.en': JSON.parse(read('public/content/profile.example.en.json')),
   'profile.es': JSON.parse(read('public/content/profile.example.es.json')),
 }
+// The detail blocks (spec 025): the committed examples are empty, so the check
+// round-trips the stress fixture, which holds every kind at its budget.
+const fixture = JSON.parse(read('scripts/checks/fixtures/detail-blocks.json'))
+examples['detail.en'] = fixture.en
+examples['detail.es'] = fixture.es
 const IMAGE = read('public/examples/project-2.webp')
+// A JPEG with an EXIF segment that holds a GPS latitude (spec 025, §3.8): what
+// the form uploads after re-encoding it must carry only image chunks.
+function withGps(jpeg) {
+  const tiff = Buffer.from([0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 0x88, 0x25, 0, 4, 0, 0, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 0, 0, 2, 0x53, 0, 0, 0, 0, 0, 0, 0])
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'binary'), tiff])
+  const segment = Buffer.concat([Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 255]), payload])
+  return Buffer.concat([jpeg.subarray(0, 2), segment, jpeg.subarray(2)])
+}
+const GPS_JPEG = withGps(read('public/og-image.jpg'))
+const uploads = []
 const UPLOADED = { hash: 'b'.repeat(64), src: `/content/media/${'b'.repeat(64)}.webp`, width: 1600, height: 1000 }
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { formSchema } = await vite.ssrLoadModule('/server/content/docs.ts')
+const { inspectWebp } = await vite.ssrLoadModule('/server/media/webp.ts')
 const schemas = Object.fromEntries(Object.keys(examples).map((id) => [id, formSchema(id)]))
 await vite.close()
 
@@ -80,6 +96,7 @@ const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const saved = []
 let validation = { ok: true }
+let libraryFails = false
 page.on('pageerror', (error) => fail('page-error', error.message))
 page.on('dialog', (dialog) => dialog.accept())
 
@@ -88,12 +105,18 @@ await page.route(`${ORIGIN}/**`, async (route) => {
   const { pathname } = new URL(request.url())
   const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
   if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: read('server/admin/index.html') })
-  if (/^\/form(-kit|-media)?\.js$/.test(pathname)) return route.fulfill({ contentType: 'text/javascript', body: read(`server/admin${pathname}`) })
+  if (/^\/form(-kit|-media|-fields)?\.js$/.test(pathname)) return route.fulfill({ contentType: 'text/javascript', body: read(`server/admin${pathname}`) })
   if (pathname === '/auth/me') return json({ authenticated: true, username: 'check' })
   if (/^\/(content\/media|examples)\//.test(pathname)) return route.fulfill({ contentType: 'image/webp', body: IMAGE })
-  if (pathname === '/api/media' && request.method() === 'GET') return json([])
-  if (pathname === '/api/media') return json(UPLOADED)
-  if (/^\/api\/media\/[a-f0-9]{64}\/thumb$/.test(pathname)) return json({ thumb: `/content/media/${UPLOADED.hash}-thumb.webp` })
+  if (pathname === '/api/media' && request.method() === 'GET') return libraryFails ? json({ message: 'caído' }, 500) : json([])
+  if (pathname === '/api/media') {
+    uploads.push(request.postDataBuffer())
+    return json(UPLOADED)
+  }
+  if (/^\/api\/media\/[a-f0-9]{64}\/thumb$/.test(pathname)) {
+    uploads.push(request.postDataBuffer())
+    return json({ thumb: `/content/media/${UPLOADED.hash}-thumb.webp` })
+  }
   let match = /^\/api\/schema\/(.+)$/.exec(pathname)
   if (match) return json(schemas[match[1]])
   match = /^\/api\/content\/([^/]+)(\/.*)?$/.exec(pathname)
@@ -152,6 +175,10 @@ for (const lang of ['en', 'es']) {
 }
 await open('visual')
 if (canonical(await save()) !== canonical(examples.visual)) fail('round-trip', 'visual')
+for (const lang of ['en', 'es']) {
+  await open('detail', null, lang)
+  if (canonical(await save()) !== canonical(examples[`detail.${lang}`]) || saved.at(-1).doc !== `detail.${lang}`) fail('round-trip', `detail ${lang}`)
+}
 
 // 2. Lists: add a step and remove it, move one down and back up.
 await open('face', 'agentic', 'en')
@@ -174,13 +201,23 @@ if ((await save()).sections[0].composition.stepsTitle !== 'How I work') fail('te
 
 // 5. Image upload: resized in the browser, stored, and written with its thumbnail and alt.
 await open('face', 'products')
-await page.setInputFiles('[data-path="composition.items.0.image"] input[type=file]', { name: 'shot.png', mimeType: 'image/png', buffer: read('public/og-image.jpg') })
+uploads.length = 0
+await page.setInputFiles('[data-path="composition.items.0.image"] input[type=file]', { name: 'shot.jpg', mimeType: 'image/jpeg', buffer: GPS_JPEG })
 await page
   .waitForFunction((hash) => document.querySelector('[data-path="composition.items.0.image"] img.sf-preview')?.getAttribute('src')?.includes(hash), UPLOADED.hash, { timeout: 10000 })
   .catch(async () => fail('image-upload', await page.textContent('[data-path="composition.items.0.image"] .sf-hint')))
 const image = (await save()).sections[1].composition.items[0].image
-const expected = { src: UPLOADED.src, thumb: `/content/media/${UPLOADED.hash}-thumb.webp`, alt: examples['site.en'].sections[1].composition.items[0].image.alt, width: 1600, height: 1000 }
+// A new image starts with an empty alternative text (spec 025, §3.8): the old one described another image.
+const expected = { src: UPLOADED.src, thumb: `/content/media/${UPLOADED.hash}-thumb.webp`, alt: '', width: 1600, height: 1000 }
 if (canonical(image) !== canonical(expected)) fail('image-upload', JSON.stringify(image))
+// The image and its thumbnail as the server received them: re-encoded by the
+// browser, with no EXIF, XMP or unknown chunk, and only Chromium's sRGB profile.
+if (uploads.length !== 2) fail('image-metadata', `${uploads.length} uploads`)
+for (const [index, bytes] of uploads.entries()) {
+  const checked = inspectWebp(new Uint8Array(bytes ?? []))
+  if (!checked.ok) fail('image-metadata', `upload ${index + 1} ${checked.reason}`)
+  if (bytes?.includes(Buffer.from('Exif')) || bytes?.includes(Buffer.from('GPS'))) fail('image-metadata', `upload ${index + 1} still carries the EXIF`)
+}
 
 if (process.argv.includes('--screenshots')) {
   mkdirSync('walkthrough', { recursive: true })
@@ -198,6 +235,48 @@ if (process.argv.includes('--screenshots')) {
   await page.screenshot({ path: 'walkthrough/admin-image.png' })
   await open('face', 'products')
 }
+
+// 5b. The detail blocks (spec 025, §3.8 and §3.10).
+await open('detail', null, 'en')
+const blocks = '[data-path="faces.security.blocks"]'
+const summaries = await page.locator(`${blocks} > ol > li > details > summary .sf-preview-text`).allTextContents()
+if (!summaries[0]?.startsWith('Pasos de un método · ')) fail('detail-preview', `the first block reads «${summaries[0]}»`)
+if (!(await page.locator(`${blocks} [data-path="faces.security.blocks.0.kind"] .sf-label`).first().textContent())?.includes('Tipo de bloque')) fail('detail-union-label')
+// An item stays open when it moves: its fold follows the item, not the position.
+await page.locator(`${blocks} > ol > li:nth-child(2) > details > summary .sf-preview-text`).click()
+await page.click(`${blocks} > ol > li:nth-child(2) > details > summary button[title="Subir"]`)
+if (!(await page.locator(`${blocks} > ol > li:nth-child(1) > details`).evaluate((node) => node.open))) fail('detail-fold-follows', 'the moved block folded')
+if (await page.locator(`${blocks} > ol > li:nth-child(2) > details`).evaluate((node) => node.open)) fail('detail-fold-follows', 'the block that took its place opened')
+await page.click(`${blocks} > ol > li:nth-child(1) > details > summary button[title="Bajar"]`)
+// The evidence box stores the image it was ticked for; a new image unticks it and empties the alt.
+await page.evaluate(() => document.querySelectorAll('#form details').forEach((node) => (node.open = true)))
+const box = '[data-path="faces.security.blocks.5.redacted"] input[type=checkbox]'
+if (await page.isChecked(box)) fail('evidence-box', 'ticked before the owner looked')
+await page.check(box)
+let evidence = (await save()).faces.security.blocks[5]
+if (evidence.redacted !== evidence.image.src) fail('evidence-box', `stored ${evidence.redacted}`)
+await page.setInputFiles('[data-path="faces.security.blocks.5.image"] input[type=file]', { name: 'shot.png', mimeType: 'image/png', buffer: read('public/og-image.jpg') })
+await page.waitForFunction((hash) => document.querySelector('[data-path="faces.security.blocks.5.image"] img.sf-preview')?.getAttribute('src')?.includes(hash), UPLOADED.hash, { timeout: 10000 }).catch(() => fail('evidence-box', 'the upload did not land'))
+await page.evaluate(() => document.querySelectorAll('#form details').forEach((node) => (node.open = true)))
+if (await page.isChecked(box)) fail('evidence-box', 'still ticked for a new image')
+evidence = (await save()).faces.security.blocks[5]
+if (evidence.image.alt !== '') fail('evidence-alt', `kept «${evidence.image.alt}» for a new image`)
+// A cleared number is absent, never 0.
+await page.fill('[data-path="faces.security.blocks.2.items.0.value"] input', '')
+if ('value' in (await save()).faces.security.blocks[2].items[0]) fail('number-clear', 'a cleared value was written')
+// A failed library request says so instead of loading forever.
+libraryFails = true
+await page.click('[data-path="faces.security.blocks.10.image"] .sf-media-actions button')
+await page.waitForSelector('[data-path="faces.security.blocks.10.image"] .sf-library .sf-error-text', { timeout: 3000 }).catch(() => fail('library-error'))
+libraryFails = false
+// An error inside a folded block opens it.
+await open('detail', null, 'en')
+validation = { ok: false, errors: [{ path: 'faces.security.blocks.7.heading', message: 'Máximo 32 caracteres (tiene 40).' }] }
+await page.click('#validate')
+await page.waitForSelector('[data-path="faces.security.blocks.7.heading"].sf-error', { state: 'attached', timeout: 3000 }).catch(() => fail('detail-error-marking'))
+if (!(await page.locator(`${blocks} > ol > li:nth-child(8) > details`).evaluate((node) => node.open))) fail('detail-error-opens', 'the folded block stayed closed')
+validation = { ok: true }
+await open('face', 'products', 'en')
 
 // 6. The server's errors mark their fields.
 validation = { ok: false, errors: [{ path: 'sections.1.composition.listTitle', message: 'Máximo 24 caracteres (tiene 30).' }] }
@@ -253,5 +332,5 @@ if (failures.length) {
   console.log(`Admin check failed:\n${failures.map((line) => `  ${line}`).join('\n')}`)
   process.exitCode = 1
 } else {
-  console.log(`Admin check passed: ${FACES.length * 2 + 5} documents round-trip, lists, template switch, text, image upload, error marking, the visits view.`)
+  console.log(`Admin check passed: ${FACES.length * 2 + 7} documents round-trip, lists, template switch, text, image upload, error marking, the detail blocks, the visits view.`)
 }

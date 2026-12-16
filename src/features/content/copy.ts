@@ -30,6 +30,22 @@ export type InterfaceCopy = {
   copyAddressLabel: string
   copied: string
   copyFailed: string
+  detailIndex: string
+  detailLinks: string
+  caseProblem: string
+  caseAction: string
+  caseResult: string
+  detailFailed: string
+  detailRetry: string
+  detailReload: string
+  // The table and the spoken summary shared by the detail charts (spec 025).
+  chartShowTable: string
+  chartHideTable: string
+  chartLabel: string
+  chartValue: string
+  chartMinimum: string
+  chartMaximum: string
+  chartHighlight: string
 }
 
 const COPY: Record<SiteLocale, InterfaceCopy> = {
@@ -55,6 +71,21 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     copyAddressLabel: 'Copy the email address',
     copied: 'Copied',
     copyFailed: 'Could not copy',
+    detailIndex: 'Detail sections',
+    detailLinks: 'Links',
+    caseProblem: 'Problem',
+    caseAction: 'Action',
+    caseResult: 'Result',
+    detailFailed: 'The additional content could not be loaded.',
+    detailRetry: 'Retry',
+    detailReload: 'Reload and retry',
+    chartShowTable: 'View as table',
+    chartHideTable: 'Hide table',
+    chartLabel: 'Label',
+    chartValue: 'Value',
+    chartMinimum: 'Minimum',
+    chartMaximum: 'Maximum',
+    chartHighlight: 'Highlighted',
   },
   es: {
     experienceLabel: 'Portafolio',
@@ -78,6 +109,21 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     copyAddressLabel: 'Copiar la dirección de correo',
     copied: 'Copiado',
     copyFailed: 'No se pudo copiar',
+    detailIndex: 'Secciones del detalle',
+    detailLinks: 'Enlaces',
+    caseProblem: 'Problema',
+    caseAction: 'Acción',
+    caseResult: 'Resultado',
+    detailFailed: 'No se pudo cargar el contenido adicional.',
+    detailRetry: 'Reintentar',
+    detailReload: 'Recargar y reintentar',
+    chartShowTable: 'Ver como tabla',
+    chartHideTable: 'Ocultar tabla',
+    chartLabel: 'Rótulo',
+    chartValue: 'Valor',
+    chartMinimum: 'Mínimo',
+    chartMaximum: 'Máximo',
+    chartHighlight: 'Destacada',
   },
 }
 

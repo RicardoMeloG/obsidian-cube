@@ -5,16 +5,21 @@
 // with a library, and `title` as the Spanish label. A field added to the
 // kernel appears here with no change to this file. Plain script, no build
 // step, like the page that loads it; it exposes window.SchemaForm. Helpers in
-// form-kit.js, the image field in form-media.js (loaded before it).
+// form-kit.js, the image field in form-media.js, numbers, the evidence box and
+// block previews in form-fields.js (all loaded before it).
 ;(function () {
   'use strict'
 
-  const { el, clone, humanize, isNullable, nonNull, isRecord, discriminator, preview, skeleton } = window.SchemaFormKit
+  const { el, clone, humanize, isNullable, nonNull, isRecord, discriminator, skeleton } = window.SchemaFormKit
+  const { legendHint, itemPreview } = window.SchemaFormFields
 
   function create(root, schema, initial, options) {
     const media = (options && options.media) || null
-    // stash: what each union held per option; open: list items unfolded.
+    // stash: what each union held per option; open: list items unfolded. Both
+    // are keyed by the item itself, not its position, so they follow it when
+    // the list is reordered or an item removed (spec 025, §3.10).
     const state = { value: clone(initial), stash: {}, open: new Set() }
+    const { keyOf, adopt } = window.SchemaFormFields.identity()
 
     const get = (path) => path.reduce((node, key) => (node === undefined || node === null ? undefined : node[key]), state.value)
     function set(path, value) {
@@ -53,17 +58,16 @@
         if (value === undefined && !required) return null
         return wrap(path, label, true, el('output', { class: 'sf-fixed', text: typeof value === 'object' ? JSON.stringify(value) : String(value) }))
       }
+      if (fieldSchema.widget === 'confirm-image') return window.SchemaFormFields.confirmImage({ get, set, remove, wrap }, fieldSchema, path, { label })
       if (fieldSchema.oneOf) return union(fieldSchema, path, { required, label })
       if (isNullable(fieldSchema)) return nullable(fieldSchema, path, label)
       if (fieldSchema.widget === 'media') return window.SchemaFormMedia.field({ get, set, remove, render, wrap, media }, fieldSchema, path, { required, label })
       if (fieldSchema.type === 'object') return group(fieldSchema, path, { required, label })
       if (fieldSchema.type === 'array') return list(fieldSchema, path, { required, label })
       if (fieldSchema.type === 'boolean') {
-        return wrap(path, label, required, el('input', { type: 'checkbox', checked: Boolean(value), onchange: (event) => set(path, event.target.checked) }))
+        return wrap(path, label, required, el('input', { type: 'checkbox', checked: Boolean(value), onchange: (event) => set(path, event.target.checked) }), fieldSchema.description)
       }
-      if (fieldSchema.type === 'number' || fieldSchema.type === 'integer') {
-        return wrap(path, label, required, el('input', { type: 'number', value: value ?? '', oninput: (event) => set(path, Number(event.target.value)) }))
-      }
+      if (fieldSchema.type === 'number' || fieldSchema.type === 'integer') return window.SchemaFormFields.number({ get, set, remove, wrap }, fieldSchema, path, { required, label })
       return text(fieldSchema, path, { required, label })
     }
 
@@ -71,19 +75,20 @@
       const value = get(path)
       // An optional field left empty is absent, as the schema expects.
       const write = (next) => (next === '' && !required ? remove(path) : set(path, next))
+      const hint = fieldSchema.description
       if (fieldSchema.enum) {
         const select = el(
           'select',
           { onchange: (event) => write(event.target.value) },
           [required ? null : el('option', { value: '', text: '—' })].concat(fieldSchema.enum.map((option) => el('option', { value: option, selected: option === value, text: option }))),
         )
-        return wrap(path, label, required, select)
+        return wrap(path, label, required, select, hint)
       }
       if (fieldSchema.widget === 'rich') {
         const area = el('textarea', { rows: 3, oninput: (event) => write(event.target.value) })
         area.value = value ?? ''
         const tags = (fieldSchema.tags || []).map((tag) => `<${tag}>`).join(' ')
-        return wrap(path, label, required, area, tags ? `Etiquetas permitidas: ${tags}` : undefined)
+        return wrap(path, label, required, area, [hint, tags ? `Etiquetas permitidas: ${tags}` : ''].filter(Boolean).join(' · ') || undefined)
       }
       if (fieldSchema.widget === 'color') {
         const input = el('input', { type: 'text', value: value ?? '', pattern: fieldSchema.pattern, oninput: (event) => {
@@ -96,7 +101,7 @@
         } })
         return wrap(path, label, required, el('span', { class: 'sf-color' }, [swatch, input]))
       }
-      return wrap(path, label, required, el('input', { type: 'text', value: value ?? '', oninput: (event) => write(event.target.value) }))
+      return wrap(path, label, required, el('input', { type: 'text', value: value ?? '', oninput: (event) => write(event.target.value) }), hint)
     }
 
     function nullable(fieldSchema, path, label) {
@@ -125,6 +130,7 @@
       if (path.length === 0) return el('div', { class: 'sf-root' }, children)
       return el('fieldset', { class: 'sf-group', 'data-path': path.join('.') }, [
         el('legend', {}, [label, required ? null : el('button', { type: 'button', class: 'sf-remove', title: 'Quitar', onclick: () => (remove(path), render()), text: 'Quitar' })]),
+        legendHint(fieldSchema),
         ...children,
       ])
     }
@@ -159,9 +165,9 @@
       const rows = items.map((item, index) => {
         const itemPath = path.concat(index)
         if (plain) return el('li', { class: 'sf-item sf-inline' }, [field(itemSchema, itemPath, { required: true, label: '' }), ...controls(index)])
-        const key = itemPath.join('.')
+        const key = keyOf(item, itemPath)
         const details = el('details', { class: 'sf-item', open: state.open.has(key), ontoggle: () => (details.open ? state.open.add(key) : state.open.delete(key)) }, [
-          el('summary', { class: 'sf-item-bar' }, [el('span', { class: 'sf-index', text: `#${index + 1}` }), el('span', { class: 'sf-preview-text', text: preview(item) }), ...controls(index)]),
+          el('summary', { class: 'sf-item-bar' }, [el('span', { class: 'sf-index', text: `#${index + 1}` }), el('span', { class: 'sf-preview-text', text: itemPreview(itemSchema, item) }), ...controls(index)]),
           field(itemSchema, itemPath, { required: true, label: itemSchema.title || '' }),
         ])
         return el('li', {}, [details])
@@ -171,13 +177,14 @@
         class: 'sf-add',
         onclick: () => {
           if (get(path) === undefined) set(path, [])
-          get(path).push(skeleton(itemSchema))
-          state.open.add(path.concat(get(path).length - 1).join('.'))
+          const added = skeleton(itemSchema)
+          get(path).push(added)
+          state.open.add(keyOf(added, path.concat(get(path).length - 1)))
           render()
         },
         text: '+ Agregar',
       })
-      return el('fieldset', { class: 'sf-group sf-list', 'data-path': path.join('.') }, [el('legend', {}, [label, el('span', { class: 'sf-count', text: ` (${items.length})` })]), el('ol', {}, rows), add])
+      return el('fieldset', { class: 'sf-group sf-list', 'data-path': path.join('.') }, [el('legend', {}, [label, el('span', { class: 'sf-count', text: ` (${items.length})` })]), legendHint(fieldSchema), el('ol', {}, rows), add])
     }
 
     // A union (the composition): a select of its options; switching keeps
@@ -186,7 +193,7 @@
       const key = discriminator(fieldSchema)
       const value = get(path)
       const current = value && fieldSchema.oneOf.find((option) => option.properties[key].const === value[key])
-      const stashKey = path.join('.')
+      const stashKey = keyOf(value, path)
       const select = el(
         'select',
         {
@@ -195,7 +202,11 @@
             if (value) stash[value[key]] = clone(value)
             const chosen = fieldSchema.oneOf.find((option) => option.properties[key].const === event.target.value)
             if (!chosen) remove(path)
-            else set(path, stash[event.target.value] || skeleton(chosen))
+            else {
+              const next = stash[event.target.value] || skeleton(chosen)
+              adopt(value, next) // the item stays open and keeps its stash
+              set(path, next)
+            }
             render()
           },
         },
@@ -210,7 +221,9 @@
         : []
       return el('fieldset', { class: 'sf-group sf-union', 'data-path': path.join('.') }, [
         el('legend', { text: fieldSchema.title || label }),
-        wrap(path.concat(key), 'Plantilla', true, select),
+        legendHint(fieldSchema),
+        // The select's label is the union's own title (spec 025, §3.10): «Tipo de bloque», «Plantilla».
+        wrap(path.concat(key), fieldSchema.title || 'Plantilla', true, select),
         ...children,
       ])
     }
@@ -223,7 +236,10 @@
         root.querySelectorAll('.sf-error').forEach((node) => node.classList.remove('sf-error'))
         for (const path of paths) {
           const node = root.querySelector(`[data-path="${CSS.escape(path)}"]`)
-          if (node) node.classList.add('sf-error')
+          if (!node) continue
+          node.classList.add('sf-error')
+          // A field inside folded items opens them, so the owner sees it (spec 025, §3.10).
+          for (let fold = node.closest('details'); fold; fold = fold.parentElement && fold.parentElement.closest('details')) fold.open = true
         }
       },
     }

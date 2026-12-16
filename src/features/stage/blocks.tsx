@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { Composition, TemplateId } from '@/kernel/compositions'
@@ -7,6 +8,7 @@ import type { ResolvedFace } from '@/kernel/visualContent'
 import type { InterfaceCopy } from '@/features/content/copy'
 import { RichText } from '@/features/content/RichText'
 import { splitTitleIntoTwoLines } from '@/features/content/splitTitle'
+import { DetailIntent } from '@/features/faces/detailIntent'
 import { cx } from '@/ui/cx'
 import { GithubMark } from './StageIcon'
 
@@ -65,6 +67,7 @@ export function SectionLabel({ children, trail }: { children: ReactNode; trail?:
 // A call to action from the content: a link when it has a target (external
 // ones open in a new tab), otherwise it opens the face's detail dialog.
 export function Cta({ cta, primary, icon, onOpenDetail }: { cta?: FaceCta; primary?: boolean; icon?: ReactNode; onOpenDetail: (trigger?: HTMLElement) => void }) {
+  const prepare = useContext(DetailIntent)
   if (!cta) return null
   const className = cx('st-button focus-ring', primary && 'st-button--primary')
   // A repository link carries the GitHub mark.
@@ -86,7 +89,14 @@ export function Cta({ cta, primary, icon, onOpenDetail }: { cta?: FaceCta; prima
     )
   }
   return (
-    <button className={className} type="button" onClick={(event) => onOpenDetail(event.currentTarget)}>
+    <button
+      className={className}
+      type="button"
+      onPointerEnter={prepare}
+      onPointerDown={prepare}
+      onFocus={prepare}
+      onClick={(event) => onOpenDetail(event.currentTarget)}
+    >
       {inner}
     </button>
   )

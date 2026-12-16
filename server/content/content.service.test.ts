@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import exampleEn from '../../public/content/site.example.en.json'
 import exampleEs from '../../public/content/site.example.es.json'
+import visualExample from '../../public/content/visual.example.json'
 import { publishRuleIssues } from '../../src/kernel/publishRules'
 import { SiteContentSchema } from '../../src/kernel/siteContent'
 import type { ContentRepository } from './content.repository'
@@ -21,6 +22,19 @@ const rules = publishRuleIssues(SiteContentSchema.parse(exampleEn)).map((issue) 
 afterEach(() => vi.unstubAllEnvs())
 
 describe('ContentService.validate', () => {
+  it.each(['development', 'production'])('warns about chart accents without blocking in %s', async (env) => {
+    vi.stubEnv('APP_ENV', env)
+    const visual = structuredClone(visualExample)
+    visual.faces.agentic.accent = '#010101'
+    visual.faces.security.accent = '#5b6472'
+    const check = await service().validate('visual', visual)
+    expect(check.ok).toBe(true)
+    expect(check.warnings?.map(({ message }) => message)).toEqual([
+      expect.stringContaining('contraste'),
+      expect.stringContaining('ΔE'),
+    ])
+  })
+
   it('blocks on the publish rules in production', async () => {
     vi.stubEnv('APP_ENV', 'production')
     const check = await service().validate('site.en', exampleEn)
