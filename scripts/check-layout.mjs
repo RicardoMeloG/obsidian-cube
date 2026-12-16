@@ -582,6 +582,86 @@ async function checkWorldContrast() {
   return failures
 }
 
+// Static article (spec 022 §7.8). Its SVG has a viewBox, so the computed font
+// size alone misses text that becomes too small when the phone scales it down.
+function measureMethodology(locale) {
+  const failures = new Set()
+  if (document.documentElement.lang !== locale) failures.add('wrong-language')
+  if (document.documentElement.scrollWidth > innerWidth) failures.add('horizontal-scroll')
+  if (!document.querySelector('main.method > h1')?.offsetWidth) failures.add('missing-article')
+  if (!document.querySelector('.loop svg text')) failures.add('missing-figure')
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const rgba = (paint) => {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = paint
+    ctx.fillRect(0, 0, 1, 1)
+    return [...ctx.getImageData(0, 0, 1, 1).data]
+  }
+  const samples = new Map()
+  for (const element of document.querySelectorAll('header *, main *, footer *')) {
+    if (![...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())) continue
+    const style = getComputedStyle(element)
+    const svg = element instanceof SVGTextElement
+    const ctm = svg && element.getScreenCTM()
+    const size = parseFloat(style.fontSize) * (ctm ? Math.hypot(ctm.c, ctm.d) : 1)
+    if (size < 12) failures.add(`font-size ${element.localName}`)
+    const paint = svg ? style.fill : style.color
+    const box = element.matches('.loop-text') ? element.previousElementSibling : null
+    const fill = box && getComputedStyle(box).fill
+    let opacity = svg ? Number(style.fillOpacity) : 1
+    for (let node = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity)
+    const key = [paint, fill, opacity, element.localName].join(' ')
+    if (!samples.has(key)) samples.set(key, { ink: rgba(paint), box: fill && rgba(fill), opacity, tag: element.localName })
+  }
+  return { samples: [...samples.values()], failures: [...failures] }
+}
+
+// Axe cannot resolve text over the gradient. The empty left margin shows its
+// whole vertical range (32 rem, then solid). Require AA at every shade; the
+// seven step labels also have the fill of their rectangles behind them.
+async function checkMethodology(browser) {
+  const failures = []
+  const composite = (rgba, bg, opacity = 1) => bg.map((value, i) => value + (rgba[i] - value) * opacity * rgba[3] / 255)
+  for (const [locale, path] of [['en', '/methodology'], ['es', '/es/metodologia']]) {
+    const context = await browser.newContext({ locale: BROWSER_LOCALE[locale] })
+    try {
+      const page = await context.newPage()
+      watchCsp(page, path)
+      const response = await page.goto(BASE + path)
+      if (!response?.ok()) failures.push(`methodology ${locale} unavailable`)
+      for (const [width, height] of [[320, 568], [768, 1024], [1366, 768], [1920, 1080]]) {
+        const where = `methodology ${locale} ${width}`
+        await page.setViewportSize({ width, height })
+        await page.evaluate(() => document.fonts.ready)
+        for (const missing of await page.evaluate(missingFonts, REQUIRED_FONTS)) failures.push(`${where} font-not-loaded ${missing}`)
+        const result = await page.evaluate(measureMethodology, locale)
+        for (const id of result.failures) failures.push(`${where} ${id}`)
+        const strip = PNG.sync.read(await page.screenshot({ clip: { x: 0, y: 0, width: 1, height } }))
+        const colors = new Set()
+        for (let i = 0; i < strip.data.length; i += 4) colors.add(strip.data.readUInt32BE(i))
+        for (const { ink, box, opacity, tag } of result.samples) {
+          for (const color of colors) {
+            const shade = [color >>> 24, (color >>> 16) & 255, (color >>> 8) & 255]
+            const background = box ? composite(box, shade) : shade
+            if (contrast(composite(ink, background, opacity), background) < AA) {
+              failures.push(`${where} contrast ${tag}`)
+              break
+            }
+          }
+        }
+        const axe = await new AxeBuilder({ page }).analyze()
+        for (const violation of axe.violations) failures.push(`${where} axe ${violation.id}`)
+      }
+    } finally {
+      await context.close()
+    }
+  }
+  console.log(`  methodology: ${failures.length} failures`)
+  return failures
+}
+
 // Behaviour (spec 010, P3 exit criteria): the detail dialog's keyboard and
 // focus contract, and the first-visit intro handing over to the interface.
 // Run without WebGL except the intro, which needs the scene to land.
@@ -593,44 +673,48 @@ async function checkBehaviour(noWebglBrowser) {
   try {
     const page = await context.newPage()
     watchCsp(page, 'behaviour dialog')
+    // Both real actions can be links. Keep the build's detail and template,
+    // giving only this isolated page a deterministic opener. Its unique name
+    // distinguishes the loaded document from the bundled defaults.
+    const file = join(resolve(reviewBuild ?? 'dist'), 'content', 'site.en.json')
+    const content = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : structuredClone(examples.en)
+    const label = 'Check dialog focus'
+    content.sections.find((face) => face.id === 'agentic').ctaPrimary = { label }
+    await page.route(`${BASE}/content/site.en.json`, (route) => route.fulfill({ json: content }))
     await page.goto(`${BASE}${AGENTIC.en}?intro=0`)
     await page.waitForSelector('.stage[data-transition="idle"]', { timeout: 60000 })
-    // A call to action without a target opens the face's detail.
-    const trigger = page.locator('.stage-content button.st-button').first()
+    const trigger = await page.locator('.stage-content').getByRole('button', { name: label, exact: true }).elementHandle({ timeout: 10000 })
     await trigger.focus()
     await page.keyboard.press('Enter')
     await page.waitForSelector('dialog[open]', { timeout: 5000 })
 
     const opened = await page.evaluate(() => {
       const dialog = document.querySelector('dialog[open]')
-      // The page behind a modal dialog is inert: a control there cannot take focus.
+      // Observe initial focus before probing the inert background.
+      const titleFocused = document.activeElement === document.getElementById(dialog.getAttribute('aria-labelledby'))
       const behind = document.querySelector('.stage-dock a')
       behind?.focus()
-      const backgroundInert = Boolean(behind) && document.activeElement !== behind
-      dialog?.querySelector('h2')?.focus()
       return {
-        modal: dialog?.matches(':modal') ?? false,
-        titleFocused: document.activeElement === document.getElementById(dialog?.getAttribute('aria-labelledby') ?? ''),
-        backgroundInert,
+        modal: dialog.matches(':modal'),
+        titleFocused,
+        backgroundInert: Boolean(behind) && document.activeElement !== behind,
         scrollLocked: document.documentElement.style.overflow === 'hidden',
       }
     })
     for (const [check, ok] of Object.entries(opened)) if (!ok) fail(`dialog-open ${check}`)
 
-    // Tab and Shift+Tab stay inside the dialog.
-    for (const keys of [['Tab'], ['Tab'], ['Shift+Tab'], ['Shift+Tab']]) {
-      await page.keyboard.press(keys[0])
-      const inside = await page.evaluate(() => Boolean(document.activeElement?.closest('dialog[open]')))
-      if (!inside) {
-        fail(`dialog-focus-escapes ${keys[0]}`)
-        break
-      }
+    // From the title, visit the first controls, then wrap both ways.
+    const controls = page.locator('dialog[open] :is(button:enabled, a[href]):visible')
+    const next = (await controls.count()) > 1 ? controls.nth(1) : controls.first()
+    for (const [key, target] of [['Tab', controls.first()], ['Tab', next], ['Shift+Tab', controls.first()], ['Shift+Tab', controls.last()], ['Tab', controls.first()]]) {
+      await page.keyboard.press(key)
+      if (!(await target.evaluate((element) => document.activeElement === element, undefined, { timeout: 5000 }))) fail(`dialog-focus-escapes ${key}`)
     }
 
     await page.keyboard.press('Escape')
     await page.waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 }).catch(() => fail('dialog-escape'))
-    const closed = await page.evaluate(() => ({
-      focusReturned: document.activeElement?.classList.contains('st-button') ?? false,
+    const closed = await trigger.evaluate((opener) => ({
+      focusReturned: document.activeElement === opener,
       backgroundRestored: !document.querySelector('main [inert]'),
       scrollRestored: document.documentElement.style.overflow !== 'hidden',
     }))
@@ -881,6 +965,7 @@ async function main() {
     }
 
     if (contentMode === 'built') {
+      found.layout.push(...(await checkMethodology(browser)))
       found.layout.push(...(await checkDegradation(browser)))
       found.layout.push(...(await checkBehaviour(browser)))
       if (args.has('--worlds')) found.layout.push(...(await checkWorldContrast()))
@@ -897,10 +982,10 @@ async function main() {
 
     if (args.has('--update-known')) {
       // A blank page is never accepted as known debt.
-      const degradation = found.layout.filter((id) => /^(degradation|behaviour|worlds|csp|matrix) /.test(id))
+      const degradation = found.layout.filter((id) => /^(degradation|behaviour|worlds|csp|matrix|methodology) /.test(id))
       if (degradation.length > 0) {
         for (const id of degradation) console.log(`FAIL ${id}`)
-        console.log('Degradation, behaviour, world contrast and matrix failures cannot be recorded as known.')
+        console.log('Degradation, behaviour, world contrast, methodology and matrix failures cannot be recorded as known.')
         process.exitCode = 1
         return
       }
