@@ -5,6 +5,7 @@ import { AdditiveBlending, CanvasTexture, Color, LinearFilter, LinearMipmapLinea
 import type { CanvasTexture as FaceTexture, Mesh, MeshBasicMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import type { FaceId } from '@/kernel/faces'
 import type { ResolvedFace } from '@/kernel/visualContent'
+import { FACE_MAP_FRAGMENT } from './faceSampling'
 import { LABEL_FALLBACK, LABEL_FAMILY, useLabelFontReady } from './labelFont'
 
 const FACE_ACCENT_SOFT = 'rgba(201, 179, 230, 0.6)'
@@ -371,8 +372,7 @@ function ShineGlints({ animate }: ShineGlintsProps) {
 // drawn small, so its 1536 px face texture is minified about six times and
 // trilinear mipmapping blends two coarse levels: the thin label blurs. A
 // negative level-of-detail bias on the shown face alone samples one level
-// finer; the other faces keep the softer, alias-free sampling. It costs no
-// pixel and no texture memory, and one shader serves all six faces.
+// finer. All six faces still share one shader and the same texture sizes.
 const SHOWN_FACE_MIP_BIAS = -1
 
 type FacePanelProps = {
@@ -396,7 +396,7 @@ function FacePanel({ position, rotation, texture, shown }: FacePanelProps) {
       shader.uniforms.mapBias = bias.current
       shader.fragmentShader = `uniform float mapBias;\n${shader.fragmentShader}`.replace(
         '#include <map_fragment>',
-        '#ifdef USE_MAP\n\tdiffuseColor *= texture2D( map, vMapUv, mapBias );\n#endif',
+        FACE_MAP_FRAGMENT,
       )
     },
     [],
@@ -417,7 +417,7 @@ function FacePanel({ position, rotation, texture, shown }: FacePanelProps) {
     </mesh>
   )
 }
-const faceProgramKey = () => 'face-mip-bias'
+const faceProgramKey = () => 'face-mip-coverage'
 
 type PremiumCubeProps = {
   activeSectionId: FaceId
