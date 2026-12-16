@@ -39,6 +39,8 @@ A face's content is one of a fixed set of templates. A template is code (a compo
 
 Alternatives: one bespoke type per face (the concept: a face cannot change its shape without code); free blocks on a grid (a page builder: no budget can prove a free layout fits, and it invites the drift `AGENTS.md` forbids). **Verified by:** the kernel schema is a discriminated union on `template`; every template has stress content in the layout check (AD-06).
 
+**Scope of AD-01 (spec 025).** The stage keeps its template and slot budgets. A call to action without a target opens a detail dialog that scrolls within its own panel. Its title, summary, points and links stay in `site.{lang}.json`. [Spec 025](../025-rich-detail-dialogs/spec.md) adds up to twelve typed blocks per face in `detail.{lang}.json` for that dialog alone. The owner orders the blocks and fills their fields. The site controls their layout.
+
 ### AD-02 Where each piece lives
 
 The existing split holds: text by language in `site.{lang}.json`, language-free presentation in `visual.json`.

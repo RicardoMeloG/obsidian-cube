@@ -184,6 +184,14 @@ A scratch page outside the repository renders the SEGURIDAD dialog with invented
 | S4 | Gates: `stressContent.mjs`, the dialog check, `checkBehaviour`'s second pass, `check-budget.mjs`'s chunk check, `budget.json` | Every gate green, including `--content=stress` with `--full` |
 | S5 | Documents: `AGENTS.md` (the styling rule's exception), `docs/visual-direction.md` (charts and images), `docs/architecture.md`, spec 011's note on the dialog, `specs/README.md` | `check:docs` |
 
+### Local build review, 2026-12-16
+
+S3 and S4 are implemented on the feature branch. S5 records the design and the styling exception in the technical documents. The repository instruction file still needs its corresponding note. The owner review and the release checks in §7 remain open.
+
+With the committed examples and the same local toolchain, the S2 build at `8b8e969` measured 587.8 KiB gzip on its heaviest page, including 346.9 KiB for the entry script. The S3 build at `92c93fb` measured 589.4 KiB including 348.4 KiB for the entry script. The total change is 1.6 KiB. The deferred script and stylesheet together measured 7.8 KiB. The first-view and performance limits stayed unchanged.
+
+In Chromium, aborting the first fetch of each resource exposed two different recovery paths. A JSON request can be repeated in place. After a lost script or stylesheet, retrying the import could keep the failed module or skip the missing styles. The visitor can now request a reload that reopens the original dialog once. The built-content check exercises both asset failures, verifies that the index is styled and closes the panel by keyboard.
+
 ## 7. Acceptance
 
 1. **Unchanged without blocks:** a document without `blocks` renders as before. S1 commits snapshot files of the dialog's DOM for each example face's detail, taken on the code before S3, and a unit test compares the dialog against them after.
