@@ -25,3 +25,10 @@ Should not trigger (near-misses):
 1. «sube el umbral del chequeo de contraste de 4,5 a 5» (a gate change, not a design decision).
 2. «traduce el resumen de Productos al español» (content).
 3. «¿por qué el presupuesto de la primera vista se pasa por 3 KiB?» (a budget investigation).
+
+## Design review exercises
+
+Run these examples when checking the instructions. Keep observations from a capture separate from properties that require measurements.
+
+- **Dock at 390 px (prompt 2).** Compare the Spanish Contact capture with the full-label requirement in `AGENTS.md`. Reject hiding a face or truncating its name. Compare keeping two rows of three with reducing the space around each icon. Verify all six names, the current-face cue, and keyboard focus. Use the layout check to determine whether the last action clears the fixed dock after scrolling. A single still cannot establish that.
+- **Security chart (prompt 4).** When the spec 025 branch is available, review the English and Spanish bar examples in its `scripts/checks/fixtures/detail-blocks.json`. Compare a decorative chart with a ranked comparison. Check that the highlighted item keeps its identity when sorted, that a zero remains visible as a printed value and that the table confirms the highlight. Measure mark and text contrast separately with the active tokens. Flag any rendering or touch behaviour that still needs a built dialog.
