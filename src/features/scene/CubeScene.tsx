@@ -180,6 +180,7 @@ export function CubeScene({
   const rigRef = useRef<Group>(null)
   // 0 = camera at the front (hero layout, intro, face change), 1 = pulled back.
   const depthRef = useRef(recede ? 1 : 0)
+  const faceFillRef = useRef(recede ? 1 : 0)
   const worldFace = sections.find((section) => section.id === activeSectionId)
   const worldId = worldFace?.worldId ?? null
   const platformGlowTexture = useMemo(
@@ -332,7 +333,7 @@ export function CubeScene({
 
   useImperativeHandle(handleRef, () => ({ enterSection, skipIntro }), [enterSection, skipIntro])
 
-  useFrame(({ clock, pointer }) => {
+  useFrame(({ clock, pointer, size }) => {
     const rig = rigRef.current
     if (!rig) {
       return
@@ -354,7 +355,13 @@ export function CubeScene({
     )
     camera.lookAt(0, cameraTargetY + (STAGE_CAMERA.targetY - cameraTargetY) * depth, 0)
 
-    rig.scale.setScalar(cubeScale)
+    // Fill the space between the columns without moving the camera or worlds.
+    // Ease back to the original size for free rotation: a diagonal corner
+    // needs more clearance above the pedestal than an upright face.
+    const aligned = recede && !drag.freeMode && !drag.freeRest
+    faceFillRef.current += (Number(aligned) - faceFillRef.current) * STAGE_EASE
+    const growth = Math.max(0, Math.min(0.28, 0.64 * (size.width / size.height) - 1))
+    rig.scale.setScalar(cubeScale * (1 + growth * faceFillRef.current))
 
     if (intro.play) {
       reportIntroPhase(introPhase(introTime))

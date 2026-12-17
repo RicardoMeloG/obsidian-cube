@@ -30,15 +30,13 @@ function drawFaceGlyph(
   ctx.translate(x, y)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  ctx.lineWidth = Math.max(2.5, s * 0.035)
+  ctx.lineWidth = Math.max(2.5, s * 0.049)
 
   // Shared double-diamond frame — outer in faint ice-white, inner in the face
   // accent. This is the constant cube grammar that ties all six faces together.
   ctx.save()
   ctx.rotate(Math.PI / 4)
-  ctx.shadowBlur = s * 0.1
-  ctx.shadowColor = accent
-  ctx.globalAlpha = 0.5
+  ctx.globalAlpha = 0.67
   ctx.strokeStyle = 'rgba(228, 239, 248, 0.82)'
   ctx.strokeRect(-74 * k, -74 * k, 148 * k, 148 * k)
   ctx.globalAlpha = 0.72
@@ -49,8 +47,6 @@ function drawFaceGlyph(
   // Inner symbol — tenue, in the face accent.
   ctx.strokeStyle = accent
   ctx.fillStyle = accent
-  ctx.shadowBlur = s * 0.16
-  ctx.shadowColor = accent
   ctx.globalAlpha = 0.88
 
   switch (sectionId) {
@@ -128,18 +124,18 @@ function getFaceLabelTypography(label: string) {
   const length = Array.from(label).length
 
   if (length >= 12) {
-    return { fontSize: 82, letterSpacing: 12 }
+    return { fontSize: 97, letterSpacing: 11 }
   }
 
   if (length >= 10) {
-    return { fontSize: 92, letterSpacing: 16 }
+    return { fontSize: 112, letterSpacing: 14 }
   }
 
   if (length >= 8) {
-    return { fontSize: 104, letterSpacing: 20 }
+    return { fontSize: 126, letterSpacing: 18 }
   }
 
-  return { fontSize: 116, letterSpacing: 28 }
+  return { fontSize: 132, letterSpacing: 22 }
 }
 
 function createFaceTexture(section: ResolvedFace, labelFontReady: boolean) {
@@ -220,7 +216,7 @@ function createFaceTexture(section: ResolvedFace, labelFontReady: boolean) {
   ctx.fillStyle = innerGlow
   ctx.fillRect(innerInset, innerInset, innerW, innerH)
 
-  drawFaceGlyph(ctx, section.id, section.accent, size * 0.5, size * 0.38, 150)
+  drawFaceGlyph(ctx, section.id, section.accent, size * 0.5, size * 0.37, 167)
 
   const faceTypography = getFaceLabelTypography(section.label)
 
@@ -229,15 +225,13 @@ function createFaceTexture(section: ResolvedFace, labelFontReady: boolean) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.letterSpacing = `${faceTypography.letterSpacing}px`
-  ctx.shadowBlur = 28
-  // Subtle per-face tint on the label glow ties the title to its accent.
-  ctx.shadowColor = section.accent
-  ctx.fillText(section.label, size * 0.5, size * 0.6)
+  // Let the strokes stand on their own at distance. Leave 56 px of clear
+  // space inside each bevel even for the longest translated labels.
+  ctx.fillText(section.label, size * 0.5, size * 0.59, innerW - 112)
 
-  ctx.shadowBlur = 0
-  ctx.fillStyle = 'rgba(220, 218, 250, 0.78)'
-  ctx.font = `400 58px ${family}`
-  ctx.letterSpacing = '20px'
+  ctx.fillStyle = 'rgba(220, 218, 250, 0.94)'
+  ctx.font = `400 74px ${family}`
+  ctx.letterSpacing = '15px'
   ctx.fillText('OBSIDIAN CUBE', size * 0.5, size * 0.69)
 
   ctx.fillStyle = FACE_ACCENT_SOFT
@@ -408,7 +402,8 @@ function FacePanel({ position, rotation, texture, shown }: FacePanelProps) {
       <meshBasicMaterial
         map={texture}
         transparent
-        opacity={0.92}
+        opacity={0.98}
+        fog={false}
         depthWrite={false}
         toneMapped={false}
         onBeforeCompile={withBias}

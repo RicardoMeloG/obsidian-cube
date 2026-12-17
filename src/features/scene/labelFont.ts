@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 // that name, and every system drew its own fallback (Arial, Helvetica).
 export const LABEL_FALLBACK = '"Helvetica Neue", Arial, sans-serif'
 export const LABEL_FAMILY = `"Instrument Sans Variable", ${LABEL_FALLBACK}`
-export const LABEL_FONT = '400 58px "Instrument Sans Variable"'
+export const LABEL_FONT = '400 74px "Instrument Sans Variable"'
 
 // True once the lettering's font can be drawn: at once when it is already
 // loaded (or there is no font loading API to wait on), otherwise when
