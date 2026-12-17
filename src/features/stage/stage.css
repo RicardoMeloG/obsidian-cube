@@ -19,7 +19,10 @@
     --hair-accent: color-mix(in srgb, var(--accent) 30%, transparent);
     --glass: color-mix(in srgb, var(--color-night-950) 66%, transparent);
     --glass-strong: color-mix(in srgb, var(--color-night-950) 80%, transparent);
-    --edge: 2.1em;
+    /* On wide desktops keep the header, columns and dock on the same edges.
+       Allow the larger column on each side of the cube and its clear space. */
+    --column-limit: clamp(36em, 28vw, 46em);
+    --edge: max(2.1em, min(40vw, 50vw - 20vh) - var(--column-limit));
     /* The veil the text sits on, now that the panels are open (spec 023). */
     --veil: color-mix(in srgb, var(--color-night-950) 82%, transparent);
     /* The audited type scale (spec 023, §3.2). */
@@ -289,8 +292,17 @@
     }
   }
 
-  /* Column caps (spec 023): on ultra-wide screens the blocks stop widening,
-     so lines stay readable; the right block keeps to the right edge. */
+  /* Pull the centred columns closer to the header. Safe alignment falls
+     back to the start when a full column needs all the available height. */
+  .stage-content > :is(.sh-left, .sh-right, .ca-list, .ca-detail, .le-console, .rd-margin, .rd-right, .ch-left) {
+    @variant desktop {
+      align-self: safe center;
+      margin-bottom: 7vh;
+    }
+  }
+
+  /* Column caps (spec 023) keep lines readable on wide screens and leave
+     room for the cube to turn between columns on smaller desktops. */
   .stage-content > :is(.sh-left, .ca-list, .cs-head, .le-left, .rd-margin, .ch-left) {
     @variant desktop {
       max-width: clamp(34em, 28vw, 44em);
@@ -301,7 +313,7 @@
     @variant desktop {
       justify-self: end;
       width: 100%;
-      max-width: clamp(36em, 28vw, 46em);
+      max-width: min(var(--column-limit), 40.4vw - var(--edge));
     }
   }
 
