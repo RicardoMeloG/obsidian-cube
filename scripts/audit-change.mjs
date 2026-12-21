@@ -1,11 +1,13 @@
-// Change audit (spec 012): before a push that changes code, two local models,
+// Change audit (specs 012, 028). Default to Codex scope/import. With --via=local, two models,
 // each on its own and without prior context, read the exact code diff the push
 // will carry and the project's rules, and report defects they can prove by
 // quoting the diff. The record goes to audit-runs/change-<hash>.json
 // (gitignored), keyed to the diff, which is what the pre-push hook checks; a
 // person or the agent verifies every finding and fixes or answers it.
 //
-//   npm run audit:change                      # HEAD against the push base
+//   npm run audit:change                      # print Codex scope for HEAD (exit 2)
+//   npm run audit:change -- --review=private/review.json
+//   npm run audit:change -- --via=local
 //   npm run audit:change -- --remote=origin --branch=main
 //   npm run audit:change -- --again           # rerun models already done
 //   AUDIT_MODELS=qwen3.8:27b,gemma4:31b       # the default pair
@@ -16,6 +18,7 @@
 //
 // Needs Ollama on 127.0.0.1:11434 with the models pulled.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { codexAudit, codexScope } from './lib/codex-review.mjs'
 import { parseEnv } from 'node:util'
 import {
   auditModels, changedPaths, classify, codeDiff, diffHash, git, ignoredPaths, mergeRuns, missingAudits, pushBase, SECRET_NAME, secretLines,
@@ -25,6 +28,9 @@ import { CUT_MARK, diffChunks } from './lib/diff-chunks.mjs'
 import { axetAudit } from './lib/axet.mjs'
 
 const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
+const via = option('via', 'codex')
+if (!['local', 'axet', 'codex'].includes(via) || process.argv.filter(arg => arg.startsWith('--via=')).length > 1 ||
+    (via !== 'codex' && option('review') !== undefined)) throw new Error('Invalid audit mode')
 const remote = option('remote', 'origin')
 const head = git('rev-parse', 'HEAD')
 const branch = option('branch', git('rev-parse', '--abbrev-ref', 'HEAD'))
@@ -38,6 +44,10 @@ if (git('status', '--porcelain', '--', ...code)) console.warn('audit:change: unc
 
 const diff = codeDiff(base, head, code)
 const hash = diffHash(diff)
+if (via === 'codex') {
+  codexAudit(codexScope(base, head, hash, code), option('review'))
+  process.exit(process.exitCode ?? 0)
+}
 
 // The diff goes in pieces small enough for both models to stay whole on the
 // GPU (gemma4:31b fits with an 8192 context): scripts/lib/diff-chunks.mjs.

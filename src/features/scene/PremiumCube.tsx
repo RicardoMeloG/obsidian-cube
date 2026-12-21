@@ -10,12 +10,16 @@ import { LABEL_FALLBACK, LABEL_FAMILY, useLabelFontReady } from './labelFont'
 
 const FACE_ACCENT_SOFT = 'rgba(201, 179, 230, 0.6)'
 
-// Per-face glyph (ADR 003) — recovered from an earlier iteration. Every face
-// keeps the shared "double-diamond" frame (the cube grammar) but carries its own
-// quiet geometric symbol in the section accent, so each face reads as distinct
-// without abandoning the obsidian language. Drawn at scale `s` (≈ the old single
-// diamond footprint); legacy coordinates were authored around ±90, so `k` maps
-// them onto the requested size.
+// Dock silhouettes on its 24-unit grid. Canvas paths keep the texture synchronous
+// and sharp at every resolution, including before the dock mounts.
+const facePaths: Record<Exclude<FaceId, 'agentic'>, string> = {
+  products: 'M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10',
+  systems: 'M3 5a9 3 0 1 0 18 0 9 3 0 1 0-18 0v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0',
+  security: 'M12 2Q8 5 4 5v8q0 6 8 9 8-3 8-9V5q-4 0-8-3ZM9 12l2 2 4-4',
+  research: 'M12 5Q10 3 7 3H4q-2 0-2 2v12q0 2 2 2h3q3 0 5 2 2-2 5-2h3q2 0 2-2V5q0-2-2-2h-3q-3 0-5 2v16',
+  contact: 'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM2 7l9 6q1 .6 2 0l9-6',
+}
+
 function drawFaceGlyph(
   ctx: CanvasRenderingContext2D,
   sectionId: FaceId,
@@ -25,98 +29,44 @@ function drawFaceGlyph(
   s: number,
 ) {
   const k = s / 90
-
   ctx.save()
   ctx.translate(x, y)
+  ctx.scale(k, k)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  ctx.lineWidth = Math.max(2.5, s * 0.049)
-
-  // Shared double-diamond frame — outer in faint ice-white, inner in the face
-  // accent. This is the constant cube grammar that ties all six faces together.
+  ctx.lineWidth = 4.4
   ctx.save()
   ctx.rotate(Math.PI / 4)
-  ctx.globalAlpha = 0.67
-  ctx.strokeStyle = 'rgba(228, 239, 248, 0.82)'
-  ctx.strokeRect(-74 * k, -74 * k, 148 * k, 148 * k)
+  ctx.strokeStyle = 'rgba(228, 239, 248, 0.55)'
+  ctx.strokeRect(-74, -74, 148, 148)
   ctx.globalAlpha = 0.72
   ctx.strokeStyle = accent
-  ctx.strokeRect(-44 * k, -44 * k, 88 * k, 88 * k)
-  ctx.restore()
-
-  // Inner symbol — tenue, in the face accent.
-  ctx.strokeStyle = accent
-  ctx.fillStyle = accent
-  ctx.globalAlpha = 0.88
-
-  switch (sectionId) {
-    case 'agentic': // mira / dirección — cruz con núcleo
-      ctx.beginPath()
-      ctx.moveTo(-94 * k, 0)
-      ctx.lineTo(94 * k, 0)
-      ctx.moveTo(0, -94 * k)
-      ctx.lineTo(0, 94 * k)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.arc(0, 0, 9 * k, 0, Math.PI * 2)
-      ctx.fill()
-      break
-    case 'products': // paquetes / releases — cajas apiladas
-      ctx.strokeRect(-58 * k, -42 * k, 116 * k, 84 * k)
-      ctx.beginPath()
-      ctx.moveTo(-36 * k, -14 * k)
-      ctx.lineTo(34 * k, -14 * k)
-      ctx.moveTo(-36 * k, 14 * k)
-      ctx.lineTo(18 * k, 14 * k)
-      ctx.stroke()
-      break
-    case 'systems': // arquitectura — dos nodos conectados
-      ctx.beginPath()
-      ctx.arc(-46 * k, -28 * k, 20 * k, 0, Math.PI * 2)
-      ctx.arc(48 * k, 30 * k, 20 * k, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.moveTo(-30 * k, -14 * k)
-      ctx.lineTo(32 * k, 16 * k)
-      ctx.stroke()
-      break
-    case 'security': // escudo con check
-      ctx.beginPath()
-      ctx.moveTo(0, -62 * k)
-      ctx.lineTo(54 * k, -36 * k)
-      ctx.lineTo(54 * k, 14 * k)
-      ctx.quadraticCurveTo(54 * k, 52 * k, 0, 70 * k)
-      ctx.quadraticCurveTo(-54 * k, 52 * k, -54 * k, 14 * k)
-      ctx.lineTo(-54 * k, -36 * k)
-      ctx.closePath()
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.moveTo(-24 * k, 2 * k)
-      ctx.lineTo(-6 * k, 22 * k)
-      ctx.lineTo(30 * k, -26 * k)
-      ctx.stroke()
-      break
-    case 'research': // pensamiento — ondas + núcleo
-      ctx.beginPath()
-      ctx.moveTo(-58 * k, 34 * k)
-      ctx.bezierCurveTo(-28 * k, -58 * k, 28 * k, -58 * k, 58 * k, 34 * k)
-      ctx.moveTo(-58 * k, -26 * k)
-      ctx.bezierCurveTo(-22 * k, 8 * k, 22 * k, 8 * k, 58 * k, -26 * k)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.arc(0, 0, 13 * k, 0, Math.PI * 2)
-      ctx.stroke()
-      break
-    case 'contact': // canal — sobre
-      ctx.strokeRect(-60 * k, -38 * k, 120 * k, 76 * k)
-      ctx.beginPath()
-      ctx.moveTo(-58 * k, -34 * k)
-      ctx.lineTo(0, 12 * k)
-      ctx.lineTo(58 * k, -34 * k)
-      ctx.stroke()
-      break
+  // Keep the original Agéntico mark. Open the inner diamond around the
+  // other five silhouettes so its sides never cross the icon.
+  if (sectionId === 'agentic') {
+    ctx.strokeRect(-44, -44, 88, 88)
+  } else {
+    const corner = new Path2D('M-50 -23V-50H-23')
+    for (let i = 0; i < 4; i++) {
+      ctx.stroke(corner)
+      ctx.rotate(Math.PI / 2)
+    }
   }
-
+  ctx.restore()
+  ctx.strokeStyle = accent
+  if (sectionId === 'agentic') {
+    ctx.globalAlpha = 0.88
+    ctx.stroke(new Path2D('M-94 0H94M0 -94V94'))
+    ctx.fillStyle = accent
+    ctx.beginPath()
+    ctx.arc(0, 0, 9, 0, Math.PI * 2)
+    ctx.fill()
+  } else {
+    ctx.scale(94 / 24, 94 / 24)
+    ctx.translate(-12, -12)
+    ctx.lineWidth = 1.4
+    ctx.stroke(new Path2D(facePaths[sectionId]))
+  }
   ctx.restore()
 }
 

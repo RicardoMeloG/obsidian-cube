@@ -30,7 +30,7 @@ The design should read as premium because it is precise, not because it is decor
 - The cube is the **persistent focal element** of the entire experience, always visible at screen center on desktop.
 - The cube is not a one-shot portal. Selecting a face updates the composition around it in place; the cube does not disappear, navigate, or fade out.
 - The cube rotates on drag and snaps to the selected face on click. Audio cues stay subtle and gesture-driven.
-- All six faces share the same frame: inset bevel, corner brackets, double-diamond, section label, "OBSIDIAN CUBE" subtitle, three accent dots. Inside the frame each face carries its own accent color and a quiet inner glyph in that accent (ADR 003). The frame, bevel, brackets and typography never change per face.
+- All six faces share the same frame: inset bevel, corner brackets, double-diamond, section label, "OBSIDIAN CUBE" subtitle, three accent dots. Inside the frame each face carries its own accent color and the silhouette of its dock icon in that accent (ADR 003). Agéntico keeps its cross and core. The inner diamond opens around the box, database, checked shield, open book and envelope. The frame, bevel, brackets and typography never change per face.
 - Per-face accents (from `visual.json`, defaults in `public/content/visual.example.json`): agentic violet `#b89ad9` ("violeta propio", spec 023), products copper `#c08b5a`, systems steel blue `#8bb4dd`, security mint `#89d6c7`, research lavender `#9fa9ef`, contact sand `#f0d2b4`. The accent marks the eyebrow, the section labels, the icons and the primary button; the title stays one colour (its second line in italic).
 - Material direction: deep obsidian (`#010208`), high metalness (≈0.92), low-to-mid roughness (≈0.13), strong clearcoat. Edges should catch a clean top rim highlight; the underside should bathe in violet underglow.
 - Avoid postprocessing that creates instability.
@@ -106,7 +106,7 @@ Surface rules (for the composition's blocks; spec 023, which supersedes the glas
 - Panels are open: no glass, border, blur or shadow. The text sits on the scene over a radial veil of the night colour that fades before the panel's edge; contrast is measured over the real scene (`scripts/check-stage-contrast.mjs`).
 - Repeated items (proofs, steps, catalog entries, ledger lines, channels) are rows separated by a hairline, not boxes. A featured item, a callout or a selected entry is marked by a 2 px rule on its left in the accent.
 - Chips are text: dot-separated, in the tertiary colour. Numbers are tabular figures in the accent, without a circle. A status is a word in its colour, not a badge.
-- Icons are line icons at 16 px with a 1.5 px stroke, in the accent, with no tile, border or circle; the AGENTIC face's icon is its own cube glyph, not Sparkles. Brand logos keep their shapes.
+- Icons are line icons at 16 px with a 1.5 px stroke, in the accent, with no tile, border or circle; the AGENTIC face's icon is its own cube glyph, not Sparkles. Activating a dock item lifts and enlarges its icon briefly, then settles it in place. Skip this motion when reduced motion is requested. Brand logos keep their shapes.
 - Repeated rows share one interaction model and visual grammar.
 - The top bar's links and the dock keep their glass: they are controls over the scene, not reading surfaces, so the panel rule does not reach them (spec 023, §3.3).
 
@@ -166,6 +166,18 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 - No bounce effects.
 - No permanent distracting motion.
 - With reduced motion, keep each world in a static pose without pointer parallax, including in the art gallery. Leave manual rotation and face selection available.
+
+### Press feedback
+
+- Every enabled button and link must visibly respond when pressed, even if the pointer was already hovering. Include icon-only controls, text links, the dock, dialogs, contact rows, email and external links. Keep the hit area, layout and focus indicator stable.
+- Show a brief change in brightness while held. On the interactive site, a short tap or keyboard activation also gets a smooth release (220 ms, ease-out, at most 3% compression). With reduced motion use brightness alone. Keep the script-free pages CSS-only.
+- Let the browser handle mail, new tabs, modifier keys and navigation immediately. Reserve loading indicators for actual pending work. Disabled controls stay quiet.
+
+### Pending actions
+
+- A mail or external link gives its icon a single short movement and opens immediately. A face change uses the dock selection and cube turn. Keep the previous language visible until its replacement arrives, then fade the translated content in place.
+- Block duplicate submissions immediately while work is pending. Swap the icon for a fine ring after 140 ms so fast actions skip it. Keep labels and dimensions stable. Use the face accent on dark surfaces and dark ink on filled buttons. Reduced motion keeps the ring still.
+- Put the ring where the visitor is waiting. An open dialog keeps its summary and close control available while extra content loads. The art view can show the ring behind the transition once its veil is dark. Restore controls on success, cancellation or failure. Confirm a successful clipboard write with a check mark.
 
 ## Harmony Rules
 

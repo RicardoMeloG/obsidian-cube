@@ -51,6 +51,134 @@
       );
   }
 
+  /* A shared ring swaps with the icon in its existing grid cell. Delay
+     only the visual cue, never the action or its duplicate guard. */
+  .stage :is(.ch-copy, button[type="submit"])[aria-busy] {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+  }
+
+  .ch-copy > svg,
+  button[aria-busy]::after {
+    grid-area: 1 / 1;
+  }
+
+  button[aria-busy] > svg,
+  button[aria-busy]::after {
+    transition: opacity 130ms ease-out;
+  }
+
+  button[aria-busy]::after, .busy-ring {
+    content: "";
+    place-self: center;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  .stage-locale button::after, .ch-copy::after {
+    color: var(--accent);
+  }
+
+  button[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .stage-locale button {
+    position: relative;
+    transition: color 130ms ease-out, background 180ms;
+  }
+
+  .stage-locale button::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  .stage-locale button[aria-busy="true"] {
+    /* Override the locale's Tailwind text utility only during the swap. */
+    color: transparent !important;
+    transition-delay: 140ms;
+  }
+
+  button[aria-busy="true"] > svg {
+    opacity: 0;
+    transition-delay: 140ms;
+  }
+
+  .detail-dialog .busy-ring {
+    position: absolute;
+    top: calc(0.6rem + 14px);
+    right: calc(0.6rem + 50px);
+  }
+
+  button[aria-busy="true"]::after, .busy-ring {
+    opacity: 1;
+    transition: opacity 130ms ease-out 140ms;
+    animation: busy-spin 800ms linear infinite;
+  }
+
+  @starting-style {
+    .busy-ring { opacity: 0; }
+  }
+
+  @keyframes busy-spin {
+    to { transform: rotate(1turn); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage-locale button, button[aria-busy] > svg,
+    button[aria-busy]::after, .busy-ring {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* Detail and verification stay modal until the exit finishes. Fade the
+     stationary backdrop on the same curve so a quick dismissal can reverse
+     both transitions from their current positions. */
+  dialog[open],
+  dialog[open]::backdrop {
+    transition-property: opacity, translate, scale, width, max-height;
+    transition-duration: 320ms, 320ms, 320ms, 180ms, 180ms;
+    transition-timing-function: cubic-bezier(0.25, 0.55, 0.25, 1);
+  }
+
+  @starting-style {
+    dialog[open],
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+
+    dialog[open] {
+      translate: 0 0.875rem;
+      scale: 0.98;
+    }
+  }
+
+  dialog[open][data-closing],
+  dialog[open][data-closing]::backdrop {
+    opacity: 0;
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.32, 0, 0.22, 1);
+  }
+
+  dialog[open][data-closing] {
+    translate: 0 0.875rem;
+    scale: 0.98;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog[open],
+    dialog[open]::backdrop {
+      transition: none !important;
+    }
+  }
+
   /* The canvas fills its box: React Three Fiber writes an inline size, hence
      !important. touch-action: none, or mobile browsers treat a drag on the
      cube as a page scroll and cancel the rotation. */

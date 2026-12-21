@@ -12,7 +12,7 @@ type RawDetail = { locale?: unknown; faces?: Partial<Record<FaceId, { blocks?: u
 const requests = new Map<SiteLocale, Promise<RawDetail | null>>()
 
 async function fetchDetail(locale: SiteLocale): Promise<RawDetail | null> {
-  const response = await fetch(`/content/detail.${locale}.json`, { cache: 'no-store' })
+  const response = await fetch(`/content/detail.${locale}.json`, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
   // Until a document is published the host returns either 404 or index.html.
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`Detail request failed (${response.status})`)

@@ -24,6 +24,7 @@ export type InterfaceCopy = {
   artWorlds: string
   contactLink: string
   githubLink: string
+  viewCode: string
   linkedinLink: string
   // The copy button beside CONTACT's e-mail channel (2026-12-04).
   copyAddress: string
@@ -35,6 +36,7 @@ export type InterfaceCopy = {
   caseProblem: string
   caseAction: string
   caseResult: string
+  detailLoading: string
   detailFailed: string
   detailRetry: string
   detailReload: string
@@ -65,6 +67,7 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     artLabel: 'Art mode: the background alone',
     artWorlds: 'Backgrounds',
     contactLink: 'Email',
+    viewCode: 'View code on GitHub',
     githubLink: 'GitHub',
     linkedinLink: 'LinkedIn',
     copyAddress: 'Copy',
@@ -76,6 +79,7 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     caseProblem: 'Problem',
     caseAction: 'Action',
     caseResult: 'Result',
+    detailLoading: 'Loading details…',
     detailFailed: 'The additional content could not be loaded.',
     detailRetry: 'Retry',
     detailReload: 'Reload and retry',
@@ -103,6 +107,7 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     artLabel: 'Modo arte: el fondo a solas',
     artWorlds: 'Fondos',
     contactLink: 'Correo',
+    viewCode: 'Ver código en GitHub',
     githubLink: 'GitHub',
     linkedinLink: 'LinkedIn',
     copyAddress: 'Copiar',
@@ -114,6 +119,7 @@ const COPY: Record<SiteLocale, InterfaceCopy> = {
     caseProblem: 'Problema',
     caseAction: 'Acción',
     caseResult: 'Resultado',
+    detailLoading: 'Cargando detalles…',
     detailFailed: 'No se pudo cargar el contenido adicional.',
     detailRetry: 'Reintentar',
     detailReload: 'Recargar y reintentar',

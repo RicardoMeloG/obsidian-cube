@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 const require = createRequire(import.meta.url)
 const { headerValues, headersFunctionCode, IMMUTABLE, REVALIDATE } = require('../../infra/edge/security-headers.cjs') as {
   headerValues: (headers: unknown) => Record<string, string>
-  headersFunctionCode: (headers: unknown) => string
+  headersFunctionCode: (headers: unknown, enabled?: boolean) => string
   IMMUTABLE: string
   REVALIDATE: string
 }
@@ -62,10 +62,34 @@ describe('edge security headers', () => {
     }
   })
 
+  it('keeps the contact availability probe and submission responses out of browser caches (spec 027)', () => {
+    const code = headersFunctionCode(securityHeaders)
+    for (const status of [200, 202, 400, 429, 503]) {
+      const out = run(code, { 'cache-control': { value: 'no-store' } }, '/api/contact', status)
+      expect(out['cache-control']?.value).toBe('no-store')
+    }
+  })
+
   it('never lets a browser keep an error (dt-13)', () => {
     const code = headersFunctionCode(securityHeaders)
     expect(run(code, {}, '/assets/missing.js', 404)['cache-control']).toBeUndefined()
     expect(run(code, { 'cache-control': { value: 'max-age=600' } }, '/.env', 403)['cache-control']).toBeUndefined()
+  })
+
+  it('limits the Turnstile exception to the enabled Contact challenge document', () => {
+    const code = headersFunctionCode(securityHeaders, true)
+    const widget = run(code, {}, '/contact-check.html')
+    expect(widget['x-frame-options'].value).toBe('SAMEORIGIN')
+    const policy = widget['content-security-policy'].value
+    expect(policy).toContain("frame-ancestors 'self'")
+    expect(policy).toContain("script-src 'self' https://challenges.cloudflare.com;")
+    expect(policy).toContain('frame-src https://challenges.cloudflare.com')
+    expect(policy).toContain("connect-src 'self'")
+    for (const path of ['/index.html', '/es/contacto.html', '/api/contact', '/contact-check.html.js']) {
+      expect(run(code, {}, path)['content-security-policy'].value).not.toContain('cloudflare')
+    }
+    expect(run(headersFunctionCode(securityHeaders), {}, '/contact-check.html')['x-frame-options'].value).toBe('DENY')
+    expect(Buffer.byteLength(code)).toBeLessThan(10 * 1024)
   })
 
   it('fits the CloudFront Functions size limit (10 KB)', () => {

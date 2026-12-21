@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 
-// Code: a change here needs an audit of its diff by the local models.
+// Code: a change here needs an audit of its diff by an approved reviewer.
 const CODE = [
   /^src\//,
   /^server\//,
@@ -116,19 +116,19 @@ export function pushBase(head, remote = 'origin', remoteRef = '') {
   return EMPTY_TREE
 }
 
-export function changedPaths(base, head) {
-  const out = git('diff', '--name-only', '--diff-filter=ACMRT', base, head)
-  return out ? out.split('\n') : []
+export function changedPaths(base, head, { includeDeleted = true } = {}) {
+  const out = git('diff', '--name-only', '-z', '--no-renames', includeDeleted ? '--diff-filter=ACDMRT' : '--diff-filter=ACMRT', base, head)
+  return out.split('\0').filter(Boolean)
 }
 
 // Fixed prefixes, so a diff.noprefix or diff.mnemonicPrefix setting cannot
 // change the file names addedLines reads.
-const DIFF = ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/']
+const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-renames', '--full-index', '--src-prefix=a/', '--dst-prefix=b/']
 export const fullDiff = (base, head) => git(...DIFF, base, head)
 
 export function codeDiff(base, head, codePaths) {
   if (codePaths.length === 0) return ''
-  return git(...DIFF, base, head, '--', ...codePaths)
+  return git('--literal-pathspecs', ...DIFF, base, head, '--', ...codePaths)
 }
 
 export function messages(base, head) {
@@ -156,7 +156,7 @@ export function privateIdentities(list) {
 export function ignoredPaths(paths) {
   if (paths.length === 0) return []
   try {
-    return execFileSync('git', ['check-ignore', '--no-index', '--stdin'], { input: paths.join('\n'), encoding: 'utf8' }).split('\n').filter(Boolean)
+    return execFileSync('git', ['check-ignore', '--no-index', '-z', '--stdin'], { input: paths.join('\0') + '\0', encoding: 'utf8' }).split('\0').filter(Boolean)
   } catch (error) {
     if (error.status === 1) return [] // nothing ignored
     throw error

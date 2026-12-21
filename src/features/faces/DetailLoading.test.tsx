@@ -76,11 +76,11 @@ describe('the optional content of the detail dialog', () => {
     opener.focus()
     opener.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
     expect(prefetch).toHaveBeenCalledTimes(3)
-    expect(fetchJson).toHaveBeenCalledExactlyOnceWith('/content/detail.en.json', { cache: 'no-store' })
+    expect(fetchJson).toHaveBeenCalledExactlyOnceWith('/content/detail.en.json', { cache: 'no-store', signal: expect.any(AbortSignal) })
     expect(load).not.toHaveBeenCalled()
 
     await act(async () => open('en'))
-    expect(host.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(host.querySelector('.busy-ring[aria-busy="true"]')?.getAttribute('aria-label')).toBe(copy.detailLoading)
     expect(host.textContent).toContain('Initial summary')
     expect(load).not.toHaveBeenCalled()
 

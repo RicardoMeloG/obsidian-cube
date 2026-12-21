@@ -7,6 +7,7 @@ import * as acm from 'aws-cdk-lib/aws-certificatemanager'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { GitHubDeployRole } from './github-deploy-role'
+import { ContactForm } from './contact-form'
 import { MatchLogReceiver } from './match-log-receiver'
 import { VisitLogs } from './visit-logs'
 import { WafSampleCollector } from './waf-sample-collector'
@@ -16,7 +17,7 @@ import { WafSampleCollector } from './waf-sample-collector'
 // a viewer-response function, because the flat-rate Free plan does not allow
 // custom response headers policies (spec 014, D-7).
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- a CommonJS module shared with edgeHeaders.test.ts; a CommonJS package loads it with require
-const { headersFunctionCode } = require('../edge/security-headers.cjs') as { headersFunctionCode: (headers: unknown) => string }
+const { headersFunctionCode } = require('../edge/security-headers.cjs') as { headersFunctionCode: (headers: unknown, contactEnabled: boolean) => string }
 const { CLEAN_PATHS_CODE } = require('../edge/clean-paths.cjs') as { CLEAN_PATHS_CODE: string }
 const { VIEWER_IP_CODE } = require('../edge/viewer-ip.cjs') as { VIEWER_IP_CODE: string }
 const securityHeaders = JSON.parse(readFileSync(join(__dirname, '..', 'security-headers.json'), 'utf8')) as unknown
@@ -50,10 +51,12 @@ export class StaticSiteStack extends cdk.Stack {
       ],
     })
 
+    const contactFlag = this.node.tryGetContext('contactForm')
+    const contactEnabled = contactFlag === true || contactFlag === 'true'
     const securityHeadersFunction = new cloudfront.Function(this, 'SecurityHeadersFunction', {
       comment: 'Security headers of infra/security-headers.json; drops Server (spec 014, D-7)',
       runtime: cloudfront.FunctionRuntime.JS_2_0,
-      code: cloudfront.FunctionCode.fromInline(headersFunctionCode(securityHeaders)),
+      code: cloudfront.FunctionCode.fromInline(headersFunctionCode(securityHeaders, contactEnabled)),
     })
 
     // www to the bare domain, and clean paths (ADR 009): infra/edge/clean-paths.cjs.
@@ -92,31 +95,46 @@ export class StaticSiteStack extends cdk.Stack {
           ? (JSON.parse(rawMatchLogOrigins) as string[])
           : rawMatchLogOrigins
 
+    const additionalBehaviors: Record<string, cloudfront.BehaviorOptions> = {}
     let matchLog: MatchLogReceiver | undefined
-    let matchLogBehavior: Record<string, unknown> = {}
-    if (matchLogOrigins) {
-      matchLog = new MatchLogReceiver(this, 'MatchLog', { allowedOrigins: matchLogOrigins })
-      // The viewer's address for the receiver's per-IP brake: infra/edge/viewer-ip.cjs.
+    if (matchLogOrigins || contactEnabled) {
+      // Both receivers need the actual viewer IP, even when just one is on.
       const viewerIp = new cloudfront.Function(this, 'ViewerIp', {
-        comment: 'Passes the viewer address to the match log receiver (spec 016, D-1)',
+        comment: contactEnabled
+          ? 'Passes the viewer address to the API receivers (specs 016, 027)'
+          : 'Passes the viewer address to the match log receiver (spec 016, D-1)',
         runtime: cloudfront.FunctionRuntime.JS_2_0,
         code: cloudfront.FunctionCode.fromInline(VIEWER_IP_CODE),
       })
-      matchLogBehavior = {
-        additionalBehaviors: {
-          '/api/iron-bastion/*': {
-            origin: matchLog.origin,
-            // HTTPS_ONLY: a redirect would drop the POST body
-            viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
-            allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-            cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-            originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-            functionAssociations: [
-              { function: viewerIp, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
-              { function: securityHeadersFunction, eventType: cloudfront.FunctionEventType.VIEWER_RESPONSE },
-            ],
-          },
-        },
+      const receiver = (origin: cloudfront.IOrigin): cloudfront.BehaviorOptions => ({
+        origin,
+        // HTTPS_ONLY: a redirect would drop the POST body. The origin checks
+        // methods because CloudFront allows POST only in the full method set.
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+        allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+        originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+        functionAssociations: [
+          { function: viewerIp, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+          { function: securityHeadersFunction, eventType: cloudfront.FunctionEventType.VIEWER_RESPONSE },
+        ],
+      })
+      if (matchLogOrigins) {
+        matchLog = new MatchLogReceiver(this, 'MatchLog', { allowedOrigins: matchLogOrigins })
+        additionalBehaviors['/api/iron-bastion/*'] = receiver(matchLog.origin)
+      }
+      if (contactEnabled) {
+        if (!siteDomains?.length || !certificateArn) throw new Error('contactForm needs siteDomains and certificateArn')
+        if (!/^arn:aws:wafv2:us-east-1:\d{12}:global\/webacl\/[^/]+\/[^/]+$/.test(webAclArn ?? '')) {
+          throw new Error('contactForm needs the CloudFront webAclArn')
+        }
+        const contact = new ContactForm(this, 'ContactForm', {
+          siteDomains,
+          sitekey: this.node.tryGetContext('turnstileSitekey'),
+          sender: this.node.tryGetContext('contactSender'),
+          recipient: this.node.tryGetContext('contactRecipient'),
+        })
+        additionalBehaviors['/api/contact'] = receiver(contact.origin)
       }
     }
 
@@ -124,7 +142,7 @@ export class StaticSiteStack extends cdk.Stack {
       comment: 'Obsidian Cube portfolio',
       ...customDomain,
       ...(webAclArn ? { webAclId: webAclArn } : {}),
-      ...matchLogBehavior,
+      additionalBehaviors,
       defaultRootObject: 'index.html',
       // Pay as you go serves from the cheapest edges only; a flat-rate plan does
       // not support price classes and removes the setting (spec 014).

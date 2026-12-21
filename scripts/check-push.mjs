@@ -13,6 +13,8 @@ import {
   pushBase, SECRET_NAME, secretLines, ZERO,
 } from './lib/push-gate.mjs'
 
+import { codexPath, codexScope, validCodexReview } from './lib/codex-review.mjs'
+
 const remote = process.argv[2] || 'origin'
 const input = readFileSync(0, 'utf8')
 const problems = []
@@ -29,8 +31,9 @@ for (const line of input.split(/\r?\n/).filter(Boolean)) {
   }
   if (paths.length === 0) continue
 
-  for (const path of ignoredPaths(paths)) problems.push(`${where}: ${path} matches an ignore rule (.gitignore or .git/info/exclude); remove it from the commits`)
-  for (const path of paths.filter((p) => SECRET_NAME.test(p))) problems.push(`${where}: ${path} is named like a key, database or environment file`)
+  const present = changedPaths(base, localSha, { includeDeleted: false })
+  for (const path of ignoredPaths(present)) problems.push(`${where}: ${path} matches an ignore rule (.gitignore or .git/info/exclude); remove it from the commits`)
+  for (const path of present.filter((p) => SECRET_NAME.test(p))) problems.push(`${where}: ${path} is named like a key, database or environment file`)
   for (const { file, text } of secretLines(fullDiff(base, localSha))) {
     problems.push(`${where}: ${file} adds a line that looks like a secret: ${text.trim().slice(0, 60)}`)
   }
@@ -47,8 +50,17 @@ for (const line of input.split(/\r?\n/).filter(Boolean)) {
       problems.push(`${where}: ${record} is not valid JSON; run the audit again`)
     }
     const missing = missingAudits(done, models, { standIn: !process.env.AUDIT_MODELS })
-    if (missing.length) {
-      problems.push(`${where}: ${level}: ${code.length} code file(s) changed and no audit of this exact diff by ${missing.join(', ')}${process.env.AUDIT_MODELS ? '' : ', nor by aXet with models of two providers'}. Run: npm run audit:change${process.env.AUDIT_MODELS ? '' : ' (or with -- --via=axet)'}, then verify every finding`)
+    let reviewed = false
+    if (missing.length && !process.env.AUDIT_MODELS && existsSync(codexPath(hash))) {
+      try {
+        const review = JSON.parse(readFileSync(codexPath(hash), 'utf8'))
+        reviewed = validCodexReview(review, codexScope(base, localSha, hash, code))
+      } catch {
+        problems.push(where + ': unreadable Codex review or rules')
+      }
+    }
+    if (missing.length && !reviewed) {
+      problems.push(`${where}: ${level}: ${code.length} code file(s) changed and no audit of this exact diff by ${missing.join(', ')}${process.env.AUDIT_MODELS ? '' : ', nor by Codex (spec 028) or aXet with two providers'}. Run: npm run audit:change${process.env.AUDIT_MODELS ? ' -- --via=local' : ' then import with -- --review=<file>'}, then verify every finding`)
     }
   }
   if (major.length && !namesSpec(messages(base, localSha))) {

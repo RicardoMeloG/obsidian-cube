@@ -35,14 +35,25 @@ type DetailDialogProps = {
 // the panel, Escape and a click on the backdrop close it, the page scroll is
 // locked, and on close focus returns to the control that opened it.
 export function DetailDialog({ detail, source, faceLabel, closeLabel, onClose, restoreFocusRef }: DetailDialogProps) {
-  const { dialogRef, titleRef } = useFocusTrap(onClose, restoreFocusRef)
+  const { dialogRef, titleRef } = useFocusTrap(dismiss, restoreFocusRef)
+
+  // Keep the native modal and its focus trap until the fade has finished.
+  // A change to reduced motion can cancel it. With no motion, close at once.
+  async function dismiss() {
+    const dialog = dialogRef.current
+    if (!dialog || dialog.dataset.closing) return
+    dialog.dataset.closing = 'true'
+    const animations = dialog.getAnimations?.()
+    if (animations?.length) await Promise.allSettled(animations.map((animation) => animation.finished))
+    if (dialog.isConnected) onClose()
+  }
 
   // A click on the backdrop reaches the dialog itself, outside its box.
   function handleClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target !== event.currentTarget) return
     const box = event.currentTarget.getBoundingClientRect()
     const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
-    if (!inside) onClose()
+    if (!inside) void dismiss()
   }
 
   return (
@@ -52,7 +63,7 @@ export function DetailDialog({ detail, source, faceLabel, closeLabel, onClose, r
       ref={dialogRef}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        void dismiss()
       }}
       onClick={handleClick}
     >
@@ -60,7 +71,7 @@ export function DetailDialog({ detail, source, faceLabel, closeLabel, onClose, r
         className="focus-ring absolute top-[0.6rem] right-[0.6rem] grid size-11 cursor-pointer place-items-center rounded-full border border-violet-300/22 bg-night-950/78 font-[inherit] text-dialog-close text-ink-50/78"
         type="button"
         aria-label={closeLabel}
-        onClick={onClose}
+        onClick={dismiss}
       >
         <span aria-hidden="true">×</span>
       </button>
@@ -147,7 +158,7 @@ function BlockRegion({ source, hasLinks, onRetry }: RegionProps & { onRetry: () 
   )
   return (
     <ErrorBoundary key={current.id} label="Detail blocks" fallback={fallback}>
-      <Suspense fallback={<div aria-busy="true" />}>
+      <Suspense fallback={<div className="busy-ring" role="status" aria-label={copy.detailLoading} aria-busy="true" style={{ color: source.accent }} />}>
         <AvailableBlocks source={source} hasLinks={hasLinks} current={current} />
       </Suspense>
     </ErrorBoundary>

@@ -1,0 +1,188 @@
+/* Contact follows the same open-column rhythm as the other faces. The form
+   sits opposite the channel list and moves below it in the reading layout. */
+@reference "../../../index.css";
+
+@layer components {
+  .contact-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-group);
+    background: radial-gradient(ellipse 80% 70% at 50% 50%, var(--veil) 35%, transparent 85%);
+
+    @variant stacked {
+      margin-top: 1.125rem;
+    }
+
+    @variant desktop {
+      grid-column: 8 / -1;
+      align-self: safe center;
+      justify-self: end;
+      width: 100%;
+      max-width: min(var(--column-limit), 40.4vw - var(--edge));
+      max-height: 100%;
+      padding: 0.5em;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+  }
+
+  .contact-form h3 {
+    font: 500 1.7em/1.1 var(--font-display);
+    color: var(--accent);
+  }
+
+  .contact-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-group);
+
+    @variant phone {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .contact-form label {
+    display: grid;
+    gap: 0.35em;
+    font-size: var(--fs-control);
+    font-weight: 600;
+  }
+
+  .contact-form :is(input, textarea) {
+    width: 100%;
+    min-width: 0;
+    padding: 0.55em 0.75em;
+    border-radius: 0.5em;
+    border: 1px solid var(--hair-accent);
+    background: var(--glass);
+    color: var(--ink);
+    font: 400 max(16px, var(--fs-body))/1.35 var(--font-sans);
+    transition: border-color 180ms;
+  }
+
+  .contact-form :is(input, textarea):focus {
+    border-color: var(--accent);
+  }
+
+  .contact-form textarea {
+    resize: vertical;
+    min-height: 5em;
+
+    @variant desktop {
+      resize: none;
+      height: clamp(5em, 14vh, 10em);
+    }
+  }
+
+  .contact-form p {
+    font-size: var(--fs-control);
+    color: var(--ink-3);
+  }
+
+  /* Keep a measurable viewport for Turnstile while the automatic check
+     runs, without taking any space or focus from the form. */
+  .contact-check {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(29rem, 100vw - 1.5rem);
+    max-height: calc(100dvh - 2rem);
+    padding: clamp(1rem, 4vw, 1.5rem);
+    border: 1px solid var(--hair-accent);
+    border-radius: 1rem;
+    background: var(--color-night-800);
+    color: var(--ink);
+    color-scheme: dark;
+  }
+
+  .contact-check:not([open]) {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 0.875rem;
+    scale: 0.98;
+    pointer-events: none;
+  }
+
+  .contact-check[open] {
+    display: grid;
+    gap: 1.25rem;
+    height: fit-content;
+  }
+
+  .contact-check::backdrop {
+    background: color-mix(in srgb, var(--color-obsidian-950) 78%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .contact-check h4 {
+    outline: none;
+    font: 500 1.6rem/1.15 var(--font-display);
+    color: var(--accent);
+  }
+
+  .contact-check iframe {
+    display: block;
+    color-scheme: normal;
+    width: 100%;
+    border: 0;
+  }
+
+  .contact-form button {
+    display: inline-flex;
+    justify-self: start;
+    align-items: center;
+    gap: 1em;
+    min-height: 44px;
+    padding: 0 1.15em;
+    border: 0;
+    border-radius: 0.7em;
+    background: var(--accent);
+    color: var(--color-night-950);
+    font-size: var(--fs-control);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 180ms, opacity 160ms;
+  }
+
+  .contact-check button {
+    justify-self: end;
+    background: transparent;
+    border: 1px solid var(--hair-accent);
+    color: var(--ink);
+  }
+
+  .contact-form button:hover:not([aria-disabled="true"]) {
+    transform: translateY(-1px);
+  }
+
+  .contact-form button[type="submit"] > span {
+    grid-area: 1 / 1;
+  }
+
+  .contact-form button[type="submit"] > svg,
+  .contact-form button[type="submit"]::after {
+    grid-area: 1 / 2;
+  }
+
+  .contact-form [role="status"] > span {
+    display: inline-block;
+    transition: opacity 160ms, translate 160ms;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.15em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact-form [role="status"] > span {
+      transition: none !important;
+    }
+  }
+
+  .contact-form [role='status'] {
+    min-height: 2.8em;
+    color: var(--ink);
+  }
+}

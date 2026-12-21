@@ -10,18 +10,17 @@
     "synth": "cdk synth",
     "diff": "cdk diff",
     "deploy": "cdk deploy",
-    "bootstrap": "cdk bootstrap",
-    "prepare:cdk": "node scripts/prepare-cdk.mjs"
+    "bootstrap": "cdk bootstrap"
   },
-  "//": "Self-contained CDK project: its own node_modules + TypeScript (6.0, like the app, but its own copy). Run `npm run prepare:cdk` then `npm ci` inside infra/.",
+  "//": "Self-contained CDK project: its own node_modules + TypeScript (6.0, like the app, but its own copy). Run `npm ci` inside infra/.",
   "devDependencies": {
     "@types/node": "~22.20.5",
-    "aws-cdk": "^2.1149.0",
+    "aws-cdk": "2.1151.0",
     "ts-node": "^10.9.2",
     "typescript": "~6.0.2"
   },
   "dependencies": {
-    "aws-cdk-lib": "file:.vendor/aws-cdk-lib-2.275.0.tar",
+    "aws-cdk-lib": "2.279.0",
     "constructs": "^10.8.1"
   }
 }

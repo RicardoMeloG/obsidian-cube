@@ -1,21 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { MINIMATCH, patchArchive, verifySource } from './prepare-cdk.mjs'
+import { resolve } from 'node:path'
 const require = createRequire(import.meta.url)
 
-test('rejects a CDK source whose checksum is not the pinned upstream checksum', () => {
-  assert.throws(() => verifySource(Buffer.from('untrusted source')), /integrity mismatch/)
-})
-
-test('rejects an archive without the expected manifest and bundled dependency', () => {
-  assert.throws(() => patchArchive(Buffer.alloc(1024)), /layout changed/)
-})
-
 // The first minimatch clear of the advisories of 2026-12-02. A floor of the
-// test's own: the pin may move up with the script, never below this.
+// test's own, independent of the bundled version.
 const MINIMATCH_FLOOR = '11.0.8'
 const atLeast = (version, floor) => {
   const [a, b] = [version, floor].map((value) => value.split('.').map(Number))
@@ -23,13 +13,20 @@ const atLeast = (version, floor) => {
   return true
 }
 
-test('CDK resolves the patched minimatch installed by npm', () => {
-  const cdkRoot = dirname(require.resolve('aws-cdk-lib/package.json'))
-  const minimatch = require.resolve('minimatch/package.json', { paths: [cdkRoot] })
-  const version = JSON.parse(readFileSync(minimatch, 'utf8')).version
-  assert.equal(version, MINIMATCH)
+const cdk = createRequire(require.resolve('aws-cdk-lib/package.json'))
+const schema = createRequire(cdk.resolve('@aws-cdk/cloud-assembly-schema'))
+
+test('CDK resolves a patched minimatch', () => {
+  const { version } = cdk('minimatch/package.json')
   assert.ok(atLeast(version, MINIMATCH_FLOOR), `minimatch ${version} is below ${MINIMATCH_FLOOR}`)
 })
+
+for (const [name, resolver] of [['CDK', cdk], ['cloud assembly schema', schema]]) {
+  test(`${name} resolves a patched semver`, () => {
+    const { version } = resolver('semver/package.json')
+    assert.ok(atLeast(version, '7.8.6'), `semver ${version} is below 7.8.6`)
+  })
+}
 
 test('the minimatch floor compares versions by number', () => {
   assert.equal(atLeast('11.0.10', MINIMATCH_FLOOR), true)

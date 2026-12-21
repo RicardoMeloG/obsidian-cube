@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { RefObject } from 'react'
 
-function tabStops(dialog: HTMLDialogElement) {
+function tabStops(dialog: HTMLElement) {
   return Array.from(dialog.querySelectorAll<HTMLElement>('button, a[href], [tabindex]')).filter(
     (node) =>
       node.tabIndex >= 0 &&
@@ -15,7 +15,7 @@ function tabStops(dialog: HTMLDialogElement) {
 // The title is the initial boundary in either direction. A section heading,
 // on the other hand, is a starting point *between* controls, not a tab stop.
 // Let the browser move from it until the next Tab would leave the dialog.
-function wrapTab(event: KeyboardEvent, dialog: HTMLDialogElement, title: HTMLElement | null) {
+export function wrapTab(event: KeyboardEvent, dialog: HTMLElement, title: HTMLElement | null) {
   const stops = tabStops(dialog)
   const active = document.activeElement
   if (active && active !== title && dialog.contains(active)) {

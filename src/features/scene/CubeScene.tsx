@@ -21,30 +21,19 @@ import { PremiumCube } from './PremiumCube'
 import { VectorWorldStage } from './vector-worlds/VectorWorldStage'
 import { IntroSparks } from './intro/IntroSparks'
 import { LandingRing } from './intro/LandingRing'
-import {
-  INTRO,
-  RETURN_TURN,
-  beamLevel,
-  fallOffset,
-  fallTurn,
-  introPhase,
-  platformGlowLevel,
-  turnAngle,
-} from './intro/introTimeline'
+import { INTRO, beamLevel, fallOffset, fallTurn, introPhase, platformGlowLevel } from './intro/introTimeline'
 import type { IntroPhase } from './intro/introTimeline'
 
 export type CubeSceneHandle = {
   enterSection: (sectionId: FaceId) => void
-  skipIntro: () => void
 }
 
-// First-visit intro (specs/009-cube-intro). `play` runs the fall and its two
-// invitation turns; without it, `returnTurn` gives a visitor who has not dragged
-// the cube yet one invitation turn shortly after load. `freezeAt` (development)
-// stops the intro clock at that second.
+// A skip can happen before the lazy scene mounts. Keep it in the plan so the
+// first frame already knows whether to land straight on the selected face.
 export type CubeIntroConfig = {
   play: boolean
-  returnTurn: boolean
+  reducedMotion: boolean
+  skipped: boolean
   freezeAt: number | null
 }
 
@@ -105,12 +94,9 @@ const _tiltEuler = new Euler()
 const _tiltQuat = new Quaternion()
 const _introEuler = new Euler()
 const _introQuat = new Quaternion()
-const _turnQuat = new Quaternion()
-const _yAxis = new Vector3(0, 1, 0)
 
 // Camera pulled back for the stage layout, and how fast it travels there.
 const STAGE_CAMERA = { z: 12.8, y: 0.62, targetY: 0.06 }
-const STAGE_EASE = 0.075
 
 const PLATFORM_GLOW_OPACITY = 0.85
 const PLATFORM_CORE_OPACITY = 1
@@ -178,7 +164,7 @@ export function CubeScene({
   recede = false,
 }: CubeSceneProps) {
   const rigRef = useRef<Group>(null)
-  // 0 = camera at the front (hero layout, intro, face change), 1 = pulled back.
+  // 0 = camera at the front (hero layout, face change), 1 = pulled back.
   const depthRef = useRef(recede ? 1 : 0)
   const faceFillRef = useRef(recede ? 1 : 0)
   const worldFace = sections.find((section) => section.id === activeSectionId)
@@ -205,25 +191,19 @@ export function CubeScene({
     spinAxis: new Vector3(0, 1, 0), // axis of the last drag step (for inertia)
   })
   const pointerSmoothRef = useRef({ x: 0, y: 0 })
-  // Intro clock: starts on the first rendered frame (the scene may arrive later
-  // than the DOM). `quiet` stops the invitation turns once the visitor acts.
+  // The intro clock starts on the first rendered frame, after the DOM loads.
   const introRef = useRef({
     start: -1,
+    idleStart: 0,
     time: 0,
-    skipped: false,
     phase: (intro.play ? 'hold' : 'done') as IntroPhase,
-    quiet: false,
     engaged: false,
   })
-  const [sparksMounted, setSparksMounted] = useState(intro.play)
+  const [sparksMounted, setSparksMounted] = useState(intro.play && !intro.skipped)
   const platformGlowRef = useRef<MeshBasicMaterial>(null)
   const platformCoreRef = useRef<MeshBasicMaterial>(null)
   const beamRef = useRef<MeshBasicMaterial>(null)
   const getIntroTime = useCallback(() => introRef.current.time, [])
-  const introTurns = useMemo(
-    () => (intro.play ? [INTRO.firstTurn, INTRO.secondTurn] : intro.returnTurn ? [RETURN_TURN] : []),
-    [intro.play, intro.returnTurn],
-  )
   const { camera, gl } = useThree()
   const getThree = useThree((state) => state.get)
 
@@ -306,7 +286,6 @@ export function CubeScene({
     drag.freeRest = false
     drag.active = false
     drag.spinAngle = 0
-    introRef.current.quiet = true
     onCursorModeChange('default')
     void playCubeTransitionSound()
     onSectionEnter(sectionId)
@@ -323,17 +302,9 @@ export function CubeScene({
     [onIntroPhase],
   )
 
-  // Jump to the final state: cube at rest on its face, particles gone.
-  const skipIntro = useCallback(() => {
-    const state = introRef.current
-    if (!intro.play || state.skipped || state.phase === 'done') return
-    state.skipped = true
-    reportIntroPhase('done')
-  }, [intro.play, reportIntroPhase])
+  useImperativeHandle(handleRef, () => ({ enterSection }), [enterSection])
 
-  useImperativeHandle(handleRef, () => ({ enterSection, skipIntro }), [enterSection, skipIntro])
-
-  useFrame(({ clock, pointer, size }) => {
+  useFrame(({ clock, pointer, size }, delta) => {
     const rig = rigRef.current
     if (!rig) {
       return
@@ -342,12 +313,17 @@ export function CubeScene({
     const drag = dragRef.current
     const t = clock.getElapsedTime()
     const introState = introRef.current
-    if (introState.start < 0) introState.start = t
+    const firstFrame = introState.start < 0
+    if (firstFrame) introState.start = t
     const elapsed = t - introState.start
-    introState.time = intro.freezeAt ?? (introState.skipped ? Math.max(elapsed, INTRO.end) : elapsed)
+    introState.time = intro.skipped ? INTRO.end : intro.freezeAt ?? elapsed
     const introTime = introState.time
 
-    const depth = (depthRef.current += ((recede ? 1 : 0) - depthRef.current) * STAGE_EASE)
+    // Keep the same damping per second across refresh rates. Limit the
+    // first step after a suspended frame, and leave manual dragging alone.
+    const frames = Math.min(3, delta * 60)
+    const travel = intro.reducedMotion ? 1 : 1 - 0.925 ** frames
+    const depth = (depthRef.current += (Number(recede) - depthRef.current) * travel)
     camera.position.set(
       cameraPosition[0],
       cameraPosition[1] + (STAGE_CAMERA.y - cameraPosition[1]) * depth,
@@ -359,12 +335,11 @@ export function CubeScene({
     // Ease back to the original size for free rotation: a diagonal corner
     // needs more clearance above the pedestal than an upright face.
     const aligned = recede && !drag.freeMode && !drag.freeRest
-    faceFillRef.current += (Number(aligned) - faceFillRef.current) * STAGE_EASE
+    faceFillRef.current += (Number(aligned) - faceFillRef.current) * travel
     const growth = Math.max(0, Math.min(0.28, 0.64 * (size.width / size.height) - 1))
     rig.scale.setScalar(cubeScale * (1 + growth * faceFillRef.current))
 
     if (intro.play) {
-      reportIntroPhase(introPhase(introTime))
       const glow = platformGlowLevel(introTime)
       if (platformGlowRef.current) platformGlowRef.current.opacity = Math.min(1, PLATFORM_GLOW_OPACITY * glow)
       if (platformCoreRef.current) platformCoreRef.current.opacity = Math.min(1, PLATFORM_CORE_OPACITY * glow)
@@ -379,11 +354,25 @@ export function CubeScene({
         rig.position.y = cubeBaseY + fallOffset(introTime)
         rig.quaternion.copy(_introQuat).multiply(FACE_QUATERNION[activeSectionId])
         drag.target.copy(rig.quaternion)
+        reportIntroPhase(introPhase(introTime))
         return
       }
     }
 
-    rig.position.y = cubeBaseY + (effects.idle ? Math.sin(t * 0.72) * 0.035 : 0)
+    // Even if frames were dropped, finish the turn before revealing the name.
+    // A returning visitor also starts on the requested face, without a spin.
+    if (firstFrame || introState.phase === 'hold' || introState.phase === 'fall') {
+      // Leave one quiet beat for the name to fade in before idle motion resumes.
+      introState.idleStart = elapsed + (intro.play && !intro.skipped ? 1 : 0)
+      rig.position.y = cubeBaseY
+      rig.quaternion.copy(FACE_QUATERNION[activeSectionId])
+      drag.target.copy(rig.quaternion)
+      if (intro.play) reportIntroPhase(introPhase(introTime))
+      return
+    }
+    if (intro.play) reportIntroPhase(introPhase(introTime))
+    const idleTime = Math.max(0, elapsed - introState.idleStart)
+    rig.position.y = cubeBaseY + (effects.idle ? Math.sin(idleTime * 0.72) * 0.035 : 0)
 
     // Quaternion trackball. While dragging, drag.target follows the finger (set in
     // continueDrag). On release it coasts with inertia, then settles into FREE REST,
@@ -412,20 +401,16 @@ export function CubeScene({
       // Resting: the active face's canonical orientation, plus a subtle tilt
       // toward the pointer (the cube "looks at" the cursor). Desktop/tablet only.
       const sp = pointerSmoothRef.current
-      sp.x += (pointer.x - sp.x) * 0.06
-      sp.y += (pointer.y - sp.y) * 0.06
+      if (idleTime > 0) {
+        sp.x += (pointer.x - sp.x) * 0.06
+        sp.y += (pointer.y - sp.y) * 0.06
+      }
       const tiltYaw = sp.x * (isNarrow ? 0 : isStackedFrame ? 0.2 : 0.24)
       const tiltPitch = -sp.y * (isNarrow ? 0 : isStackedFrame ? 0.1 : 0.12)
       _tiltEuler.set(tiltPitch, tiltYaw, 0)
       _tiltQuat.setFromEuler(_tiltEuler)
       drag.target.copy(FACE_QUATERNION[activeSectionId]).premultiply(_tiltQuat)
-      // Invitation turn toward the next face and back, until the visitor acts.
-      const turn = introState.quiet ? 0 : turnAngle(introTime, introTurns)
-      if (turn !== 0) {
-        _turnQuat.setFromAxisAngle(_yAxis, turn)
-        drag.target.premultiply(_turnQuat)
-      }
-      slerpFactor = 0.12
+      slerpFactor = intro.reducedMotion ? 1 : 1 - 0.88 ** frames
     }
 
     rig.quaternion.slerp(drag.target, slerpFactor)
@@ -504,7 +489,6 @@ export function CubeScene({
     event.stopPropagation?.()
 
     const introState = introRef.current
-    introState.quiet = true
     if (!introState.engaged) {
       introState.engaged = true
       onEngaged?.()

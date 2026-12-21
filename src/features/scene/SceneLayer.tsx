@@ -55,10 +55,10 @@ export function SceneLayer({ sections, plan, webglAvailable }: SceneLayerProps) 
       setArtPaused(false)
     }
   }, [artMode])
-  // Stage layout: the cube recedes while the visitor reads, and comes forward
-  // during the intro, a face change, or when the visitor takes it.
+  // A direct link lands at reading depth. The camera should already be still
+  // when the name appears. Exploring and changing faces still bring it forward.
   const recede = useExperience(
-    (state) => state.layout === 'stage' && !state.explore && state.intro !== 'pending' && state.transition !== 'exiting',
+    (state) => state.layout === 'stage' && !state.explore && (plan.reducedMotion || state.transition !== 'exiting'),
   )
   const handleRef = useRef<CubeSceneHandle | null>(null)
   // Stage layout: a press that brings the receded cube forward only starts
@@ -68,10 +68,11 @@ export function SceneLayer({ sections, plan, webglAvailable }: SceneLayerProps) 
   const intro = useMemo<CubeIntroConfig>(
     () => ({
       play: plan.play,
-      returnTurn: !plan.play && plan.showHint && !plan.reducedMotion,
+      reducedMotion: plan.reducedMotion,
+      skipped: introSkipped,
       freezeAt: import.meta.env.DEV && typeof window !== 'undefined' ? readFreezeAt(window.location.search) : null,
     }),
-    [plan],
+    [plan, introSkipped],
   )
 
   // A requested face: the scene turns the cube and reports it on landing. If
@@ -82,10 +83,6 @@ export function SceneLayer({ sections, plan, webglAvailable }: SceneLayerProps) 
     if (handleRef.current) handleRef.current.enterSection(requestedFace)
     else store.dispatch({ type: 'faceEntered', face: requestedFace })
   }, [requestedFace, store])
-
-  useEffect(() => {
-    if (introSkipped) handleRef.current?.skipIntro()
-  }, [introSkipped])
 
   // The cube's call, with the bubble that invites the first click.
   useEffect(() => {

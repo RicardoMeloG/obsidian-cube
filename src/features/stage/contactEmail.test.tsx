@@ -79,6 +79,11 @@ describe('the top bar\'s «Correo»', () => {
     onContact: () => {},
   }
 
+  it('disables contemplation when the active face has no enabled world', () => {
+    const html = renderToStaticMarkup(<StageTop {...props} onContemplate={undefined} />)
+    expect(html).toMatch(/<button class="stage-explore focus-ring" type="button" disabled/)
+  })
+
   it('is a mailto link, in the same tab, when CONTACT has an e-mail channel', () => {
     const html = renderToStaticMarkup(<StageTop {...props} contactHref="mailto:owner@example.com" />)
     expect(html).toMatch(/<a class="stage-link focus-ring" href="mailto:owner@example.com">/)
@@ -188,6 +193,21 @@ describe('CopyAddress', () => {
     act(() => vi.advanceTimersByTime(2000))
     expect(status()).toBe('')
     expect(shown()).toBe('Copiar')
+  })
+
+  it('indicates a pending write and ignores repeats until it completes', async () => {
+    let resolve!: () => void
+    const writeText = vi.fn(() => new Promise<void>(done => { resolve = done }))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const button = mount()
+    act(() => button.click())
+    expect(button.getAttribute('aria-busy')).toBe('true')
+    expect(shown()).toBe('Copiar')
+    act(() => button.click())
+    expect(writeText).toHaveBeenCalledTimes(1)
+    await act(async () => resolve())
+    expect(button.getAttribute('aria-busy')).toBe('false')
+    expect(shown()).toBe('Copiado')
   })
 
   it('copies again on a second click and keeps one message', async () => {

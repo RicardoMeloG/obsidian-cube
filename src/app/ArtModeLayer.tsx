@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import type { ComponentProps, CSSProperties } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { FaceId } from '@/kernel/faces'
 import type { WorldId } from '@/kernel/worlds'
 import { WORLD_LABELS } from '@/kernel/worlds'
+import { wrapTab } from '@/features/faces/useFocusTrap'
 import type { InterfaceCopy } from '@/features/content/copy'
-import { ArtModeCanvas } from '@/features/scene/ArtModeCanvas'
+import { ErrorBoundary } from '@/lib/ErrorBoundary'
+import type { ArtModeCanvas } from '@/features/scene/ArtModeCanvas'
 import { cx } from '@/ui/cx'
 import './artMode.css'
 
@@ -113,6 +115,14 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
     setPhase((current) => (current === 'on' || current === 'covering' ? 'leaving' : current))
   }, [])
 
+  // A disabled world or a renderer that never becomes ready must not
+  // leave the visitor under an opaque veil.
+  useEffect(() => {
+    if (phase !== 'covering' || worldReady || pendingFace) return
+    const timer = window.setTimeout(leave, 10000)
+    return () => window.clearTimeout(timer)
+  }, [phase, worldReady, pendingFace, viewFace, leave])
+
   const show = useCallback(
     (next: FaceId) => {
       if (phase !== 'on' || next === viewFace) return
@@ -124,8 +134,10 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
   )
 
   useEffect(() => {
-    if (phase !== 'on' && phase !== 'covering') return
+    if (phase === 'off') return
     const onKey = (event: KeyboardEvent) => {
+      const layer = layerRef.current
+      if (event.key === 'Tab' && layer) wrapTab(event, layer, layer)
       if (event.key === 'Escape') leave()
       if (phase !== 'on' || (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')) return
       const index = worlds.findIndex((world) => world.face === viewFace)
@@ -173,7 +185,9 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
     >
       {showArt && (
         <div className="art-mode__canvas" aria-hidden="true">
-          <ArtModeCanvas key={current.worldId} worldId={current.worldId} face={current.face} accent={current.accent} onReady={handleWorldReady} />
+          <ErrorBoundary label="Art mode" fallback={null} onError={leave}>
+            <ArtCanvas key={current.worldId} worldId={current.worldId} face={current.face} accent={current.accent} onReady={handleWorldReady} />
+          </ErrorBoundary>
         </div>
       )}
 
@@ -208,9 +222,21 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
       <p className="art-mode__signature" aria-hidden={phase !== 'on'}>
         {fullName}
       </p>
-      <div className={cx('art-mode__veil', veilDark && 'art-mode__veil--dark')} aria-hidden="true" />
+      <div className={cx('art-mode__veil', veilDark && 'art-mode__veil--dark')} aria-hidden="true">
+        {phase === 'covering' && veilDone && !worldReady && <span className="busy-ring" style={{ color: current?.accent }} />}
+      </div>
     </div>
   )
+}
+
+// Load the extra camera and renderer behind the veil. A fresh entry
+// creates a fresh lazy type so a rejected request cannot strand the stage.
+function ArtCanvas(props: ComponentProps<typeof ArtModeCanvas>) {
+  const [Canvas] = useState(() => lazy(async () => ({
+    default: (await import('@/features/scene/ArtModeCanvas')).ArtModeCanvas,
+  })))
+  // Keep the lazy type above the boundary when the first render suspends.
+  return <Suspense fallback={null}><Canvas {...props} /></Suspense>
 }
 
 function useVeilMs() {

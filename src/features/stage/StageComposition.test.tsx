@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { interfaceCopy } from '@/features/content/copy'
 import { slotValues, TEMPLATE_BUDGETS } from '@/kernel/publishRules'
 import { getDefaultSiteContent, normalizeSections } from '@/kernel/siteContent'
 import { getDefaultVisualContent, resolveSections } from '@/kernel/visualContent'
@@ -18,6 +19,31 @@ describe('stage compositions', () => {
   for (const locale of ['en', 'es'] as const) {
     const content = getDefaultSiteContent(locale)
     const faces = resolveSections(normalizeSections(content.sections, locale), getDefaultVisualContent())
+
+    it(`labels the featured repository in ${locale} without adding a second link`, () => {
+      const face = structuredClone(faces.find((item) => item.composition.template === 'showcase')!)
+      if (face.composition.template !== 'showcase') throw new Error('Missing showcase')
+      const { featured } = face.composition
+      const copy = interfaceCopy(locale)
+      const render = () => {
+        const root = document.createElement('div')
+        root.innerHTML = renderToStaticMarkup(<StageComposition face={face} counter="01 / 06" onOpenDetail={() => {}} copy={copy} />)
+        return root.querySelector('.sh-featured')!
+      }
+      expect(render().querySelector('.sh-repo')).toBeNull()
+      featured.chips = []
+      featured.text = '<span><b>3</b> demos</span> <span><b>2</b> tests</span>'
+      const project = render()
+      expect(project.matches('a[target="_blank"][rel="noreferrer"]')).toBe(true)
+      expect(project.getAttribute('href')).toBe(featured.href)
+      expect(project.querySelector('a')).toBeNull()
+      expect(project.querySelector('p')?.textContent).toBe('3 demos 2 tests')
+      expect(project.querySelector('.sh-repo')?.textContent).toBe(copy.viewCode)
+      featured.href = 'https://github.com.example.org/demo'
+      expect(render().querySelector('.sh-repo')).toBeNull()
+      delete featured.href
+      expect(render().querySelector('.sh-repo, .sh-featured__go')).toBeNull()
+    })
 
     for (const face of faces) {
       it(`show every text slot of ${face.composition.template} (${face.id}, ${locale})`, () => {

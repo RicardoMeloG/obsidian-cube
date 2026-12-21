@@ -24,7 +24,7 @@ describe('flat-rate Free plan', () => {
 
   it('sets the security headers with the viewer-response function', () => {
     expect(stack).toContain('FunctionEventType.VIEWER_RESPONSE')
-    expect(stack).toContain('headersFunctionCode(securityHeaders)')
+    expect(stack).toContain('headersFunctionCode(securityHeaders, contactEnabled)')
   })
 
   it('caps the public match log receiver so a flood cannot starve the kill switch (dt-10)', () => {

@@ -31,7 +31,8 @@ const CLEAN_PATHS_CODE = `function handler(event) {
   // Empty segments out: '//' and a trailing slash collapse.
   var uri = '/' + request.uri.split('/').filter(function (part) { return part !== ''; }).join('/');
   if (uri === '/') uri = '/index.html';
-  else if (uri.lastIndexOf('.') <= uri.lastIndexOf('/')) uri = uri + '.html';
+  // With no dedicated API behavior the static capability file disables the form.
+  else if (uri !== '/api/contact' && uri.lastIndexOf('.') <= uri.lastIndexOf('/')) uri = uri + '.html';
   request.uri = uri;
   return request;
 }`

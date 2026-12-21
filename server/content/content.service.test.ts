@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { promises as fs } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import exampleEn from '../../public/content/site.example.en.json'
 import exampleEs from '../../public/content/site.example.es.json'
@@ -19,7 +20,36 @@ function service() {
 
 const rules = publishRuleIssues(SiteContentSchema.parse(exampleEn)).map((issue) => issue.message)
 
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+describe('ContentService.publish', () => {
+  it('uses the parsed document for every destination, while raw drafts stay editable', async () => {
+    vi.stubEnv('APP_ENV', 'production')
+    const write = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined)
+    const repo = { isAvailable: () => true, insertVersion: vi.fn(), upsertDraft: vi.fn() }
+    const content = new ContentService(repo as unknown as ContentRepository)
+    const raw = { locale: 'es', draftNote: 'internal', faces: { agentic: { blocks: [], note: 'draft' } } }
+    const clean = { locale: 'es', faces: { agentic: { blocks: [] } } }
+    await content.saveDraft('detail.es', raw)
+    expect(repo.upsertDraft).toHaveBeenCalledWith('detail.es', raw)
+    expect(await content.validate('detail.es', raw)).toEqual({ ok: true })
+    await content.publish('detail.es', raw)
+    expect(JSON.parse(String(write.mock.calls[0][1]))).toEqual(clean)
+    expect(repo.insertVersion).toHaveBeenCalledWith('detail.es', clean)
+    expect(repo.upsertDraft).toHaveBeenLastCalledWith('detail.es', clean)
+  })
+
+  it.each([['detail.es', 'en'], ['detail.en', 'es']] as const)('refuses the wrong language in %s', async (id, locale) => {
+    const write = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined)
+    const data = { locale, faces: {} }
+    expect(await service().validate(id, data)).toMatchObject({ ok: false, errors: [{ path: 'locale' }] })
+    await expect(service().publish(id, data)).rejects.toThrow()
+    expect(write).not.toHaveBeenCalled()
+  })
+})
 
 describe('ContentService.validate', () => {
   it.each(['development', 'production'])('warns about chart accents without blocking in %s', async (env) => {

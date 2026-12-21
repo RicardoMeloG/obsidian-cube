@@ -133,6 +133,13 @@ describe('MediaStore', () => {
     await expect(media.storeThumb(image.hash, riff([vp8x(0, 320, 200), vp8(320, 200), ['XMP ', [1, 2]]]))).rejects.toThrow(/no se guarda/)
   })
 
+  it('does not offer an otherwise valid image with a legacy thumbnail carrying metadata', async () => {
+    const media = store()
+    const image = await media.storeImage(example)
+    writeFileSync(path.join(dir, image.hash + '-thumb.webp'), riff([vp8x(0, 320, 200), vp8(320, 200), ['EXIF', [1, 2]]]))
+    expect((await media.list())[0].problem).toMatch(/Miniatura: .*EXIF/)
+  })
+
   it('the library marks a file stored before the check that fails it now', async () => {
     const media = store()
     const old = riff([vp8x(0, 640, 480), vp8(640, 480), ['EXIF', [1, 2, 3, 4]]])

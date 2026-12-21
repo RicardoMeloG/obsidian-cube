@@ -222,25 +222,26 @@
     grid-template-rows: minmax(0, 1fr);
     gap: 1.25em;
     transition:
-      opacity 420ms var(--ease-obsidian),
-      filter 420ms var(--ease-obsidian),
-      scale 520ms var(--ease-obsidian),
+      opacity 400ms ease-in-out,
+      translate 400ms ease-in-out,
       visibility 0s linear;
+
+    @variant stacked {
+      transition-duration: 200ms;
+    }
   }
 
   .stage-content > * {
     pointer-events: auto;
     min-height: 0;
-    animation: stage-rise 640ms var(--ease-obsidian) both;
-    animation-delay: calc(var(--i, 0) * 90ms + 60ms);
+    /* Keep the delay constant through the switch back to idle. */
+    animation: stage-rise 390ms var(--ease-obsidian) both;
+    animation-delay: calc(var(--i, 0) * 50ms);
   }
 
-  .stage[data-transition='exiting'] .stage-content,
-  .stage[data-explore] .stage-content {
+  .stage[data-transition='exiting'] .stage-content {
     opacity: 0;
-    filter: blur(6px);
-    scale: 0.985;
-    pointer-events: none;
+    translate: 0 -0.6em;
   }
 
   .stage[data-explore] .stage-content > * {
@@ -250,22 +251,17 @@
   /* Exploring, the content (and the dock, below) leaves for good once faded:
      hidden, so neither takes the keyboard while the visitor holds the cube. */
   .stage[data-explore] .stage-content {
+    opacity: 0;
     visibility: hidden;
     transition:
-      opacity 420ms var(--ease-obsidian),
-      filter 420ms var(--ease-obsidian),
-      scale 520ms var(--ease-obsidian),
-      visibility 0s linear 420ms;
-  }
-
-  .stage[data-transition='entering'] .stage-content > * {
-    animation-delay: calc(var(--i, 0) * 90ms + 140ms);
+      opacity 400ms var(--ease-obsidian),
+      visibility 0s linear 400ms;
   }
 
   @keyframes stage-rise {
     from {
       opacity: 0;
-      transform: translate3d(0, 0.9em, 0);
+      transform: translate3d(0, 0.8em, 0);
     }
     to {
       opacity: 1;
@@ -298,6 +294,14 @@
     @variant desktop {
       align-self: safe center;
       margin-bottom: 7vh;
+    }
+  }
+
+  /* These two unpadded headings share a row with other blocks. Distribute
+     only its spare height, keeping the lower band in its original track. */
+  .stage-content > :is(.cs-head, .le-left) {
+    @variant desktop {
+      align-content: safe center;
     }
   }
 

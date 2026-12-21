@@ -73,6 +73,14 @@ For implementation, run the repository checks in `AGENTS.md` and these visual ch
 - Check the actual coverage in `scripts/check-layout.mjs`. Use axe separately on any changed state it misses, especially the open dialog.
 - If this checkout includes spec 019's performance check, follow its triggers in `AGENTS.md` for scene, shell and first-view changes.
 
+### Press feedback review
+
+Check [Press feedback](../../../docs/visual-direction.md#press-feedback) on every changed button or link. Include Contact’s email and GitHub actions, a header link, a row, an inline link and a button. Compare hover with pointer down, then test a quick tap and Enter (also Space on buttons). Look for a visible response, a smooth return and stable focus. Repeat with reduced motion and check disabled controls.
+
+In a local browser test, inspect the pressed style before releasing and sample the release animation immediately after activation. Intercept outbound clicks in the test only, after checking that the app left the default action intact. Do not launch a mail client or send a message.
+
+Review [pending actions](../../../docs/visual-direction.md#pending-actions) with both fast and deliberately delayed responses. Verify that a second activation cannot repeat a pending operation, the ring stays within the original control, and cancellation or failure allows another attempt. Check a slow dialog, clipboard confirmation, language switching with a draft and the art mode veil. For external links check the icon movement and the absence of a waiting state.
+
 ## Charts and evidence in detail dialogs
 
 The owner accepted spec 025 on 2026-12-12. Its design is approved. Check §6 and the current code before claiming any feature is available. At acceptance, S1 and S2 covered the kernel and admin on the feature branch. Rendering, gates and the update to `docs/visual-direction.md` are separate stages.

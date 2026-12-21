@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FaceId } from '@/kernel/faces'
 import type { FaceDetail } from '@/kernel/siteContent'
 import { resolveSections } from '@/kernel/visualContent'
@@ -18,6 +18,8 @@ import { CubeNudge } from '@/features/navigation/CubeNudge'
 import { RotateHint } from '@/features/navigation/RotateHint'
 import { SceneLayer } from '@/features/scene/SceneLayer'
 import { StageView } from '@/features/stage/StageView'
+import { ErrorBoundary } from '@/lib/ErrorBoundary'
+import { pressFeedback } from '@/ui/pressFeedback'
 import { hasWebGL } from '@/lib/hasWebGL'
 import { useViewportSize } from '@/lib/useViewportSize'
 import { LAYOUT_QUERIES, useLayoutMode } from '@/styles/layoutModes'
@@ -29,6 +31,7 @@ import './shell.css'
 
 // A separate entry keeps the renderer, schema and styles out of the first view.
 const importBlocks = () => import('@/features/faces/DetailBlocks')
+const ContactForm = lazy(() => import('@/features/stage/templates/ContactForm'))
 // A browser can cache a rejected module URL. Vite can also skip a failed
 // stylesheet on a second import. Never show an unstyled partial result.
 let bundle: ReturnType<typeof importBlocks> | undefined
@@ -93,7 +96,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
   const explore = useExperience((state) => state.explore)
   const nudge = useExperience((state) => state.nudge)
   const artMode = useExperience((state) => state.artMode)
-  const { content, ready, locale, sections, setLocale } = useSiteContent()
+  const { content, ready, locale, pendingLocale, sections, setLocale } = useSiteContent()
   const visual = useVisualContent()
   const copy = interfaceCopy(locale)
   const viewport = useViewportSize()
@@ -106,7 +109,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
     store.dispatch({ type: 'layoutChanged', layout: stacked ? 'hero' : 'stage' })
   }, [stacked, store])
 
-  useFaceTransition()
+  useFaceTransition(plan.reducedMotion)
   useIntroLifecycle(plan)
   useCubeNudge()
   useFaceUrl(activeFace, explore, content, ready)
@@ -156,7 +159,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
 
   const closeDetail = useCallback(() => store.dispatch({ type: 'detailClosed' }), [store])
   const requestFace = useCallback((face: FaceId) => store.dispatch({ type: 'faceRequested', face }), [store])
-  const startArtMode = useCallback(() => store.dispatch({ type: 'artModeStarted' }), [store])
+  const startArtMode = activeSection?.worldId ? () => store.dispatch({ type: 'artModeStarted' }) : undefined
   // Leaving the art mode on another world's face turns the cube to it, so the
   // content always matches the background the visitor was looking at.
   const endArtMode = useCallback(
@@ -180,8 +183,9 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
       aria-label={copy.experienceLabel}
       aria-busy={!ready}
       data-intro={intro !== 'done' ? intro : undefined}
+      onClickCapture={pressFeedback}
       onDoubleClick={(event) => {
-        if (ready && !isInterfaceTarget(event.target)) startArtMode()
+        if (ready && !isInterfaceTarget(event.target)) startArtMode?.()
       }}
       style={pinned}
     >
@@ -198,10 +202,11 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
       {displayedSection && (
         <DetailIntent value={() => requestDetail(content.locale)}>
           <StageView
-            pending={!ready}
+            pending={!ready || intro === 'pending' || artMode}
             identity={content.identity}
             copy={copy}
             locale={locale}
+            pendingLocale={pendingLocale}
             localeOptions={LOCALE_OPTIONS}
             onLocaleChange={setLocale}
             sections={resolvedSections}
@@ -213,18 +218,19 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
             onExplore={(next) => store.dispatch({ type: next ? 'exploreStarted' : 'exploreEnded' })}
             onOpenDetail={openDetail}
             onContemplate={startArtMode}
-          />
+          >
+            {displayedSection.id === 'contact' && displayedSection.composition.template === 'channels' && (
+              <ErrorBoundary label="Contact" fallback={null}>
+                <Suspense fallback={null}>
+                  <ContactForm locale={locale} />
+                </Suspense>
+              </ErrorBoundary>
+            )}
+          </StageView>
         </DetailIntent>
       )}
 
-      <ArtModeLayer
-        active={artMode}
-        worlds={artWorlds}
-        face={activeFace}
-        fullName={content.identity.fullName}
-        copy={copy}
-        onExit={endArtMode}
-      />
+      <ArtModeLayer active={artMode} worlds={artWorlds} face={activeFace} fullName={content.identity.fullName} copy={copy} onExit={endArtMode} />
 
       {detail.open && dialogDetail && activeSection && (
         <DetailDialog

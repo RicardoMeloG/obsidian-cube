@@ -9,7 +9,6 @@ import {
   landingPulse,
   platformGlowLevel,
   ringProgress,
-  turnAngle,
 } from './introTimeline'
 
 describe('intro timeline', () => {
@@ -57,13 +56,11 @@ describe('intro timeline', () => {
     expect(beamLevel((INTRO.fallStart + INTRO.land) / 2)).toBeGreaterThan(1)
   })
 
-  it('turns a full face out, holds it, and comes back, zero outside the window', () => {
-    const starts = [INTRO.firstTurn]
-    expect(turnAngle(INTRO.firstTurn - 0.1, starts)).toBe(0)
-    expect(turnAngle(INTRO.firstTurn + INTRO.turnDuration / 2, starts)).toBeCloseTo(INTRO.turnYaw)
-    expect(Math.abs(INTRO.turnYaw)).toBeCloseTo(Math.PI / 2)
-    expect(turnAngle(INTRO.firstTurn + 0.01, starts)).toBeCloseTo(0, 2)
-    expect(turnAngle(INTRO.firstTurn + INTRO.turnDuration - 0.01, starts)).toBeCloseTo(0, 2)
-    expect(turnAngle(INTRO.firstTurn + INTRO.turnDuration + 0.1, starts)).toBe(0)
+  it('holds the chosen face throughout the reveal and after the last sparks', () => {
+    for (const t of [INTRO.land, INTRO.land + 0.24, INTRO.end, 4, 11.3]) {
+      expect(fallOffset(t)).toBe(0)
+      expect(fallTurn(t).yaw).toBeCloseTo(0)
+      expect(fallTurn(t).pitch).toBeCloseTo(0)
+    }
   })
 })

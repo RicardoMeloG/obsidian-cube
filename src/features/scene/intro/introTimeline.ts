@@ -8,20 +8,11 @@ export const INTRO = {
   land: 1.6,
   pulseDuration: 0.9,
   ringDuration: 0.9,
-  firstTurn: 2.7,
-  secondTurn: 10,
-  turnDuration: 2.6,
-  end: 5.4,
+  end: 3.1, // Last landing sparks have faded. No automatic turns after landing.
   fallHeight: 3.4,
   startYaw: (-28 * Math.PI) / 180,
   startPitch: (14 * Math.PI) / 180,
-  // A full face: the next face comes to the front, holds, and the cube returns.
-  turnYaw: -Math.PI / 2,
 } as const
-
-// Without an intro, a visitor who has not dragged the cube yet still gets one
-// invitation turn shortly after load.
-export const RETURN_TURN = 1.5
 
 export type IntroPhase = 'hold' | 'fall' | 'landed' | 'done'
 
@@ -115,22 +106,4 @@ export function beamLevel(t: number) {
   if (t <= INTRO.fallStart || t >= INTRO.land) return 1
   const p = (t - INTRO.fallStart) / (INTRO.land - INTRO.fallStart)
   return 1 + 1.6 * Math.sin(Math.PI * p)
-}
-
-// Invitation turn: out to the next face, a short hold so it can be read, and
-// back. Each leg starts and ends at zero speed.
-const TURN_OUT = 0.4
-const TURN_HOLD = 0.2
-const legEase = (x: number) => (1 - Math.cos(Math.PI * clamp01(x))) / 2
-
-export function turnAngle(t: number, starts: readonly number[]) {
-  for (const start of starts) {
-    const u = (t - start) / INTRO.turnDuration
-    if (u > 0 && u < 1) {
-      if (u < TURN_OUT) return INTRO.turnYaw * legEase(u / TURN_OUT)
-      if (u < TURN_OUT + TURN_HOLD) return INTRO.turnYaw
-      return INTRO.turnYaw * legEase((1 - u) / (1 - TURN_OUT - TURN_HOLD))
-    }
-  }
-  return 0
 }

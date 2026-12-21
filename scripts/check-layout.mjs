@@ -824,11 +824,94 @@ async function checkMethodology(browser) {
 // Behaviour (spec 010, P3 exit criteria): the detail dialog's keyboard and
 // focus contract, and the first-visit intro handing over to the interface.
 // Run without WebGL except the intro, which needs the scene to land.
+// Exercise the actual form, including the browser's digest, against the
+// loopback-only preview. Never submit anything to a live mail receiver.
+async function checkContact(browser, fail) {
+  const api = BASE + '/api/contact'
+  const probe = await (await fetch(api)).json().catch(() => null)
+  if (probe?.preview !== true || probe.contact !== true) return fail('contact-preview-unavailable')
+  for (const [locale, path, viewport] of [
+    ['es', '/es/contacto', { width: 390, height: 844 }],
+    ['en', '/contact', { width: 1440, height: 900 }],
+  ]) {
+    const page = await browser.newPage({ viewport, locale: BROWSER_LOCALE[locale], reducedMotion: 'reduce' })
+    page.setDefaultTimeout(8000)
+    watchCsp(page, 'behaviour contact')
+    try {
+      await page.goto(BASE + path + '?intro=0')
+      const form = page.locator('.contact-form')
+      const draft = form.locator('textarea')
+      await form.locator('[name=name]').fill('Test')
+      await form.locator('[name=email]').fill('test@example.org')
+      await form.locator('[name=subject]').fill('Contact')
+      await draft.fill('¿Podemos conversar?')
+      const submit = form.locator('button[type=submit]')
+      const status = form.getByRole('status')
+      // Simulate the widget offline. Only the loopback receiver accepts
+      // Cloudflare's documented test token. Never contact the live provider.
+      let attempts = 0
+      await page.route('https://challenges.cloudflare.com/**', route => {
+        attempts++
+        // Mirror Turnstile's inline box, including the browser's baseline spacing.
+        const behavior = attempts === 1 ? `
+          const box = document.createElement('span')
+          box.style.display = 'inline-block'
+          box.style.width = config.size === 'compact' ? '150px' : '100%'
+          box.style.height = config.size === 'compact' ? '140px' : '65px'
+          document.querySelector(el).append(box)
+          config["before-interactive-callback"]()
+        ` : attempts === 2
+          ? 'config["error-callback"]()' : 'config.callback("XXXX.DUMMY.TOKEN.XXXX")'
+        return route.fulfill({ contentType: 'application/javascript',
+          body: 'window.turnstile = {render(el, config) {if (config.appearance !== "interaction-only") throw Error();' + behavior + '}}' })
+      })
+      await submit.click()
+      const dialog = form.getByRole('dialog')
+      await dialog.locator('iframe').waitFor()
+      if (await submit.getAttribute('aria-busy') !== 'true') fail('contact-busy-' + locale)
+      if (await dialog.evaluate(el => el.scrollWidth > el.clientWidth)) fail('contact-check-width-' + locale)
+      const overflow = await dialog.locator('iframe').evaluate(frame => {
+        const root = frame.contentDocument.documentElement
+        return root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth
+      })
+      if (overflow) fail('contact-widget-scroll-' + locale)
+      if (locale === 'es') await dialog.getByRole('button', { name: /Cancelar/ }).click()
+      else await page.keyboard.press('Escape')
+      await status.filter({ hasText: locale === 'es' ? /Verificación cancelada/ : /Verification cancelled/ }).waitFor()
+      if (await dialog.count() || !await submit.isVisible() || await submit.getAttribute('aria-busy') === 'true') {
+        fail('contact-dialog-close-' + locale)
+      }
+      await form.evaluate(el => {
+        new MutationObserver(() => el.dataset.unexpectedDialog = 'true')
+          .observe(el.querySelector('dialog'), { attributes: true, attributeFilter: ['open'] })
+      })
+      await submit.click()
+      await status.filter({ hasText: locale === 'es' ? /Falló la verificación/ : /Verification failed/ }).waitFor()
+      await page.route(api, route => route.fulfill({ status: 503 }), { times: 1 })
+      await submit.click()
+      await status.filter({ hasText: locale === 'es' ? /confirmar el envío/ : /could not be confirmed/ }).waitFor()
+      if (await draft.inputValue() !== '¿Podemos conversar?') fail('contact-draft-' + locale)
+      await submit.click()
+      await status.filter({ hasText: locale === 'es' ? /No se envió/ : /No email was sent/ }).waitFor()
+      if (await form.getAttribute('data-unexpected-dialog')) fail('contact-automatic-' + locale)
+      if (attempts !== 4 || await draft.inputValue() || await submit.getAttribute('aria-busy') === 'true') {
+        fail('contact-reset-' + locale)
+      }
+    } catch (error) {
+      console.error(error.message)
+      fail('contact-submit-' + locale)
+    } finally {
+      await page.close()
+    }
+  }
+}
+
 async function checkBehaviour(noWebglBrowser) {
   const failures = []
   const fail = (id) => failures.push(`behaviour ${id}`)
   await checkStressFocus(noWebglBrowser, fail)
   if (contentMode !== 'built') return failures
+  await checkContact(noWebglBrowser, fail)
 
   const context = await noWebglBrowser.newContext({ viewport: { width: 1440, height: 900 }, locale: BROWSER_LOCALE.en })
   try {

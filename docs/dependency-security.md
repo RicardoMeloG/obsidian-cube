@@ -1,6 +1,6 @@
 # Dependency security and CI
 
-Updated 2026-11-08; minimatch and cross-spawn raised on 2026-12-03 (below). Scope: the application and its local admin, the CDK package, and their CI checks. This maintenance does not publish content or deploy infrastructure.
+Updated 2026-12-17. Scope: the application and its local admin, the CDK package, and their CI checks. This maintenance does not publish content or deploy infrastructure.
 
 ## Application
 
@@ -15,36 +15,25 @@ Two temporary npm overrides address upstream dependency constraints:
 
 The patched Zod classic API increased the heaviest first view to 463.9 KB gzip (measured 2026-11-08), beyond the existing 457.0 KB budget. Runtime contracts now use the official `zod/mini` API. The same schemas, constraints and independent form labels remain shared by the site and admin; the server retains Zod's full JSON Schema renderer. All five generated JSON Schemas compare equal to those before the switch. The heaviest first view is 447.5 KB gzip (measured 2026-11-08); the budget was not raised.
 
-## CDK source preparation
+The December 17 update moves Vite to 8.4.4 and the remaining semver 6.x dependency to 6.3.2. Keep the patched versions in the lockfile.
 
-CDK 2.275.0 still ships minimatch 10.2.6 inside its tarball. npm overrides do not replace that bundled copy. Downgrading CDK is not a remedy: older releases introduce additional advisories. The application uses the current official CDK code with one packaging change, prepared by `infra/scripts/prepare-cdk.mjs`:
+## CDK dependencies
 
-1. Download the exact official `aws-cdk-lib` 2.275.0 tarball from npm. Verify the pinned upstream SHA-512 before reading it, including when using the cached source.
-2. Remove only the bundled `node_modules/minimatch/` entries. Change its dependency to the pinned minimatch (`MINIMATCH` in the script: 11.0.10 since 2026-12-03, the advisories above) and remove minimatch from `bundleDependencies`. The CDK source files and its version remain unchanged.
-3. Write a deterministic, uncompressed tar archive under `infra/.vendor/`, which is gitignored. `infra/package-lock.json` verifies the prepared archive's integrity during `npm ci`; npm resolves the corrected minimatch as a normal dependency.
+The official aws-cdk-lib 2.279.0 package ships patched copies of minimatch and semver. The local archive preparation used for 2.275.0 was retired. npm checks integrity against the committed lockfile. The security tests check what CDK and the cloud assembly schema actually resolve, including their bundled copies.
 
-No advisory is suppressed. The installed dependency graph is scanned by the ordinary npm audit command. The preparation fails if the upstream checksum, version, expected dependency or archive layout changes. Security tests also check rejection of incorrect input, the minimatch version actually resolved by CDK, and CDK asset exclusion behaviour.
-
-From a clean checkout:
+Use Node 24 as in CI. After installation the stack can be synthesized offline.
 
 ```sh
 cd infra
-npm run prepare:cdk
 npm ci
 node --test scripts/security.test.mjs
 npm audit --audit-level=low
 npm run synth
 ```
 
-To move the pinned minimatch: change `MINIMATCH`, run `npm run prepare:cdk`, and refresh the archive's entry in `infra/package-lock.json`. A plain `npm install` keeps the old archive, because npm finds it in its cache by the old integrity. Remove `node_modules/aws-cdk-lib` and run `npm install file:.vendor/aws-cdk-lib-2.275.0.tar`. Keep only the archive's new integrity, its minimatch dependency and the minimatch entry: npm also re-resolves unrelated packages and records extraneous bundled files, and those changes are not part of the fix. Then `npm ci` must pass unchanged, followed by the security tests, `npm audit` and synth.
-
-Node 24 is required, as in CI. Preparation needs npm registry access on its first run; subsequent preparation can use its verified cached source. Synth is offline after dependencies are installed. Do not commit `.vendor/` or edit installed dependencies by hand.
-
-To retire this preparation: select an official CDK release whose bundled dependencies pass audit, update its CLI and lockfile together, replace the local archive dependency with the official version, remove the preparation step, and pass installation, audit, security tests and synth. Do not just lower the audit threshold.
-
 ## CI
 
-Both dependency graphs are checked with `npm audit --audit-level=low` after a clean install. The CDK job prepares and verifies the archive first.
+Both dependency graphs are checked with `npm audit --audit-level=low` after a clean install.
 
 The layout job uses `ubuntu-24.04`, explicitly supported by [Playwright](https://playwright.dev/docs/intro#system-requirements). On 2026-11-08, `ubuntu-latest` selected Ubuntu 26.04 and Playwright 1.60.0 failed before installing Chromium. Pinning the browser runner keeps this prerequisite stable. The layout, stress-content and admin checks remain enabled.
 

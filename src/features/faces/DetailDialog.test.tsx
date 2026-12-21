@@ -1,6 +1,6 @@
 import { act, createRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import exampleEn from '../../../public/content/site.example.en.json'
 import exampleEs from '../../../public/content/site.example.es.json'
 import { SiteContentSchema } from '@/kernel/siteContent'
@@ -46,4 +46,61 @@ describe('the detail dialog of every example face, without blocks', () => {
       })
     }
   }
+})
+
+describe('detail dialog dismissal', () => {
+  function open() {
+    container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const close = vi.fn(() => root.render(null))
+    act(() => root.render(
+      <DetailDialog
+        detail={{ title: 'Title', summary: 'Summary' }}
+        faceLabel="Face"
+        closeLabel="Close"
+        onClose={close}
+        restoreFocusRef={createRef()}
+      />,
+    ))
+    const dialog = container.querySelector('dialog')!
+    return { dialog, close, unmount: () => act(() => root.unmount()) }
+  }
+
+  it('keeps the modal active until the exit ends and coalesces repeated dismissals', async () => {
+    const { dialog, close, unmount } = open()
+    let finish!: () => void
+    const finished = new Promise<void>((resolve) => { finish = resolve })
+    Object.defineProperty(dialog, 'getAnimations', { value: () => [{ finished }] })
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+      dialog.querySelector('button')!.click()
+    })
+    expect(dialog.dataset.closing).toBe('true')
+    expect(dialog.open).toBe(true)
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(close).not.toHaveBeenCalled()
+    await act(async () => finish())
+    expect(close).toHaveBeenCalledOnce()
+    expect(dialog.isConnected).toBe(false)
+    unmount()
+  })
+
+  it('closes immediately when motion is disabled', () => {
+    const { dialog, close, unmount } = open()
+    Object.defineProperty(dialog, 'getAnimations', { value: () => [] })
+    act(() => dialog.querySelector('button')!.click())
+    expect(close).toHaveBeenCalledOnce()
+    unmount()
+  })
+
+  it('finishes a backdrop dismissal even if the transition is cancelled', async () => {
+    const { dialog, close, unmount } = open()
+    Object.defineProperty(dialog, 'getAnimations', { value: () => [{ finished: Promise.reject(new Error('cancelled')) }] })
+    await act(async () => {
+      dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: -1 }))
+    })
+    expect(close).toHaveBeenCalledOnce()
+    unmount()
+  })
 })

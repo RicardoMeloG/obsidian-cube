@@ -77,7 +77,8 @@ export class MediaStore {
         const checked = inspectWebp(bytes)
         const hash = name.slice(0, 64)
         const thumb = names.includes(`${hash}-thumb.webp`) ? `/content/media/${hash}-thumb.webp` : undefined
-        const problem = checked.ok ? undefined : checked.reason
+        const preview = thumb ? inspectWebp(await fs.readFile(path.join(this.dir, hash + '-thumb.webp'))) : undefined
+        const problem = !checked.ok ? checked.reason : preview && !preview.ok ? 'Miniatura: ' + preview.reason : undefined
         return { src: `/content/media/${name}`, thumb, width: size?.width ?? 0, height: size?.height ?? 0, bytes: bytes.length, problem, time: stat.mtimeMs }
       }),
     )

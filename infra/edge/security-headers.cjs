@@ -19,6 +19,22 @@ function headerValues(securityHeaders) {
   }
 }
 
+// Only the CAPTCHA document may load Turnstile. Never relax the SPA's CSP.
+function contactHeaders(policy) {
+  const source = 'https://challenges.cloudflare.com'
+  const headers = headerValues({
+    ...policy,
+    contentSecurityPolicy: {
+      ...policy.contentSecurityPolicy,
+      'script-src': ["'self'", source],
+      'frame-src': [source],
+      'frame-ancestors': ["'self'"],
+    },
+  })
+  headers['x-frame-options'] = 'SAMEORIGIN'
+  return headers
+}
+
 /** Browser caching by path (dt-13, M-3): no response carried Cache-Control, so browsers
  *  guessed. Names with a content hash never change: a year, immutable. Everything else
  *  (pages, content documents, unhashed files) is revalidated on every visit, a cheap
@@ -30,9 +46,10 @@ const REVALIDATE = 'no-cache'
 /** The function's source (cloudfront-js-2.0). It overrides what the origin sent, drops `Server`,
  *  names UTF-8 on text responses S3 serves without a charset (ADR 009: llms.txt, robots.txt),
  *  and sets Cache-Control on successful answers. */
-function headersFunctionCode(securityHeaders) {
+function headersFunctionCode(securityHeaders, contactEnabled = false) {
   const headers = headerValues(securityHeaders)
   return `var HEADERS = ${JSON.stringify(headers)};
+var CONTACT = ${contactEnabled ? JSON.stringify(contactHeaders(securityHeaders)) : 'null'};
 var IMMUTABLE = ${JSON.stringify(IMMUTABLE)};
 var REVALIDATE = ${JSON.stringify(REVALIDATE)};
 function cacheControl(uri) {
@@ -44,17 +61,19 @@ function cacheControl(uri) {
 function handler(event) {
   var response = event.response;
   var headers = response.headers;
-  for (var name in HEADERS) headers[name] = { value: HEADERS[name] };
+  var policy = CONTACT && event.request.uri === '/contact-check.html' ? CONTACT : HEADERS;
+  for (var name in policy) headers[name] = { value: policy[name] };
   delete headers['server'];
   var type = headers['content-type'];
   if (type && /^(text\\/|application\\/(xml|json|javascript))/.test(type.value) && type.value.indexOf('charset') < 0) {
     type.value = type.value + '; charset=utf-8';
   }
   var status = response.statusCode;
-  if (status === 200 || status === 304) headers['cache-control'] = { value: cacheControl(event.request.uri) };
+  if (event.request.uri === '/api/contact') headers['cache-control'] = { value: 'no-store' };
+  else if (status === 200 || status === 304) headers['cache-control'] = { value: cacheControl(event.request.uri) };
   else delete headers['cache-control'];
   return response;
 }`
 }
 
-module.exports = { headerValues, headersFunctionCode, IMMUTABLE, REVALIDATE }
+module.exports = { contactHeaders, headerValues, headersFunctionCode, IMMUTABLE, REVALIDATE }

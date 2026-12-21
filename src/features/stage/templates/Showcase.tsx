@@ -1,20 +1,24 @@
 import { ArrowUpRight } from 'lucide-react'
 import { RichText } from '@/features/content/RichText'
+import { safeHref } from '@/kernel/links'
 import { Chips, FaceActions, Heading, MaybeLink, SectionLabel } from '../blocks'
 import { ordinal, rise } from '../motion'
 import type { TemplateProps } from '../blocks'
-import { StageIcon } from '../StageIcon'
+import { GithubMark, StageIcon } from '../StageIcon'
 import './showcase.css'
 
 // showcase — a featured case and a list of steps on the left, numbered proofs
 // on the right; the cube stays in view between them.
-export function Showcase({ composition, face, counter, onOpenDetail }: TemplateProps<'showcase'>) {
+export function Showcase({ composition, face, counter, onOpenDetail, copy }: TemplateProps<'showcase'>) {
   const { featured } = composition
+  const href = safeHref(featured.href)
+  // With no tags, a GitHub project has room for an explicit link caption.
+  const repo = !featured.chips.length && href && /^https:\/\/(?:www\.)?github\.com\//i.test(href) && copy?.viewCode
   return (
     <>
       <article className="st-panel sh-left" style={rise(0)}>
         <Heading face={face} counter={counter} />
-        <MaybeLink className="sh-featured" href={featured.href}>
+        <MaybeLink className={repo ? 'sh-featured sh-project' : 'sh-featured'} href={href}>
           <span className="sh-featured__glyph">
             <StageIcon id={featured.icon} size={26} />
           </span>
@@ -23,8 +27,15 @@ export function Showcase({ composition, face, counter, onOpenDetail }: TemplateP
             <strong>{featured.title}</strong>
             <RichText html={featured.text} />
             <Chips items={featured.chips} />
+            {repo && (
+              <span className="sh-repo">
+                <GithubMark size={16} />
+                {repo}
+                <ArrowUpRight aria-hidden size={16} strokeWidth={1.6} />
+              </span>
+            )}
           </div>
-          {featured.href && <ArrowUpRight aria-hidden className="sh-featured__go" size={18} strokeWidth={1.6} />}
+          {href && !repo && <ArrowUpRight aria-hidden className="sh-featured__go" size={18} strokeWidth={1.6} />}
         </MaybeLink>
         <SectionLabel>{composition.stepsTitle}</SectionLabel>
         <ol className="sh-steps">
@@ -49,7 +60,10 @@ export function Showcase({ composition, face, counter, onOpenDetail }: TemplateP
                 <span className="sh-proofs__number">{ordinal(index)}</span>
                 <div>
                   <small>{proof.kind}</small>
-                  <strong>{proof.title}</strong>
+                  <strong>
+                    {proof.title}
+                    {safeHref(proof.href)?.startsWith('https:') && <ArrowUpRight aria-hidden size={15} strokeWidth={1.6} />}
+                  </strong>
                   <RichText html={proof.text} />
                   <Chips items={proof.chips} />
                 </div>

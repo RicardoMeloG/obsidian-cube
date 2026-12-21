@@ -9,12 +9,13 @@ type StageTopProps = {
   identity: SiteContent['identity']
   copy: InterfaceCopy
   locale: SiteLocale
+  pendingLocale?: SiteLocale
   localeOptions: readonly { value: SiteLocale; label: string }[]
   onLocaleChange: (locale: SiteLocale) => void
   explore: boolean
   onExplore: (explore: boolean) => void
   // Opens the art mode (spec 017): the face's world alone.
-  onContemplate: () => void
+  onContemplate?: () => void
   onContact: () => void
   // CONTACT's e-mail channel, when it has one: «Correo» then opens the
   // visitor's mail app in one click instead of going to the face.
@@ -24,7 +25,7 @@ type StageTopProps = {
 // The stage's top bar: the name first, the button that brings the cube
 // forward, and the ways to reach the owner (CONTACT and the profiles in
 // `identity.links`, spec 011, AD-02).
-export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange, explore, onExplore, onContemplate, onContact, contactHref }: StageTopProps) {
+export function StageTop({ identity, copy, locale, pendingLocale, localeOptions, onLocaleChange, explore, onExplore, onContemplate, onContact, contactHref }: StageTopProps) {
   // Profiles that are not plain https links are left out (dp-06).
   const links = { github: safeHref(identity.links?.github), linkedin: safeHref(identity.links?.linkedin) }
   return (
@@ -40,7 +41,7 @@ export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange
           {explore ? <X aria-hidden size={16} strokeWidth={1.5} /> : <Rotate3d aria-hidden size={16} strokeWidth={1.5} />}
           <span>{explore ? copy.exploreBack : copy.explore}</span>
         </button>
-        <button className="stage-explore focus-ring" type="button" onClick={onContemplate}>
+        <button className="stage-explore focus-ring" type="button" disabled={!onContemplate} onClick={onContemplate}>
           <Expand aria-hidden size={16} strokeWidth={1.5} />
           <span>{copy.contemplate}</span>
         </button>
@@ -70,7 +71,7 @@ export function StageTop({ identity, copy, locale, localeOptions, onLocaleChange
             <span>{copy.linkedinLink}</span>
           </a>
         )}
-        <SegmentedControl className="stage-locale" label={copy.languageLabel} options={localeOptions} value={locale} onChange={onLocaleChange} />
+        <SegmentedControl className="stage-locale" label={copy.languageLabel} options={localeOptions} value={locale} pending={pendingLocale} onChange={onLocaleChange} />
       </div>
     </header>
   )

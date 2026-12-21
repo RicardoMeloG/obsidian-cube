@@ -4,47 +4,59 @@ import type { SiteContent, SiteLocale } from '@/kernel/siteContent'
 import { loadSiteContent, rememberLocale, resolveSiteLocale } from './loadContent'
 
 export function useSiteContent() {
-  const [locale, setLocale] = useState<SiteLocale>(() => resolveSiteLocale())
+  const [request, setRequest] = useState<{ locale: SiteLocale; initial?: boolean } | null>(
+    () => ({ locale: resolveSiteLocale(), initial: true }),
+  )
   const [content, setContent] = useState<SiteContent>(() => getDefaultSiteContent(resolveSiteLocale()))
   // The first request gates the stage. Keep showing the previous language on later switches.
   const [ready, setReady] = useState(false)
   const sections = useMemo(() => normalizeSections(content.sections, content.locale), [content.sections, content.locale])
 
   useEffect(() => {
+    if (!request) return
+    const { locale, initial } = request
     let isCurrent = true
 
-    // Keep the existing offline fallback even if a request stalls. A late
-    // response still replaces the example, as long as the locale is current.
-    const fallback = window.setTimeout(() => setReady(true), 3000)
+    // First load can use the offline example. During a slow language
+    // switch keep the current page and allow the same choice to retry.
+    const fallback = window.setTimeout(() => {
+      setReady(true)
+      if (!initial) setRequest(null)
+    }, 3000)
     void loadSiteContent(locale).then((loadedContent) => {
       if (!isCurrent) return
       window.clearTimeout(fallback)
-      setContent(loadedContent)
+      setRequest(null)
       setReady(true)
+      // Example-only installations can switch examples. Never replace a
+      // published document with one after a failed or mismatched request.
+      if (!loadedContent && content !== getDefaultSiteContent(content.locale)) return
+      if (!initial) rememberLocale(locale)
+      setContent(loadedContent ?? getDefaultSiteContent(locale))
     })
 
     return () => {
       window.clearTimeout(fallback)
       isCurrent = false
     }
-  }, [locale])
+  }, [request, content])
 
   // Screen readers and translators read the page in its language.
   useEffect(() => {
-    document.documentElement.lang = locale
-  }, [locale])
+    document.documentElement.lang = content.locale
+  }, [content.locale])
 
   // The address follows the content (faceUrl.ts); the choice is remembered
   // for the bare address.
   function changeLocale(nextLocale: SiteLocale) {
-    setLocale(nextLocale)
-    rememberLocale(nextLocale)
+    setRequest((current) => nextLocale === content.locale ? (current?.initial ? current : null) : { locale: nextLocale })
   }
 
   return {
     content,
     ready,
-    locale,
+    locale: content.locale,
+    pendingLocale: request?.initial ? undefined : request?.locale,
     sections,
     setLocale: changeLocale,
   }

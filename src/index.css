@@ -1,5 +1,14 @@
-@import 'tailwindcss';
+/* Only the app and its HTML entry use these utilities. Scanning the admin,
+   specs and review notes ships unrelated styles in the first view. */
+@import 'tailwindcss' source('./');
 @import './styles/tokens.css';
+@source '../index.html';
+/* Test fixtures and snapshots are never rendered by the site. */
+@source not "./**/*.test.{ts,tsx}";
+@source not "./**/__snapshots__";
+/* These names occur as JS identifiers or CSS properties, never as utilities.
+   Keep Tailwind from shipping their filter, shadow and transform stacks. */
+@source not inline("filter transform ordinal transition shadow ring resize shrink grow static container table inline invisible visible");
 
 /* Base styles sit in the base layer, under the utilities, so a component's
    utilities always win over them. */
@@ -56,5 +65,12 @@
   textarea,
   select {
     font: inherit;
+  }
+}
+
+@layer components {
+  /* Immediate feedback while held. Keep the hit area fixed until release. */
+  :is(a[href], button:enabled):not([aria-disabled="true"]):active {
+    filter: brightness(1.3);
   }
 }

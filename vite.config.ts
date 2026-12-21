@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
@@ -7,6 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { parseDetailContent } from './src/kernel/detailBlocks.ts'
 import { ProfileContentSchema } from './src/kernel/profileContent.ts'
 import type { ProfileContent } from './src/kernel/profileContent.ts'
+import { resolveProofCounts } from './src/kernel/proofCounts.ts'
 import { LLMS_FILE, PROFILE_PAGES, renderMachineFiles } from './src/kernel/seo/renderMachine.ts'
 import { ROBOTS_FILE, SITEMAP_FILE } from './src/kernel/seo/crawlFiles.ts'
 import { countRecords, renderMethodologyBody, renderMethodologyHead } from './src/kernel/seo/renderMethodology.ts'
@@ -58,12 +60,38 @@ function readDocument<T>(file: string, schema: { safeParse(data: unknown): { suc
   return parsed.data
 }
 
+// Collect once per build or dev server, including generated and parameterized
+// cases. Use Vitest's own config to keep collection independent of this one.
+let testCount: string
+function proofCounts(): Plugin {
+  return {
+    name: 'proof-counts',
+    config(_, { isPreview }) {
+      if (isPreview) return
+      const vitest = fileURLToPath(new URL('./node_modules/vitest/vitest.mjs', import.meta.url))
+      const output = execFileSync(process.execPath, [vitest, 'list', '--config', 'vitest.config.ts', '--json'], {
+        cwd: new URL('./', import.meta.url),
+        // Vite sets NODE_ENV to production for the parent build. Vitest's
+        // jsdom tests also import Node modules and need its test resolver.
+        env: { ...process.env, NODE_ENV: 'test' },
+        encoding: 'utf8',
+        timeout: 120_000,
+        maxBuffer: 8 * 1024 * 1024,
+      })
+      const tests: unknown = JSON.parse(output)
+      if (!Array.isArray(tests) || !tests.length) throw new Error('[proof-counts] Vitest collected no tests')
+      testCount = String(tests.length)
+      return { define: { 'import.meta.env.VITE_TEST_COUNT': JSON.stringify(testCount) } }
+    },
+  }
+}
+
 function readContent(locale: SiteLocale): { file: string; content: SeoInput } {
   for (const file of contentSources(locale)) {
     if (!existsSync(new URL(file, CONTENT_DIR))) continue
     // The same schema the page applies: a document the page would reject (and
     // replace with the example) must not reach the static HTML either.
-    return { file, content: readDocument(file, SiteContentSchema) }
+    return { file, content: resolveProofCounts(readDocument(file, SiteContentSchema), testCount) }
   }
   throw new Error(`[seo] no ${locale} site content found in public/content/`)
 }
@@ -79,7 +107,7 @@ function readMachineInput(locale: SiteLocale): MachineInput {
   const detailFile = file.includes('.example.') ? `detail.example.${locale}.json` : `detail.${locale}.json`
   const detailUrl = new URL(detailFile, CONTENT_DIR)
   const detail = existsSync(detailUrl) ? parseDetailContent(JSON.parse(readFileSync(detailUrl, 'utf8'))) : null
-  return { ...content, profile, detail }
+  return { ...content, profile, detail: detail?.locale === locale ? detail : null }
 }
 
 // The methodology pages (spec 022): rendered from docs/methodology/*.md into
@@ -253,9 +281,18 @@ function preloadLatinFont(): Plugin {
   }
 }
 
+// The loopback-only adapter does not import any AWS client or store messages.
+function contactPreview(): Plugin {
+  const mount = async (server: import('vite').ViteDevServer | import('vite').PreviewServer) => {
+    const preview = await import(new URL('./scripts/contact-preview.mjs', import.meta.url).href)
+    preview.mountContactPreview(server)
+  }
+  return { name: 'contact-preview', configureServer: mount, configurePreviewServer: mount }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), seoPages(), methodologyPage(), machineLayer(), preloadLatinFont()],
+  plugins: [react(), tailwindcss(), proofCounts(), seoPages(), methodologyPage(), machineLayer(), preloadLatinFont(), contactPreview()],
   // `@/` is src/: imports across top-level modules use it (ADR 006).
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // iOS Safari before 16.4 ignores range media queries (width <= 720px), so

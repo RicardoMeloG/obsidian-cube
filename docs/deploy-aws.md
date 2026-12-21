@@ -66,7 +66,7 @@ Defined in `infra/` with the **AWS CDK (TypeScript)**.
 
 1. **Bootstrap CDK** in the target account/region (needs AWS credentials locally):
    ```bash
-   cd infra && npm run prepare:cdk && npm ci
+   cd infra && npm ci
    npx cdk bootstrap aws://<ACCOUNT_ID>/<REGION>
    ```
 2. **Deploy the stack**:
@@ -200,10 +200,75 @@ subscribing.
 
 ```bash
 cd infra
-npm run prepare:cdk
 npm ci
 npm run synth   # generates CloudFormation into cdk.out/ — fully offline
 ```
+
+## Contact form (spec 027)
+
+The Contact face probes `GET /api/contact` before offering the form. The
+direct email and profile links remain available when the receiver is absent.
+The GitHub site workflow uploads static files only. Enabling delivery needs a
+separate deployment of **ObsidianCubeStaticSite**.
+
+### Local review
+
+Use `npm run dev` or `npm run preview` on `127.0.0.1` and open `/es/contacto`
+or `/contact`. “Test form” runs validation, the in-memory limits and the mail
+builder, then discards the message. The adapter refuses non-loopback callers,
+does not log form fields and has no AWS client. Use synthetic data.
+Valid submissions load the official Turnstile test widget. The local
+receiver simulates verification with its fixed dummy token. The browser
+suite also stubs the widget so CI can run offline.
+
+### Activation
+
+1. Review the stack diff, Lambda, DynamoDB, SSM and SES spend, the abuse
+   tests and the security review (sg-03). Keep the plan web ACL. A form
+   submission consumes a slot per address (3), per IP (5) and overall (20)
+   in a UTC hour. A fourth slot consumes the digest of the
+   Turnstile token once, even if two requests race. The edge forwards
+   `x-contact-proof` and never caches the response. These caps apply to sends. Requests, reads and compute can
+   still be billed. DynamoDB stores hourly keyed digests and counts with a
+   one-day TTL. Physical deletion is asynchronous.
+2. In the site's AWS region, verify the sender's domain with DKIM. In the
+   [SES sandbox](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html)
+   verify the receiving address or its domain too. Use the fixed owner
+   mailbox for delivery. Do not configure forwarding to the form. The
+   visitor only supplies Reply-To and receives no copy.
+3. Create a standard SSM SecureString named `/obsidian-cube/contact/hash-key`
+   in that region, encrypted by the default SSM key. Use 32 random bytes
+   encoded as hex. Keep the value out of CDK, the frontend and shell history.
+   Create a [Turnstile Free widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/)
+   in Managed mode for only the actual site hostnames, with pre-clearance
+   off. Put its secret in a separate standard SecureString named
+   `/obsidian-cube/contact/turnstile-secret`. Only the public sitekey
+   goes into CDK. Keep both parameters out of logs and source control.
+4. Set `TURNSTILE_SITEKEY`, `AWS_PROFILE`, `AWS_REGION`, `CONTACT_SENDER` and `CONTACT_RECIPIENT`
+   in the private local environment. Run
+   `node infra/scripts/check-contact-ready.mjs` from the repository root.
+   This is a read-only configuration check. It sends no mail.
+5. From `infra/`, review the proposed changes and deploy with owner approval.
+   The two mailbox addresses are visible in the private stack template and
+   Lambda configuration. Keep the synth and diff output private.
+
+   ```powershell
+   $contact = @('-c', 'contactForm=true', '-c', "turnstileSitekey=$env:TURNSTILE_SITEKEY", '-c', "contactSender=$env:CONTACT_SENDER", '-c', "contactRecipient=$env:CONTACT_RECIPIENT")
+   npx cdk diff ObsidianCubeStaticSite @contact --profile $env:AWS_PROFILE
+   npx cdk deploy ObsidianCubeStaticSite @contact --profile $env:AWS_PROFILE
+   ```
+
+6. Wait for the distribution update. Confirm the endpoint reports
+   `contact: true`, `preview: false` and the configured public sitekey, then release the site. With permission,
+   submit one test and verify receipt and Reply-To in the owner's inbox.
+   A 202 confirms SES acceptance only. A timeout may still mean the message
+   was accepted. The client preserves the draft and never retries automatically.
+
+**Keep all four context options on every future CDK deployment of this
+stack.** Omitting them disables the receiver and removes its temporary
+counters. To roll back, review and deploy that change intentionally. Code-only
+deployments do not alter the stack. Neither activation nor rollback changes
+the MX records or the owner's direct email links.
 
 ## Not yet included
 

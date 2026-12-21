@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import type { CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { FaceId } from '@/kernel/faces'
 import { FACE_ORDER } from '@/kernel/faces'
 import type { SiteContent, SiteLocale } from '@/kernel/siteContent'
@@ -16,10 +16,12 @@ import { StageDock } from './StageDock'
 import { StageTop } from './StageTop'
 
 type StageViewProps = {
+  children?: ReactNode
   pending?: boolean
   identity: SiteContent['identity']
   copy: InterfaceCopy
   locale: SiteLocale
+  pendingLocale?: SiteLocale
   localeOptions: readonly { value: SiteLocale; label: string }[]
   onLocaleChange: (locale: SiteLocale) => void
   sections: ResolvedFace[]
@@ -29,7 +31,7 @@ type StageViewProps = {
   explore: boolean
   onRequestFace: (face: FaceId) => void
   onExplore: (explore: boolean) => void
-  onContemplate: () => void
+  onContemplate?: () => void
   onOpenDetail: (trigger?: HTMLElement) => void
 }
 
@@ -38,9 +40,11 @@ type StageViewProps = {
 // (the scene reads the same store) and comes forward to change face or when
 // the visitor takes it. Everything shown is content; nothing is written here.
 export function StageView({
+  children,
   identity,
   copy,
   locale,
+  pendingLocale,
   localeOptions,
   onLocaleChange,
   pending = false,
@@ -58,6 +62,15 @@ export function StageView({
   const counter = `${ordinal(FACE_ORDER.indexOf(displayedSection.id))} / ${ordinal(FACE_ORDER.length - 1)}`
   const { stacked } = useLayoutMode()
   const contentRef = useRef<HTMLElement | null>(null)
+  // Fade the translated content in place without remounting a draft form.
+  const shown = useRef(locale)
+  useLayoutEffect(() => {
+    if (shown.current === locale) return
+    shown.current = locale
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && transition === 'idle') {
+      contentRef.current?.animate?.({ opacity: [0.65, 1] }, { duration: 260, easing: 'ease-out' })
+    }
+  }, [locale, transition])
   // «Correo» writes straight away when CONTACT has an e-mail channel (2026-12-04).
   const contactHref = emailChannelHref(sections)
 
@@ -93,6 +106,7 @@ export function StageView({
         identity={identity}
         copy={copy}
         locale={locale}
+        pendingLocale={pendingLocale}
         localeOptions={localeOptions}
         onLocaleChange={onLocaleChange}
         explore={explore}
@@ -102,8 +116,9 @@ export function StageView({
         contactHref={contactHref}
       />
 
-      <section className="stage-content" key={displayedSection.id} ref={contentRef} aria-label={displayedSection.label}>
+      <section className="stage-content" key={displayedSection.id} ref={contentRef} inert={transition === 'exiting'} aria-label={displayedSection.label}>
         <StageComposition face={displayedSection} counter={counter} onOpenDetail={onOpenDetail} copy={copy} />
+        {children}
       </section>
 
       <p className="stage-hint" aria-live="polite">

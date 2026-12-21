@@ -5,7 +5,7 @@ export type CopyAddressLabels = { copy: string; copyLabel: string; copied: strin
 
 type CopyAddressProps = { address: string; labels: CopyAddressLabels }
 
-type Status = 'idle' | 'copied' | 'failed'
+type Status = 'idle' | 'pending' | 'copied' | 'failed'
 
 // Copies the e-mail channel's address, for a visitor whose mail app is not the
 // one `mailto:` opens (2026-12-04). It sits beside the row's link, never
@@ -16,13 +16,17 @@ type Status = 'idle' | 'copied' | 'failed'
 export function CopyAddress({ address, labels }: CopyAddressProps) {
   const [status, setStatus] = useState<Status>('idle')
 
+  const busy = status === 'pending'
+
   useEffect(() => {
-    if (status === 'idle') return
+    if (status === 'idle' || busy) return
     const timer = window.setTimeout(() => setStatus('idle'), 2000)
     return () => window.clearTimeout(timer)
-  }, [status])
+  }, [status, busy])
 
   const copy = async () => {
+    if (busy) return
+    setStatus('pending')
     try {
       if (!navigator.clipboard?.writeText) throw new Error('no clipboard')
       await navigator.clipboard.writeText(address)
@@ -40,11 +44,11 @@ export function CopyAddress({ address, labels }: CopyAddressProps) {
   const Icon = status === 'copied' ? Check : status === 'failed' ? CircleAlert : Copy
   return (
     <>
-      <button className="ch-copy focus-ring" type="button" onClick={copy} aria-label={labels.copyLabel} data-status={status}>
+      <button className="ch-copy focus-ring" type="button" onClick={copy} aria-label={labels.copyLabel} aria-busy={busy} aria-disabled={busy}>
         <Icon aria-hidden size={16} strokeWidth={1.5} />
         <span className="ch-copy__text" aria-hidden="true">
           {words.map(([key, word]) => (
-            <span key={key} data-on={key === status || undefined}>
+            <span key={key} data-on={key === (busy ? 'idle' : status) || undefined}>
               {word}
             </span>
           ))}

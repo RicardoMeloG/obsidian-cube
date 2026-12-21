@@ -82,12 +82,13 @@ npm run check:tokens     # colours and type only from the tokens
 npm run check:layout     # layout, accessibility, contrast and CSP on a viewport matrix (Playwright)
 npm run check:layout -- --worlds   # also name and role over every world (software WebGL; on demand in CI)
 npm run check:live       # use cases against the published site (or --url=http://127.0.0.1:5181)
-npm run audit:change     # before pushing code: two local models audit the exact diff (Ollama). The gate accepts the record of whichever models AUDIT_MODELS names: with AUDIT_MODELS=sonnet, a record in audit-runs/ written from a Claude Sonnet audit of the same diff (hash, base, head, models[].findings), since this script talks only to Ollama
+npm run audit:change     # Codex review scope only (exit 2). See specs/028-codex-review/spec.md
+npm run audit:change -- --review=private/review.json  # record the completed review
 ```
 
 Private values for the privacy check go in `.privacy-denylist` (gitignored, one per line) and, in CI, in the `PRIVACY_DENYLIST` secret; CI fails when the secret is missing, except on a fork's pull request or a Dependabot run, which only warn.
 
-AWS: see `docs/deploy-aws.md`. Nothing is provisioned by default; `cd infra && npm run prepare:cdk && npm ci && npm run synth` prepares the verified dependency and validates the stack; subsequent synths are offline. See `docs/dependency-security.md`.
+AWS: see `docs/deploy-aws.md`. Nothing is provisioned by default; `cd infra && npm ci && npm run synth` installs the locked dependencies and validates the stack; subsequent synths are offline. See `docs/dependency-security.md`.
 
 ## Content
 

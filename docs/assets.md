@@ -13,6 +13,9 @@ Every file served from `public/` (except the content documents in `public/conten
 | `environments/obsidian-hall.jpg` | The cube's reflection environment: generated with an OpenAI image model on 2026-10-13 from the prompt below, resized to 1024 px wide. Replaced a photograph of a public building whose author was not recorded. Since 2026-10-15 the site loads the atlas baked from it (next row); this file stays as its source | Same as the repository (OpenAI's terms assign the output to the user) |
 | `environments/obsidian-hall.cubeuv.webp` | Baked from `environments/obsidian-hall.jpg` by `scripts/bake-reflection.mjs` on 2026-10-15: the prefiltered reflection atlas three.js r184 would compute at load (768×1024, sRGB, WebP quality 0.9) | Same as the repository (derived from the image above) |
 | `favicon.svg` | Drawn for this site on 2026-10-15: the obsidian cube seen almost front-on, with the double-diamond frame every face carries; replaced Vite's logo left by the project template | Same as the repository |
+| `api/contact` | Static disabled receiver response written for this site | Same as the repository |
+| `contact-check.html` | Written for this site to host the Contact CAPTCHA | Same as the repository |
+| `contact-check.js` | Written for this site to load the remote Turnstile API on submission | Same as the repository |
 | `js-flag.js` | Written for this site: marks the page as running JavaScript before it paints | Same as the repository |
 | `og-image.jpg` | Rendered from this site (the cube on the AGENTIC face, interface hidden), 2026-10-12; rendered again with the new reflection environment on 2026-10-13 | Same as the repository |
 | `404.html` | Written for this site: the static page CloudFront serves with status 404 for unknown paths (spec 010, AD-09) | Same as the repository |

@@ -1,4 +1,5 @@
-import { getDefaultSiteContent, SiteContentSchema } from '@/kernel/siteContent'
+import { resolveProofCounts } from '@/kernel/proofCounts'
+import { SiteContentSchema } from '@/kernel/siteContent'
 import type { SiteContent, SiteLocale } from '@/kernel/siteContent'
 import { readPagePath } from '@/kernel/sitePaths'
 import { getDefaultVisualContent, normalizeVisual, VisualContentSchema } from '@/kernel/visualContent'
@@ -44,17 +45,17 @@ async function fetchJson(path: string): Promise<unknown | undefined> {
   return response.ok && isJson ? response.json() : undefined
 }
 
-export async function loadSiteContent(locale: SiteLocale): Promise<SiteContent> {
+export async function loadSiteContent(locale: SiteLocale): Promise<SiteContent | undefined> {
   const path = `/content/site.${locale}.json`
 
   try {
     const document = await fetchJson(path)
-    if (document !== undefined) return SiteContentSchema.parse(document)
-  } catch (error) {
-    console.warn(`Could not load site content from ${path}`, error)
+    const parsed = SiteContentSchema.safeParse(document)
+    if (parsed.success && parsed.data.locale === locale) return resolveProofCounts(parsed.data, import.meta.env.VITE_TEST_COUNT)
+  } catch {
+    // The caller keeps published content on transport or JSON errors.
   }
-
-  return getDefaultSiteContent(locale)
+  return undefined
 }
 
 export async function loadVisualContent(): Promise<VisualContent> {

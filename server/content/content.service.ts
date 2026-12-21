@@ -61,9 +61,22 @@ export class ContentService {
   }
 
   async validate(docId: DocId, data: unknown): Promise<Validation> {
+    const check = await this.prepare(docId, data)
+    if (check.ok === false) return check
+    return check.warnings ? { ok: true, warnings: check.warnings } : { ok: true }
+  }
+
+  // Only the schema output may cross the publication boundary. Keep it
+  // private so the validation endpoint never echoes the document.
+  private async prepare(docId: DocId, data: unknown): Promise<
+    { ok: false; errors: ValidationError[] } | { ok: true; parsed: unknown; warnings?: ValidationError[] }
+  > {
     const result = DOCS[docId].schema.safeParse(data)
     if (!result.success) {
       return { ok: false, errors: formatIssues(result.error) }
+    }
+    if (docId !== 'visual' && (result.data as { locale: string }).locale !== docId.split('.')[1]) {
+      return { ok: false, errors: [{ path: 'locale', message: 'El idioma no coincide con el documento seleccionado.' }] }
     }
     // Privacy rules block in both phases (spec 025, D-5); drafts are never
     // validated, so they apply to every publish and never to work in progress.
@@ -74,8 +87,8 @@ export class ContentService {
     const rules = (DOCS[docId].rules?.(result.data) ?? []).map(formatIssue)
     if (rules.length > 0 && publishRulesBlock()) return { ok: false, errors: rules }
     const suggestions = (DOCS[docId].warnings?.(result.data) ?? []).map(formatIssue)
-    const warnings = [...rules, ...suggestions, ...(await this.languageWarnings(docId, data))]
-    return warnings.length > 0 ? { ok: true, warnings } : { ok: true }
+    const warnings = [...rules, ...suggestions, ...(await this.languageWarnings(docId, result.data))]
+    return { ok: true, parsed: result.data, warnings: warnings.length ? warnings : undefined }
   }
 
   // Faces whose two languages use different templates (spec 011, AD-02),
@@ -101,18 +114,18 @@ export class ContentService {
   // up) append an immutable version + sync the draft. Invalid content is never
   // written.
   async publish(docId: DocId, data: unknown): Promise<{ ok: true; file: string; version: VersionSummary | null; warnings?: ValidationError[] }> {
-    const check = await this.validate(docId, data)
-    if (!check.ok) {
+    const check = await this.prepare(docId, data)
+    if (check.ok === false) {
       throw new BadRequestException({ ok: false, errors: check.errors })
     }
 
     const target = path.join(CONTENT_DIR, DOCS[docId].file)
-    await fs.writeFile(target, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
+    await fs.writeFile(target, `${JSON.stringify(check.parsed, null, 2)}\n`, 'utf8')
 
     let version: VersionSummary | null = null
     if (this.repository.isAvailable()) {
-      version = await this.repository.insertVersion(docId, data)
-      await this.repository.upsertDraft(docId, data)
+      version = await this.repository.insertVersion(docId, check.parsed)
+      await this.repository.upsertDraft(docId, check.parsed)
     }
     return { ok: true, file: DOCS[docId].file, version, warnings: check.warnings }
   }

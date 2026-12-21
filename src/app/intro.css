@@ -28,7 +28,8 @@
 }
 
 .experience-shell[data-intro='reveal'] .stage-top {
-  transition-delay: 100ms;
+  /* Leave the landing flash to the cube before the name fades in. */
+  transition-delay: 240ms;
 }
 
 .experience-shell[data-intro='reveal'] .stage-content {

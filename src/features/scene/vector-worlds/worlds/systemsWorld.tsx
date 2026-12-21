@@ -54,6 +54,7 @@ const FAR_Z = CONFIG.farZ
 const NEAR_Z = CONFIG.nearZ
 const DEPTH = NEAR_Z - FAR_Z
 const ROAD_ROWS = CONFIG.roadRows
+const SIDEWALK_OFFSETS = [0.18, 0.86, 1.56] as const
 const ROAD_COLS = CONFIG.roadCols
 const BUILDING_COUNT_PER_SIDE = CONFIG.buildingCountPerSide
 const TREE_COUNT_PER_SIDE = CONFIG.treeCountPerSide
@@ -622,7 +623,6 @@ export function SystemsWorld({
   const pointsRef = useRef<Points>(null)
   const linesRef = useRef<LineSegments>(null)
   const glowRef = useRef<Points>(null)
-  const nodePositions = useMemo(() => new Float32Array(graph.nodes.length * 3), [graph.nodes.length])
 
   useWorldFrame((t) => {
     const points = pointsRef.current
@@ -630,48 +630,64 @@ export function SystemsWorld({
     const glowPoints = glowRef.current
     if (!points || !lines || !glowPoints) return
 
-    graph.nodes.forEach((node, index) => {
+    const pointPositions = points.geometry.attributes.position as BufferAttribute
+    const nodePositions = pointPositions.array as Float32Array
+    const travel = t * CORRIDOR_SPEED
+    // Consecutive vertices share a building or tree. Reuse its projection
+    // and the sway of vertices on the same level, only within this frame.
+    let anchorZ = 0
+    let center = 0
+    let width = 0
+    let sway = 0
+    let vertical = 0
+    let row = -1
+    let rowZ = 0
+    let rowWidth = 0
+    let rowScale = 0
+    for (let index = 0; index < graph.nodes.length; index++) {
+      const node = graph.nodes[index]
       const base = index * 3
-      if (node.kind === 'road') {
-        const z = wrapDepth(FAR_Z + (node.row / ROAD_ROWS) * DEPTH + t * CORRIDOR_SPEED)
-        const near = (z - FAR_Z) / DEPTH
-        const roadWidth = roadHalfWidth(near)
-        const x = -roadWidth + (node.col / (ROAD_COLS - 1)) * roadWidth * 2
-        const breathe = Math.sin(t * 0.42 + node.row * 0.22 + node.col * 0.31) * 0.018
-        nodePositions[base] = x * lateralScale(near)
-        nodePositions[base + 1] = -1.04 + breathe
-        nodePositions[base + 2] = z
-      } else if (node.kind === 'sidewalk') {
-        const z = wrapDepth(FAR_Z + (node.row / ROAD_ROWS) * DEPTH + t * CORRIDOR_SPEED)
-        const near = (z - FAR_Z) / DEPTH
-        const offsets = [0.18, 0.86, 1.56]
-        const x = node.side * (roadHalfWidth(near) + offsets[node.band]) * lateralScale(near)
-        const breathe = Math.sin(t * 0.36 + node.row * 0.18 + node.band) * 0.012
-        nodePositions[base] = x
-        nodePositions[base + 1] = -1.025 + breathe + node.band * 0.006
-        nodePositions[base + 2] = z
-      } else if (node.kind === 'building') {
-        const anchorZ = wrapDepth(node.baseZ + t * CORRIDOR_SPEED)
-        const z = wrapDepth(anchorZ + node.localZ)
-        const near = (anchorZ - FAR_Z) / DEPTH
-        const sway = Math.sin(t * 0.35 + node.centerX + node.localY) * 0.018
-        const side = node.centerX < 0 ? -1 : 1
-        const blockX = side * (roadHalfWidth(near) + Math.abs(node.centerX)) * lateralScale(near)
-        nodePositions[base] = blockX + node.localX * (0.92 + near * 0.16) + sway
-        nodePositions[base + 1] = node.localY
-        nodePositions[base + 2] = z
-      } else if (node.kind === 'tree') {
-        const anchorZ = wrapDepth(node.baseZ + t * CORRIDOR_SPEED)
-        const z = wrapDepth(anchorZ + node.localZ)
-        const near = (anchorZ - FAR_Z) / DEPTH
-        const sway = Math.sin(t * 0.58 + node.centerX + node.localY * 1.7) * 0.035
-        const side = node.centerX < 0 ? -1 : 1
-        const treeX = side * (roadHalfWidth(near) + Math.abs(node.centerX)) * lateralScale(near)
-        nodePositions[base] = treeX + node.localX * (0.82 + near * 0.18) + sway
-        nodePositions[base + 1] = node.localY + Math.sin(t * 0.44 + node.baseZ) * 0.018
-        nodePositions[base + 2] = z
+      if (node.kind === 'road' || node.kind === 'sidewalk') {
+        if (row !== node.row) {
+          row = node.row
+          rowZ = wrapDepth(FAR_Z + (row / ROAD_ROWS) * DEPTH + travel)
+          const near = (rowZ - FAR_Z) / DEPTH
+          rowWidth = roadHalfWidth(near)
+          rowScale = lateralScale(near)
+        }
+        if (node.kind === 'road') {
+          const x = -rowWidth + (node.col / (ROAD_COLS - 1)) * rowWidth * 2
+          const breathe = Math.sin(t * 0.42 + row * 0.22 + node.col * 0.31) * 0.018
+          nodePositions[base] = x * rowScale
+          nodePositions[base + 1] = -1.04 + breathe
+        } else {
+          const breathe = Math.sin(t * 0.36 + row * 0.18 + node.band) * 0.012
+          nodePositions[base] = node.side * (rowWidth + SIDEWALK_OFFSETS[node.band]) * rowScale
+          nodePositions[base + 1] = -1.025 + breathe + node.band * 0.006
+        }
+        nodePositions[base + 2] = rowZ
+      } else if (node.kind === 'building' || node.kind === 'tree') {
+        const prev = graph.nodes[index - 1]
+        const building = node.kind === 'building'
+        const newAnchor = !prev || prev.kind !== node.kind || prev.baseZ !== node.baseZ || prev.centerX !== node.centerX
+        if (newAnchor) {
+          anchorZ = wrapDepth(node.baseZ + travel)
+          const near = (anchorZ - FAR_Z) / DEPTH
+          const side = node.centerX < 0 ? -1 : 1
+          center = side * (roadHalfWidth(near) + Math.abs(node.centerX)) * lateralScale(near)
+          width = building ? 0.92 + near * 0.16 : 0.82 + near * 0.18
+          vertical = building ? 0 : Math.sin(t * 0.44 + node.baseZ) * 0.018
+        }
+        if (newAnchor || prev.localY !== node.localY) {
+          sway = building
+            ? Math.sin(t * 0.35 + node.centerX + node.localY) * 0.018
+            : Math.sin(t * 0.58 + node.centerX + node.localY * 1.7) * 0.035
+        }
+        nodePositions[base] = center + node.localX * width + sway
+        nodePositions[base + 1] = node.localY + vertical
+        nodePositions[base + 2] = wrapDepth(anchorZ + node.localZ)
       } else if (node.kind === 'lamp') {
-        const z = wrapDepth(node.baseZ + node.localZ + t * CORRIDOR_SPEED)
+        const z = wrapDepth(node.baseZ + node.localZ + travel)
         const near = (z - FAR_Z) / DEPTH
         const sidewalkX = node.side * (roadHalfWidth(near) + LAMP_CURB_OFFSET + node.localX) * lateralScale(near)
         const metalTension = Math.sin(t * 0.28 + node.baseZ) * 0.006
@@ -686,10 +702,7 @@ export function SystemsWorld({
         nodePositions[base + 1] = -1.04 + node.ly * laneFactor
         nodePositions[base + 2] = wrapDepth(anchorZ + node.lz * laneFactor)
       }
-    })
-
-    const pointPositions = points.geometry.attributes.position as BufferAttribute
-    ;(pointPositions.array as Float32Array).set(nodePositions)
+    }
     pointPositions.needsUpdate = true
 
     const glowPositionAttr = glowPoints.geometry.attributes.position as BufferAttribute
@@ -707,7 +720,8 @@ export function SystemsWorld({
     const linePositionArray = linePositions.array as Float32Array
     const lineColorArray = lineColors.array as Float32Array
 
-    graph.pairs.forEach((pair, index) => {
+    for (let index = 0; index < graph.pairs.length; index++) {
+      const pair = graph.pairs[index]
       const aBase = pair.a * 3
       const bBase = pair.b * 3
       const out = index * 6
@@ -728,17 +742,16 @@ export function SystemsWorld({
       linePositionArray[out + 4] = nodePositions[bBase + 1]
       linePositionArray[out + 5] = zb
 
-      const colorBase = index * 6
       const r = LINE_COLOR_RGB[0] * intensity
       const g = LINE_COLOR_RGB[1] * intensity
       const b = LINE_COLOR_RGB[2] * intensity
-      lineColorArray[colorBase] = r
-      lineColorArray[colorBase + 1] = g
-      lineColorArray[colorBase + 2] = b
-      lineColorArray[colorBase + 3] = r
-      lineColorArray[colorBase + 4] = g
-      lineColorArray[colorBase + 5] = b
-    })
+      lineColorArray[out] = r
+      lineColorArray[out + 1] = g
+      lineColorArray[out + 2] = b
+      lineColorArray[out + 3] = r
+      lineColorArray[out + 4] = g
+      lineColorArray[out + 5] = b
+    }
 
     linePositions.needsUpdate = true
     lineColors.needsUpdate = true

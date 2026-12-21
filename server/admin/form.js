@@ -1,12 +1,5 @@
-// Form generated from a document's JSON Schema (spec 011, AD-04). The admin
-// page asks the server for the schema the kernel defines and renders it:
-// objects as groups, lists with add, remove and reorder, enums as selects,
-// rich text as a text area that names its allowed tags, images as an upload
-// with a library, and `title` as the Spanish label. A field added to the
-// kernel appears here with no change to this file. Plain script, no build
-// step, like the page that loads it; it exposes window.SchemaForm. Helpers in
-// form-kit.js, the image field in form-media.js, numbers, the evidence box and
-// block previews in form-fields.js (all loaded before it).
+// JSON Schema editor (spec 011). SchemaFormKit and the field scripts load first.
+// Exposes window.SchemaForm without a build step.
 ;(function () {
   'use strict'
 
@@ -193,7 +186,10 @@
       const key = discriminator(fieldSchema)
       const value = get(path)
       const current = value && fieldSchema.oneOf.find((option) => option.properties[key].const === value[key])
-      const stashKey = keyOf(value, path)
+      // An optional composition can be absent. Its owner survives choosing
+      // the example and keeps the same identity across list reorders.
+      const ownerPath = path.slice(0, -1)
+      const stashKey = required ? keyOf(value, path) : keyOf(get(ownerPath), ownerPath) + ':' + path.at(-1)
       const select = el(
         'select',
         {

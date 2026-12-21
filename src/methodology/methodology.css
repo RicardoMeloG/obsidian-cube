@@ -33,6 +33,12 @@
   a {
     color: var(--color-violet-200);
     text-underline-offset: 0.2em;
+    transition: filter 180ms ease-out;
+  }
+
+  a[href]:active {
+    filter: brightness(1.3);
+    transition-duration: 0s;
   }
 
   a:hover {

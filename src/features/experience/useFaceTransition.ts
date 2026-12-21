@@ -1,28 +1,31 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useExperience, useExperienceStore } from './experienceStore'
 
-// The content's face change: they fade out, swap to the new face half way, then
-// rise in (the motion itself is CSS, src/features/faces/FaceRails.css).
-const SWAP_MS = 150
-const SETTLE_MS = 430
-// Stage layout: the swap waits while the cube comes forward and turns.
-const STAGE_SWAP_MS = 620
-const STAGE_SETTLE_MS = 1080
+// stage.css fades out while the cube turns. The last of up to three
+// incoming panels finishes after 390 ms plus two 50 ms stagger intervals.
+const ENTER_MS = 490
 
-export function useFaceTransition() {
+export function useFaceTransition(reducedMotion: boolean) {
   const store = useExperienceStore()
   const activeFace = useExperience((state) => state.activeFace)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { transition, layout } = store.getState()
     if (transition !== 'exiting') return
-    const stage = layout === 'stage'
-    const swap = window.setTimeout(() => store.dispatch({ type: 'panelsSwapped' }), stage ? STAGE_SWAP_MS : SWAP_MS)
-    const settle = window.setTimeout(() => store.dispatch({ type: 'transitionFinished' }), stage ? STAGE_SETTLE_MS : SETTLE_MS)
+    const show = () => store.dispatch({ type: 'panelsSwapped' })
+    const finish = () => store.dispatch({ type: 'transitionFinished' })
+    if (reducedMotion) {
+      show()
+      finish()
+      return
+    }
+    const exit = layout === 'stage' ? 400 : 200
+    const swap = window.setTimeout(show, exit)
+    const settle = window.setTimeout(finish, exit + ENTER_MS)
     // A new face before the end restarts the transition towards it.
     return () => {
       window.clearTimeout(swap)
       window.clearTimeout(settle)
     }
-  }, [activeFace, store])
+  }, [activeFace, store, reducedMotion])
 }

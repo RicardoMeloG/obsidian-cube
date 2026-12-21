@@ -30,6 +30,7 @@
   /* The veil: it covers before the world shows and before the site returns.
      @starting-style lets it fade in from clear on the frame it appears. */
   .art-mode__veil {
+    display: grid;
     position: absolute;
     inset: 0;
     z-index: 3;

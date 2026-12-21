@@ -16,11 +16,12 @@ export function useIntroLifecycle(plan: IntroPlan) {
   const intro = useExperience((state) => state.intro)
 
   useEffect(() => {
-    if (!plan.play) return
+    if (!plan.play || intro !== 'pending') return
     rememberInSession(INTRO_SEEN_KEY)
-    const safety = window.setTimeout(() => store.dispatch({ type: 'introLanded' }), INTRO_SAFETY_MS)
+    // Cancel a late scene too, so it cannot start falling over a visible name.
+    const safety = window.setTimeout(() => store.dispatch({ type: 'introSkipped' }), INTRO_SAFETY_MS)
     return () => window.clearTimeout(safety)
-  }, [plan.play, store])
+  }, [intro, plan.play, store])
 
   useEffect(() => {
     if (intro !== 'reveal') return
@@ -32,11 +33,11 @@ export function useIntroLifecycle(plan: IntroPlan) {
   useEffect(() => {
     if (!running) return
     const skip = () => store.dispatch({ type: 'introSkipped' })
-    window.addEventListener('pointerdown', skip)
+    window.addEventListener('pointerdown', skip, true)
     window.addEventListener('keydown', skip)
     window.addEventListener('wheel', skip, { passive: true })
     return () => {
-      window.removeEventListener('pointerdown', skip)
+      window.removeEventListener('pointerdown', skip, true)
       window.removeEventListener('keydown', skip)
       window.removeEventListener('wheel', skip)
     }

@@ -88,6 +88,65 @@
     color: var(--ink-3);
   }
 
+  /* A featured repository may group each figure with its unit using the
+     editor's inline spans. The row wraps between figures on small screens. */
+  .sh-project {
+    @variant phone {
+      gap: 0.5em;
+      padding-left: 0.6em;
+    }
+  }
+
+  .sh-project > div > strong {
+    font-size: clamp(21px, 1.46em, 32px);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    font-weight: 620;
+  }
+
+  .sh-project p {
+    margin: 0.1em 0 0.3em;
+
+    @variant phone-small {
+      font-size: 13px;
+    }
+  }
+
+  .sh-project p > span {
+    display: inline-block;
+  }
+
+  .sh-project p > span + span {
+    border-left: 1px solid var(--hair-accent);
+    margin-left: 0.65em;
+    padding-left: 0.85em;
+
+    @variant phone {
+      margin-left: 0.12em;
+      padding-left: 0.35em;
+    }
+  }
+
+  .sh-project b {
+    color: var(--ink);
+    font-size: 1.18em;
+    font-weight: 600;
+  }
+
+  .sh-repo {
+    display: flex;
+    align-items: center;
+    gap: 0.37em;
+    color: var(--accent);
+    font-size: var(--fs-control);
+    font-weight: 600;
+  }
+
+  .sh-project:is(:hover, :focus-visible) .sh-repo {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .sh-steps {
     display: grid;
     gap: 0;
@@ -148,6 +207,11 @@
     padding: var(--row-pad) 0.1em;
     border-top: 1px solid var(--hair);
     transition: border-color 180ms;
+
+    @variant phone {
+      grid-template-columns: 1.6em minmax(0, 1fr) auto;
+      gap: 0.5em;
+    }
   }
 
   a.sh-proof:hover {
@@ -179,7 +243,19 @@
   }
 
   .sh-proofs strong {
+    display: flex;
+    align-items: baseline;
     font-size: var(--fs-row);
+  }
+
+  .sh-proof strong svg {
+    flex: none;
+    margin-left: 0.35em;
+    color: var(--accent);
+  }
+
+  a.sh-proof:is(:hover, :focus-visible) strong {
+    color: var(--accent);
   }
 
   .sh-proofs p {

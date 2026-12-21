@@ -32,9 +32,15 @@
         if (!chosen || !media) return
         status.textContent = 'Preparando y subiendo…'
         try {
-          apply(await media.upload(chosen))
+          file.disabled = true
+          const stored = await media.upload(chosen)
+          // A reorder, removal, template change or document switch rebuilds
+          // the form. Its old path can now belong to an entirely different row.
+          if (file.isConnected) apply(stored)
         } catch (error) {
           status.textContent = error.message
+        } finally {
+          file.disabled = false
         }
       },
     })

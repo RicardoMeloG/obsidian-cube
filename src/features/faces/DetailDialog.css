@@ -25,11 +25,6 @@
     width: min(58rem, 100vw - 2 * clamp(1rem, 4vw, 3rem)) !important;
     max-height: min(88vh, 56rem) !important;
     height: min(88vh, 56rem);
-    transition: width 180ms ease-out, max-height 180ms ease-out;
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
   }
 
   /* Keep the close control above the sticky index. */
@@ -41,5 +36,10 @@
     background: color-mix(in srgb, var(--color-obsidian-950) 72%, transparent);
     backdrop-filter: blur(10px);
     cursor: pointer;
+  }
+
+  /* The flex utility overrides the browser's display:none before showModal. */
+  .detail-dialog:not([open]) {
+    display: none !important;
   }
 }
