@@ -29,6 +29,28 @@ type DetailDialogProps = {
   restoreFocusRef: RefObject<HTMLElement | null>
 }
 
+// Keep the cue in the bottom padding, clear of the last visible line.
+function trackOverflow(view: HTMLDivElement | null) {
+  if (!view || typeof ResizeObserver === 'undefined') return
+  const update = () => view.toggleAttribute('data-more', view.scrollHeight - view.scrollTop > view.clientHeight + 1)
+  const observer = new ResizeObserver(update)
+  const observeContent = () => {
+    observer.disconnect()
+    observer.observe(view)
+    for (const child of view.children) observer.observe(child)
+    update()
+  }
+  observeContent()
+  const changes = new MutationObserver(observeContent)
+  changes.observe(view, { childList: true })
+  view.addEventListener('scroll', update, { passive: true })
+  return () => {
+    observer.disconnect()
+    changes.disconnect()
+    view.removeEventListener('scroll', update)
+  }
+}
+
 // The long form of a face over the page, as a native
 // modal <dialog>: the browser puts it in the top layer and makes the rest of
 // the page inert. On top of that, focus lands on the title, Tab cycles inside
@@ -75,7 +97,7 @@ export function DetailDialog({ detail, source, faceLabel, closeLabel, onClose, r
       >
         <span aria-hidden="true">×</span>
       </button>
-      <div className="min-h-0 overflow-auto overscroll-contain">
+      <div ref={trackOverflow} className="min-h-0 overflow-auto overscroll-contain">
         {/* The first lines share the top-right corner with the close button. */}
         <p className="m-0 mb-3 pr-[2.9rem] text-dialog-eyebrow text-violet-300/88">{faceLabel}</p>
         <h2

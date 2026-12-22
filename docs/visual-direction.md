@@ -87,7 +87,9 @@ Desktop composition (≈1440-1920px):
 - **Top-right**: language toggle (EN / ES).
 - **Top bar**: the name first (the page's h1), the role and keywords under it; in the middle the button that brings the cube forward to explore it; on the right the ways to reach the owner (CONTACT, GitHub, LinkedIn) and the language.
 - **The composition** (spec 011): the selected face's template, chosen in the admin, placed on a 12-column grid around the cube, which keeps the centre (columns 6 and 7) clear. Every template opens with the face's heading (eyebrow, two-line title, summary) and ends with its calls to action; between them, its own blocks: a featured case marked by a rule, steps and proofs as rows, a list with screenshots, a before/after with a status map, a console of controls, a reading column.
-- **Dock**: the six faces, each with its icon and a one-line tagline, in its own accent.
+- **Dock**: keep all six face names readable in full. On desktop, show the one-line taglines as a set only when all six fit. If any would truncate, hide the set and center the icon and name in each control. Restore the set when space permits. Reassess after fonts load, on resize and on language change. Stacked layouts keep names without taglines.
+- **Reading over motion**: soften the moving mesh under both text columns with a feathered night-colour veil. Keep the center clear and fade the reading veil away in exploration mode. Preserve the cube's lettering, resolution and lighting. Check the last words of each line against the moving world.
+- **Copy and evidence**: in both languages, distinguish the author's decisions and checks from work delegated to agents. For a changing metric, display the count from one maintained source. Link related faces to the same supporting evidence. Label a dated run with its scope and date, and update the reference when the result changes. Distinguish a passing run from a publicly visible count.
 
 Hard constraints:
 
@@ -111,6 +113,8 @@ Surface rules (for the composition's blocks; spec 023, which supersedes the glas
 - The top bar's links and the dock keep their glass: they are controls over the scene, not reading surfaces, so the panel rule does not reach them (spec 023, §3.3).
 
 ## Detail Dialogs (spec 025)
+
+When more content lies below the visible area, show a small downward chevron in the bottom padding. Fade it out at the end and restore it on scrolling back up. Recheck after resize and deferred content changes. Keep this cue decorative, clear of the text and outside the tab order. Preserve keyboard scrolling and focus return.
 
 The dialog scrolls inside its panel. The title, summary and points come first, then the optional blocks, then the links. Only a dialog with blocks widens to at most 58 rem and grows to `min(88vh, 56rem)`. Three or more blocks bring a sticky index. Its underlined entry tracks the current section, and selecting an entry moves focus to the heading below the index. On narrow screens the index scrolls sideways, clear of the close button.
 
@@ -160,6 +164,8 @@ The palette lives in `src/styles/tokens.css`, the single source: page and abyss,
 - Validate with browser scale/DPR combinations, not only raw monitor resolution.
 
 ## Motion
+
+- Give the opening to the cube. Reveal the identity after landing, once the content is ready. Reserve the first-click invitation for idle exploration after the intro. Entering a face cancels both a pending invitation and a visible one. Keep it off during reading, direct face visits and dialogs. Respect reduced motion and skipped intros without delaying access to content.
 
 - Use 400-900ms transitions for page/cube shifts.
 - Use smooth cubic easing.

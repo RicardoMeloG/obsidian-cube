@@ -32,6 +32,25 @@
     z-index: 2;
   }
 
+  .detail-dialog::after {
+    position: absolute;
+    bottom: clamp(0.55rem, 1.35vw, 1rem);
+    left: 50%;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 2px solid var(--color-violet-300);
+    border-bottom: 2px solid var(--color-violet-300);
+    content: '';
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%) rotate(45deg);
+    transition: opacity 180ms var(--ease-obsidian);
+  }
+
+  .detail-dialog:has(> [data-more])::after {
+    opacity: 1;
+  }
+
   .detail-dialog::backdrop {
     background: color-mix(in srgb, var(--color-obsidian-950) 72%, transparent);
     backdrop-filter: blur(10px);

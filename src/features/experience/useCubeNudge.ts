@@ -14,6 +14,7 @@ const NUDGE_SHOW_MS = 6000
 export function useCubeNudge() {
   const store = useExperienceStore()
   const nudge = useExperience((state) => state.nudge)
+  const explore = useExperience((state) => state.explore)
   const waiting = useExperience(
     (state) =>
       state.layout === 'stage' &&
@@ -26,6 +27,11 @@ export function useCubeNudge() {
 
   useEffect(() => {
     if (nudge === 'done') return
+    // Reading a face ends the invitation, even if its timer never fired.
+    if (!explore) {
+      store.dispatch({ type: 'nudgeEnded' })
+      return
+    }
     if (!waiting) {
       if (nudge === 'shown') store.dispatch({ type: 'nudgeEnded' })
       return
@@ -36,5 +42,5 @@ export function useCubeNudge() {
       store.dispatch({ type: shown ? 'nudgeEnded' : 'nudgeShown' })
     }, shown ? NUDGE_SHOW_MS : NUDGE_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [nudge, waiting, store])
+  }, [explore, nudge, waiting, store])
 }

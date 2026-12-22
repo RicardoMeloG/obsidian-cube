@@ -74,7 +74,9 @@
   }
 
   .stage::before {
+    --reading-shade: color-mix(in srgb, var(--color-night-950) 54%, transparent);
     background:
+      linear-gradient(90deg, var(--reading-shade) 33%, transparent 42% 58%, var(--reading-shade) 67%),
       radial-gradient(ellipse 34% 42% at 50% 50%, transparent 0%, color-mix(in srgb, var(--color-night-950) 35%, transparent) 100%),
       linear-gradient(0deg, color-mix(in srgb, var(--color-night-950) 80%, transparent), transparent 20%);
     transition: opacity 600ms var(--ease-obsidian);
@@ -624,6 +626,16 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-3);
+  }
+
+  .stage-dock[data-compact] .stage-dock__text small {
+    height: 0;
+    visibility: hidden;
+  }
+
+  .stage-dock[data-compact] .stage-dock__item {
+    justify-content: center;
+    min-height: 44px;
   }
 
   .stage-dock__item.is-active {

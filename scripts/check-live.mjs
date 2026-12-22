@@ -216,13 +216,21 @@ try {
     await page.waitForSelector('[data-intro]', { timeout: 30000 }).catch(() => {})
     await page.keyboard.press('Space')
     await page.waitForFunction(() => !document.querySelector('[data-intro]'), null, { timeout: 15000 })
-    expect(problems, await visible(page, '.stage-top'), 'the top (name, language) is hidden after the intro')
-    // The top fades in as the intro hands over; give it the time a person would.
+    // Skipping the intro can beat the first document. Keep one five-second
+    // deadline for the real name to become visible, including the fade.
     const named = await page
-      .waitForFunction(() => document.querySelector('.stage-top')?.innerText.includes('Ricardo'), null, { timeout: 5000 })
+      .waitForFunction(() => {
+        const top = document.querySelector('.experience-shell[aria-busy="false"] .stage-top')
+        const name = top?.querySelector('h1')
+        if (!name?.innerText.includes('Ricardo Melo')) return false
+        return [top, name].every((element) =>
+          element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+          element.getBoundingClientRect().height > 0,
+        )
+      }, null, { timeout: 5000 })
       .then(() => true)
       .catch(() => false)
-    expect(problems, named, 'the name is not in the top once the intro ends')
+    expect(problems, named, 'the header and name are not visible within 5 s of the intro ending')
     let picked = false
     for (let attempt = 0; attempt < 6 && !picked; attempt += 1) {
       await page.waitForTimeout(1500)

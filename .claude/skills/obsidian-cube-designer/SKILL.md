@@ -81,6 +81,15 @@ In a local browser test, inspect the pressed style before releasing and sample t
 
 Review [pending actions](../../../docs/visual-direction.md#pending-actions) with both fast and deliberately delayed responses. Verify that a second activation cannot repeat a pending operation, the ring stays within the original control, and cancellation or failure allows another attempt. Check a slow dialog, clipboard confirmation, language switching with a draft and the art mode veil. For external links check the icon movement and the absence of a waiting state.
 
+## Stage and dialog regression checks
+
+Apply the **Layout**, **Motion** and **Detail Dialogs** sections of [Visual direction](../../../docs/visual-direction.md). Use the checks relevant to the change.
+
+- **First visit.** Watch the landing and wait long enough to see the invitation. Enter a face both before and after it appears. Wait through its delay again while reading. Test a direct face link, a skipped intro and reduced motion. Verify that the real name becomes visible after content loads.
+- **Moving scene and dock.** For shared stage changes, inspect all six faces in Spanish and English at 1100 × 690, 1600 × 950 and 390 × 844. Check the ends of lines over motion, the cube's sharpness and horizontal overflow. Resize in both directions and switch languages after fonts load. Check every visible name and tagline for clipping. Compare reading and exploration modes.
+- **Long and short dialogs.** Open the product cases, reach the last case with the keyboard, then scroll back up. Check the cue at both ends, after a resize and after late content arrives. Check a short dialog with no overflow. Escape must restore focus to the opener.
+- **Bilingual evidence.** Compare the author's contribution and the scope of each claim in both languages. Follow shared evidence links signed out. Check that dated results still support the displayed figures and that a second face has no stale copy of the count. Keep private material out of examples and captures committed to the repository.
+
 ## Charts and evidence in detail dialogs
 
 The owner accepted spec 025 on 2026-12-12. Its design is approved. Check §6 and the current code before claiming any feature is available. At acceptance, S1 and S2 covered the kernel and admin on the feature branch. Rendering, gates and the update to `docs/visual-direction.md` are separate stages.

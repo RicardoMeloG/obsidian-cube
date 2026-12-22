@@ -14,11 +14,30 @@ type StageDockProps = {
   onRequestFace: (face: FaceId) => void
 }
 
+// Keep all six labels aligned. A zero-height tagline remains measurable
+// so the full row can return after a resize or language switch.
+function fitTaglines(nav: HTMLElement | null) {
+  if (!nav || typeof ResizeObserver === 'undefined') return
+  const measure = () => {
+    const tags = Array.from(nav.querySelectorAll('small'))
+    nav.toggleAttribute('data-compact', tags.some((tag) => tag.scrollWidth > tag.clientWidth))
+  }
+  const observer = new ResizeObserver(measure)
+  observer.observe(nav)
+  const changes = new MutationObserver(measure)
+  changes.observe(nav, { childList: true, subtree: true, characterData: true })
+  void document.fonts.ready.then(measure)
+  return () => {
+    changes.disconnect()
+    observer.disconnect()
+  }
+}
+
 // The dock of faces: each with its icon (visual.json) and tagline (the
 // content), in its own accent. A link per face, so the face is shareable.
 export function StageDock({ sections, activeFace, locale, label, onRequestFace }: StageDockProps) {
   return (
-    <nav className="stage-dock" aria-label={label}>
+    <nav ref={fitTaglines} className="stage-dock" aria-label={label}>
       <ul>
         {sections.map((section) => {
           const active = section.id === activeFace
