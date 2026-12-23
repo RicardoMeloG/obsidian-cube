@@ -484,8 +484,8 @@ function buildMountainOccluderGeometry(segmentPositions: Float32Array) {
 
 // ── Star trails (southern-hemisphere timelapse) ───────────────────────────────
 // A catalogue of stars orbiting the south celestial pole. Each star keeps a
-// fixed (angle, radius, brightness, size); the trail and head are recomputed per
-// frame so the scene plays a timelapse "build-up": stars first read as points,
+// fixed (angle, radius, brightness, size); the group rotates as one.
+// During the timelapse build-up stars first read as points,
 // then their arcs grow until they settle into a slow continuous spin.
 
 const TAU = Math.PI * 2
@@ -501,7 +501,6 @@ const SKY_INTRO_HOLD = 3.4           // seconds stars stay static (points) befor
 const SKY_OMEGA = 0.02               // rad/s idle rotation (calm)
 const SKY_SPIN_DIR = -1              // southern hemisphere = clockwise facing south
 const SKY_TRAIL_LMAX = 0.62          // rad, final trail arc length
-const SKY_FLATTEN = 1.0              // 1.0 = perfectly circular trails (no squish)
 const SKY_TRAIL_INTENSITY = LINE_GLOBAL_INTENSITY * 0.85
 const SKY_HEAD_INTENSITY = 2.8       // head points pop brighter than trails (read as a starfield)
 
@@ -859,10 +858,15 @@ export function ResearchWorld({
     g.setAttribute('color', new BufferAttribute(foothillTreesData.colors, 3))
     return g
   }, [foothillTreesData])
-  // Trail geometry: each star → (SEG-1) line segments, rebuilt every frame.
+  // Adjacent line segments share the same endpoint and brightness.
   const skyTrailGeometry = useMemo(() => {
     const g = new BufferGeometry()
-    const vertCount = skyStars.stars.length * (SKY_TRAIL_SEGMENTS - 1) * 2
+    const vertCount = skyStars.stars.length * SKY_TRAIL_SEGMENTS
+    const indices = []
+    for (let i = 0; i < vertCount; i += 1) {
+      if (i % SKY_TRAIL_SEGMENTS !== 0) indices.push(i - 1, i)
+    }
+    g.setIndex(indices)
     g.setAttribute('position', new BufferAttribute(new Float32Array(vertCount * 3), 3))
     g.setAttribute('color', new BufferAttribute(new Float32Array(vertCount * 3), 3))
     return g
@@ -875,7 +879,11 @@ export function ResearchWorld({
     g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3))
     g.setAttribute('aColor', new BufferAttribute(new Float32Array(n * 3), 3))
     const sizes = new Float32Array(n)
-    for (let i = 0; i < n; i += 1) sizes[i] = skyStars.stars[i].size
+    for (let i = 0; i < n; i += 1) {
+      const star = skyStars.stars[i]
+      sizes[i] = star.size
+      g.attributes.position.setXYZ(i, Math.cos(star.theta0) * star.r, 0, Math.sin(star.theta0) * star.r)
+    }
     g.setAttribute('aSize', new BufferAttribute(sizes, 1))
     return g
   }, [skyStars])
@@ -951,6 +959,7 @@ export function ResearchWorld({
   useDisposable(hazeTexture)
   useDisposable(skyHeadMaterial)
 
+  const lastSky = useRef({ length: -1, fade: -1, geometry: skyTrailGeometry, color: LINE_COLOR })
   useWorldFrame((elapsed) => {
     if (paused) return
     const trailObj = skyTrailRef.current
@@ -967,66 +976,48 @@ export function ResearchWorld({
     const trailLen = ease * SKY_TRAIL_LMAX
     const headPhase = spinTime * SKY_OMEGA * SKY_SPIN_DIR
 
-    const trailPos = trailObj.geometry.attributes.position.array as Float32Array
-    const trailCol = trailObj.geometry.attributes.color.array as Float32Array
-    const headPos = headObj.geometry.attributes.position.array as Float32Array
-    const headCol = headObj.geometry.attributes.aColor.array as Float32Array
-
+    // Three rotates +X toward -Z about Y. Both meshes share the same pole.
+    trailObj.rotation.y = headObj.rotation.y = -headPhase
+    const last = lastSky.current
+    const fresh = last.geometry !== trailObj.geometry
     const stars = skyStars.stars
-    let vi = 0
-    for (let i = 0; i < stars.length; i += 1) {
-      const st = stars[i]
-      const headA = st.theta0 + headPhase
-      // Tail trails BEHIND the head relative to spin direction (the star's past
-      // positions), so the streak always follows the motion, never leads it.
-      const tailA = headA - SKY_SPIN_DIR * trailLen
-
-      // Head (current star position) — bright point.
-      const hx = Math.cos(headA) * st.r
-      const hz = Math.sin(headA) * st.r * SKY_FLATTEN
-      headPos[i * 3] = hx
-      headPos[i * 3 + 1] = 0
-      headPos[i * 3 + 2] = hz
-      const headBright = st.bright * fadeIn * SKY_HEAD_INTENSITY
-      headCol[i * 3] = LINE_COLOR[0] * headBright
-      headCol[i * 3 + 1] = LINE_COLOR[1] * headBright
-      headCol[i * 3 + 2] = LINE_COLOR[2] * headBright
-
-      // Trail — arc from tail (dim) to head (bright).
-      let prevX = 0
-      let prevZ = 0
-      let prevI = 0
+    if (fresh || last.length !== trailLen) {
+      // Each sample along the arc has the same angular offset for every star.
+      const positions = trailObj.geometry.attributes.position
+      const heads = headObj.geometry.attributes.position
       for (let s = 0; s < SKY_TRAIL_SEGMENTS; s += 1) {
-        const u = s / (SKY_TRAIL_SEGMENTS - 1)
-        const a = tailA + (headA - tailA) * u
-        const px = Math.cos(a) * st.r
-        const pz = Math.sin(a) * st.r * SKY_FLATTEN
-        const inten = st.bright * (0.05 + 0.95 * u) * SKY_TRAIL_INTENSITY * fadeIn
-        if (s > 0) {
-          trailPos[vi] = prevX
-          trailPos[vi + 1] = 0
-          trailPos[vi + 2] = prevZ
-          trailPos[vi + 3] = px
-          trailPos[vi + 4] = 0
-          trailPos[vi + 5] = pz
-          trailCol[vi] = LINE_COLOR[0] * prevI
-          trailCol[vi + 1] = LINE_COLOR[1] * prevI
-          trailCol[vi + 2] = LINE_COLOR[2] * prevI
-          trailCol[vi + 3] = LINE_COLOR[0] * inten
-          trailCol[vi + 4] = LINE_COLOR[1] * inten
-          trailCol[vi + 5] = LINE_COLOR[2] * inten
-          vi += 6
+        const offset = -SKY_SPIN_DIR * trailLen * (1 - s / (SKY_TRAIL_SEGMENTS - 1))
+        const cos = Math.cos(offset)
+        const sin = Math.sin(offset)
+        for (let i = 0; i < stars.length; i += 1) {
+          const x = heads.getX(i)
+          const z = heads.getZ(i)
+          positions.setXYZ(i * SKY_TRAIL_SEGMENTS + s, x * cos - z * sin, 0, x * sin + z * cos)
         }
-        prevX = px
-        prevZ = pz
-        prevI = inten
       }
+      positions.needsUpdate = true
+      last.length = trailLen
     }
 
-    trailObj.geometry.attributes.position.needsUpdate = true
-    trailObj.geometry.attributes.color.needsUpdate = true
-    headObj.geometry.attributes.position.needsUpdate = true
-    headObj.geometry.attributes.aColor.needsUpdate = true
+    if (fresh || last.fade !== fadeIn || last.color !== LINE_COLOR) {
+      const heads = headObj.geometry.attributes.aColor
+      const trails = trailObj.geometry.attributes.color
+      const [r, g, b] = LINE_COLOR
+      for (let i = 0; i < stars.length; i += 1) {
+        const brightness = stars[i].bright * fadeIn
+        const head = brightness * SKY_HEAD_INTENSITY
+        heads.setXYZ(i, r * head, g * head, b * head)
+        for (let s = 0; s < SKY_TRAIL_SEGMENTS; s += 1) {
+          const u = s / (SKY_TRAIL_SEGMENTS - 1)
+          const light = brightness * (0.05 + 0.95 * u) * SKY_TRAIL_INTENSITY
+          trails.setXYZ(i * SKY_TRAIL_SEGMENTS + s, r * light, g * light, b * light)
+        }
+      }
+      heads.needsUpdate = trails.needsUpdate = true
+      last.fade = fadeIn
+      last.color = LINE_COLOR
+    }
+    last.geometry = trailObj.geometry
   }, SKY_INTRO_HOLD + SKY_BUILD_DURATION) // The still shows the trails after the fade from black.
 
   return (

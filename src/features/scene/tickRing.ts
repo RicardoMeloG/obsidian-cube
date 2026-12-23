@@ -5,7 +5,9 @@ const MINOR_COLOR = '#a685d6'
 const TICK_WIDTH = 0.0085
 // Sectors per ring. One mesh per sector keeps the depth order the separate
 // tick meshes had (see buildTickSectors) at a few draw calls per ring.
-export const TICK_SECTORS = 8
+// The camera stays on the z axis. Only the front/back split matters
+// for sorting against the translucent disc. All ticks remain in the mesh.
+export const TICK_SECTORS = 2
 
 export type TickRingOptions = {
   radius: number

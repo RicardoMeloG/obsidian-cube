@@ -44,12 +44,14 @@ describe('buildTickSectors', () => {
     }
   })
 
-  it('sits each sector at the centre of its ticks, so it sorts where they did', () => {
-    const sectors = buildTickSectors({ radius: 2.08, count: 84 })
-    for (const { center } of sectors) expect(Math.hypot(center[0], center[1])).toBeGreaterThan(2.08 * 0.9)
-    // The back of the ring (local +y, world -z after the group's turn) and the front land in different sectors.
-    expect(sectors.some(({ center }) => center[1] > 1.5)).toBe(true)
-    expect(sectors.some(({ center }) => center[1] < -1.5)).toBe(true)
+  it('keeps every tick on the same side of the disc as the eight original sectors', () => {
+    for (const options of [{ radius: 2.08, count: 84 }, { radius: 2.5, count: 120, faint: true }]) {
+      const sides = (n: number) => buildTickSectors(options, n).flatMap(({ center, geometry }) =>
+        Array.from({ length: geometry.getAttribute('position').count / 4 }, () => Math.sign(center[1])),
+      )
+      expect(sides(TICK_SECTORS)).toEqual(sides(8))
+      expect(new Set(sides(TICK_SECTORS))).toEqual(new Set([1, -1]))
+    }
   })
 
   it('bakes colour times opacity, which additive blending adds as before', () => {
