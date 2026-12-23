@@ -120,11 +120,11 @@ machine with an SSO profile, never the root account.
    `npm run report:objective` (nothing missing).
 3. **Sign in:** `aws sso login --profile <profile>`.
 4. **Upload the code** the way `deploy.yml` does: hashed assets first, never
-   deleted; then the rest with `--delete`, excluding `content/*` and
-   `assets/*`, because content belongs to the admin (ADR 004):
+   deleted; then the rest with `--delete`, excluding admin content (ADR 004),
+   hashed assets and the independently managed `lector-de-voz/` pages.
    ```bash
    aws s3 sync dist/assets/ s3://<bucket>/assets/ --profile <profile>
-   aws s3 sync dist/ s3://<bucket> --delete --exclude "content/*" --exclude "assets/*" --profile <profile>
+   aws s3 sync dist/ s3://<bucket> --delete --exclude "content/*" --exclude "assets/*" --exclude "lector-de-voz/*" --profile <profile>
    ```
 5. **Upload only the content documents published in step 1**, one by one, never
    a sync of `content/`:

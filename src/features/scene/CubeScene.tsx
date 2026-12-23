@@ -592,20 +592,26 @@ export function CubeScene({
         ref={rigRef}
         scale={cubeScale}
         position={[0, cubeBaseY, 0]}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-        onPointerOver={() => {
-          dragRef.current.hovering = true
-          onCursorModeChange(dragRef.current.active ? 'grabbing' : 'grab')
-        }}
-        onPointerOut={() => {
-          dragRef.current.hovering = false
-          if (!dragRef.current.active) {
-            onCursorModeChange('default')
-          }
-        }}
       >
-        <PremiumCube activeSectionId={activeSectionId} animateGlints={effects.glints} sections={sections} shadows={effects.shadows} />
+        {/* Hover only needs the envelope. Keep exact face picking on press. */}
+        <mesh
+          visible={false}
+          onPointerOver={() => {
+            dragRef.current.hovering = true
+            onCursorModeChange(dragRef.current.active ? 'grabbing' : 'grab')
+          }}
+          onPointerOut={() => {
+            dragRef.current.hovering = false
+            if (!dragRef.current.active) {
+              onCursorModeChange('default')
+            }
+          }}
+        >
+          <boxGeometry args={[2.18, 2.18, 2.18]} />
+        </mesh>
+        <group onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+          <PremiumCube activeSectionId={activeSectionId} animateGlints={effects.glints} sections={sections} shadows={effects.shadows} />
+        </group>
       </group>
 
       <group scale={platformScale} position={[0, platformBaseY, 0]}>

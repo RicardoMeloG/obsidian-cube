@@ -1,24 +1,40 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath, runnerImport } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { parseDetailContent } from './src/kernel/detailBlocks.ts'
-import { ProfileContentSchema } from './src/kernel/profileContent.ts'
 import type { ProfileContent } from './src/kernel/profileContent.ts'
-import { resolveProofCounts } from './src/kernel/proofCounts.ts'
-import { LLMS_FILE, PROFILE_PAGES, renderMachineFiles } from './src/kernel/seo/renderMachine.ts'
-import { ROBOTS_FILE, SITEMAP_FILE } from './src/kernel/seo/crawlFiles.ts'
-import { countRecords, renderMethodologyBody, renderMethodologyHead } from './src/kernel/seo/renderMethodology.ts'
 import type { MachineInput } from './src/kernel/seo/renderMachine.ts'
-import { renderHeadTags, renderStaticBody } from './src/kernel/seo/renderSeo.ts'
 import type { SeoInput } from './src/kernel/seo/renderSeo.ts'
-import { SiteContentSchema } from './src/kernel/siteContent.ts'
 import type { SiteLocale } from './src/kernel/siteContent.ts'
-import { methodologyPages, readPagePath, sitePages } from './src/kernel/sitePaths.ts'
 import type { SitePage } from './src/kernel/sitePaths.ts'
+
+// Load the browser-oriented kernel through Vite even with native config loading.
+// Keep these inputs in Vite's own restart list, including the example JSON.
+const seoEntry = normalizePath(fileURLToPath(new URL('./scripts/seo-inputs.ts', import.meta.url)))
+const seo = await runnerImport<typeof import('./scripts/seo-inputs.ts')>(seoEntry)
+const {
+  parseDetailContent,
+  ProfileContentSchema,
+  resolveProofCounts,
+  LLMS_FILE, PROFILE_PAGES, renderMachineFiles,
+  ROBOTS_FILE, SITEMAP_FILE,
+  countRecords, renderMethodologyBody, renderMethodologyHead,
+  renderHeadTags, renderStaticBody,
+  SiteContentSchema,
+  methodologyPages, readPagePath, sitePages,
+} = seo.module
+
+function watchSeoInputs(): Plugin {
+  return {
+    name: 'watch-seo-inputs',
+    configResolved(config) {
+      config.configFileDependencies.push(seoEntry, ...seo.dependencies.map(normalizePath))
+    },
+  }
+}
 
 // Static SEO (src/kernel/seo/renderSeo.ts) and the layer for machines
 // (renderMachine.ts): the published content of each language when it exists
@@ -261,11 +277,8 @@ function machineLayer(): Plugin {
   }
 }
 
-// The four latin font files are on every first view (ADR 006, spec 023): the
-// sans and the display face, upright and italic. Preloading them lets the
-// browser fetch them with the stylesheet instead of after it, and the title's
-// italic second line does not shift after the first paint. The hashes are
-// known only once the bundle exists, hence a post-build hook.
+// Keep both title faces early. The reading italic remains available through
+// CSS for later content edits even if neither build document uses it (033).
 const LATIN_FONT = /(instrument-sans|newsreader)-latin-wght-(normal|italic)-[^/]+\.woff2$/
 
 function preloadLatinFont(): Plugin {
@@ -274,7 +287,13 @@ function preloadLatinFont(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(_html, context) {
-        const fonts = Object.keys(context.bundle ?? {}).filter((file) => LATIN_FONT.test(file)).sort()
+        if (!context.bundle) return
+        const emphasis = context.path === METHODOLOGY_TEMPLATE || (['en', 'es'] as const).some((locale) =>
+          /<(?:em|i)(?=[\s/>])/i.test(JSON.stringify(readContent(locale).content)),
+        )
+        const fonts = Object.keys(context.bundle)
+          .filter((file) => LATIN_FONT.test(file) && (emphasis || !file.includes('instrument-sans-latin-wght-italic-')))
+          .sort()
         return fonts.map((font) => ({ tag: 'link', attrs: { rel: 'preload', href: `/${font}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' as const }))
       },
     },
@@ -292,7 +311,7 @@ function contactPreview(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), proofCounts(), seoPages(), methodologyPage(), machineLayer(), preloadLatinFont(), contactPreview()],
+  plugins: [watchSeoInputs(), react(), tailwindcss(), proofCounts(), seoPages(), methodologyPage(), machineLayer(), preloadLatinFont(), contactPreview()],
   // `@/` is src/: imports across top-level modules use it (ADR 006).
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // iOS Safari before 16.4 ignores range media queries (width <= 720px), so
@@ -301,6 +320,16 @@ export default defineConfig({
   build: {
     cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16'],
     rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'three-core', test: /three[\\/]build[\\/]three\.core\.js$/ },
+            { name: 'three-renderer', test: /three[\\/]build[\\/]three\.module\.js$/ },
+            { name: 'ui', test: /node_modules[\\/](react|react-dom|scheduler|dompurify|zod)[\\/]/ },
+          ],
+        },
+      },
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         methodology: fileURLToPath(new URL('./methodology.html', import.meta.url)),

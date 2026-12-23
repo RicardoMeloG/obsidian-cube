@@ -25,9 +25,8 @@
 // another element covers (under the phone's dock) is skipped. A face that does not open, or shows no stage text at all,
 // fails rather than passing empty.
 
-import { spawn } from 'node:child_process'
+import { previewBuild } from './preview-build.mjs'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -47,16 +46,7 @@ let base = option('url', '')
 let preview
 if (!base) {
   base = 'http://127.0.0.1:5183'
-  const vite = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url))
-  preview = spawn(process.execPath, [vite, 'preview', '--port', '5183', '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore' })
-  for (let i = 0; i < 60; i++) {
-    try {
-      if ((await fetch(base)).ok) break
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
+  preview = await previewBuild(5183)
 }
 
 const channel = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
@@ -192,7 +182,7 @@ try {
   }
 } finally {
   await browser.close()
-  preview?.kill()
+  await preview?.close()
 }
 if (failures.length) {
   console.log(`\nBelow ${PASS}:1 at the 5th percentile:\n  ${failures.join('\n  ')}`)

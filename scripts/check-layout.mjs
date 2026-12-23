@@ -34,7 +34,7 @@
 // minutes of a 40-minute CI run. Run it when a world, the top bar or its veil
 // changes, and before a stage's acceptance.
 
-import { spawn } from 'node:child_process'
+import { previewBuild } from './preview-build.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -52,7 +52,6 @@ const KNOWN_PATH = fileURLToPath(new URL('./checks/layout-known.json', import.me
 const PORT = 4179
 const BASE = `http://127.0.0.1:${PORT}`
 const reviewBuild = process.argv.find(arg => arg.startsWith('--out-dir='))?.slice('--out-dir='.length)
-const buildArgs = reviewBuild ? ['--outDir', reviewBuild] : []
 const manifestPath = join(resolve(reviewBuild ?? 'dist'), 'review-manifest.json')
 const reviewManifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null
 const canonical = value => JSON.stringify(value, (_, item) => item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item)
@@ -133,8 +132,6 @@ async function serveContent(context, mode = contentMode, bare = false) {
   })
 }
 
-// Vite's own entry point, run with this Node: no shell, so killing the child
-// stops the server on every platform.
 // Content security policy: vite preview serves the production policy
 // (infra/security-headers.json), enforced; any violation on any page fails.
 const cspViolations = []
@@ -145,26 +142,7 @@ function watchCsp(page, where) {
   })
 }
 
-function startPreview() {
-  const vite = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url))
-  return spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1', ...buildArgs], {
-    stdio: 'ignore',
-  })
-}
 
-async function waitForServer(timeoutMs = 30000) {
-  const start = Date.now()
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const response = await fetch(BASE)
-      if (response.ok) return
-    } catch {
-      // not up yet
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300))
-  }
-  throw new Error(`vite preview did not answer on ${BASE}`)
-}
 
 // Contrast of the identity (AGENTS.md, Hard Rules: the name and role meet
 // AA). axe cannot judge text over the cube's image and gradients, so the
@@ -587,10 +565,21 @@ async function checkStressFocus(browser, fail) {
         const test = await context.newPage()
         test.setDefaultTimeout(10000)
         watchCsp(test, 'behaviour detail recovery')
-        await test.route(`**/assets/DetailBlocks-*.${extension}`, (route) => route.abort(), { times: 1 })
+        // A module preload and its import can request the same URL. Keep
+        // the outage in place until the visitor can explicitly retry.
+        const asset = `**/assets/DetailBlocks-*.${extension}`
+        let blocked = false
+        await test.route(asset, (route) => {
+          blocked = true
+          return route.abort()
+        })
         await test.goto(`${BASE}/es/seguridad?intro=0`)
         await stressTrigger(test, 'es').press('Enter')
-        await test.locator('dialog [role="status"] button').click()
+        const retry = test.locator('dialog [role="status"] button')
+        await retry.waitFor()
+        if (!blocked) fail(`security dialog-retry-${extension}-not-requested`)
+        await test.unroute(asset)
+        await retry.click()
         const index = test.locator('dialog .detail-index')
         await index.waitFor()
         if (!(await index.evaluate((element) => getComputedStyle(element).position === 'sticky'))) {
@@ -1179,10 +1168,9 @@ async function main() {
     return
   }
   const known = JSON.parse(readFileSync(KNOWN_PATH, 'utf8'))
-  const preview = startPreview()
+  const preview = await previewBuild(PORT, reviewBuild)
   let browser
   try {
-    await waitForServer()
     browser = await launch(NO_WEBGL)
     // Stress content twice: every slot at its budget, then without the
     // optional blocks (audit-3 F-6).
@@ -1265,7 +1253,7 @@ async function main() {
     process.exitCode = failed || contentRejected ? 1 : 0
   } finally {
     await browser?.close()
-    preview.kill()
+    await preview.close()
   }
 }
 

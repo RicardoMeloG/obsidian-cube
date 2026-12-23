@@ -28,6 +28,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { cpus, tmpdir } from 'node:os'
+import { previewBuild } from './preview-build.mjs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gpuMemory, gpuProcesses, gpuUtilization } from './lib/gpu-guard.mjs'
@@ -437,17 +438,6 @@ async function buildCopy(folder) {
   for (const [document, example] of Object.entries(EXAMPLE_DOCUMENTS)) copyFileSync(join(CONTENT, example), join(content, `${document}.json`))
 }
 
-async function waitForServer() {
-  for (const limit = Date.now() + 30_000; Date.now() < limit; await sleep(300)) {
-    try {
-      if ((await fetch(BASE)).ok) return
-    } catch {
-      // not up yet
-    }
-  }
-  throw new Stop(`vite preview did not answer on ${BASE}`)
-}
-
 async function servedHashes() {
   const hashes = {}
   for (const document of Object.keys(EXAMPLE_DOCUMENTS)) {
@@ -507,8 +497,7 @@ async function main() {
   try {
     console.log(`check:perf: building the example copy of the working tree in ${folder}`)
     await buildCopy(folder)
-    preview = spawn(process.execPath, [VITE, 'preview', '--outDir', folder, '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' })
-    await waitForServer()
+    preview = await previewBuild(PORT, folder)
     const indexHtml = readFileSync(join(folder, 'index.html'), 'utf8')
     const served = await servedHashes()
     const example = Object.fromEntries(Object.entries(EXAMPLE_DOCUMENTS).map(([document, file]) => [document, sha256(readFileSync(join(CONTENT, file)))]))
@@ -620,7 +609,7 @@ async function main() {
     if (!(error instanceof Stop)) throw error
     stopped = error.message
   } finally {
-    preview?.kill()
+    await preview?.close()
     rmSync(folder, { recursive: true, force: true })
   }
   if (stopped) {

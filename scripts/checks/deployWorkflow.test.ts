@@ -72,10 +72,16 @@ describe('deploy workflow', () => {
     expect(syncCommands.length).toBeGreaterThan(0)
   })
 
-  it('never deletes or uploads content/ in a sync that deletes', () => {
+  it('preserves independent pages, content and hashed assets during root sync', () => {
+    expect(job('build')).toContain('!dist/lector-de-voz/**')
+    const roots = syncCommands.filter((line) => line.includes('aws s3 sync dist/ '))
+    expect(roots).toHaveLength(1)
+    expect(roots[0]).toContain('--delete')
     for (const command of syncCommands.filter((line) => line.includes('--delete'))) {
       expect(command).toContain('--exclude "content/*"')
       expect(command).toContain('--exclude "assets/*"')
+      expect(command).toContain('--exclude "lector-de-voz/*"')
+      expect(command).not.toContain('--include')
     }
   })
 

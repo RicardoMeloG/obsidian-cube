@@ -70,6 +70,7 @@ jobs:
           path: |
             dist/
             !dist/content/**
+            !dist/lector-de-voz/**
           retention-days: 1
           if-no-files-found: error
 
@@ -105,7 +106,7 @@ jobs:
       - name: Sync the rest of the site
         run: >-
           aws s3 sync dist/ "s3://${{ vars.SITE_BUCKET }}" --delete
-          --exclude "content/*" --exclude "assets/*"
+          --exclude "content/*" --exclude "assets/*" --exclude "lector-de-voz/*"
 
       - name: Invalidate CloudFront cache and wait
         run: |

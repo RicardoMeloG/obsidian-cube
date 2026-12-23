@@ -14,6 +14,12 @@
   visibility: hidden;
 }
 
+/* The invisible example can contain emphasis. Let the first resolved
+   document (including fallback) decide whether the reading italic loads. */
+.experience-shell[aria-busy='true'] .stage :is(em, i) {
+  font-style: normal;
+}
+
 .experience-shell[data-intro] :is(.stage-top, .stage-content, .stage-dock) {
   transition:
     opacity 700ms var(--ease-obsidian),

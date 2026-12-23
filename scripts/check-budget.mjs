@@ -18,6 +18,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { parse } from 'parse5'
 
 const BUDGET_PATH = fileURLToPath(new URL('./checks/budget.json', import.meta.url))
 const reviewBuild = process.argv.find(arg => arg.startsWith('--out-dir='))?.slice('--out-dir='.length)
@@ -30,7 +31,13 @@ const budget = JSON.parse(readFileSync(BUDGET_PATH, 'utf8'))
 const builtFiles = readdirSync(join(DIST, 'assets')).map((name) => `assets/${name}`)
 const resolve = (pattern) =>
   pattern.includes('*') ? builtFiles.filter((file) => new RegExp(`^${pattern.replace(/[.]/g, '\\.').replace('*', '[^/]+')}$`).test(file)) : [pattern]
-const alwaysLoaded = budget.alwaysLoaded.flatMap(resolve)
+function requiredAsset(pattern) {
+  const matches = resolve(pattern)
+  if (matches.length !== 1) throw new Error(`Expected one asset matching ${pattern}, found ${matches.length}`)
+  return matches[0]
+}
+const alwaysLoaded = budget.alwaysLoaded.map(requiredAsset)
+const italic = requiredAsset(budget.conditionalItalic)
 
 // The site's pages are the HTML files that start the app; the profile pages
 // for machines do not, and are no first view.
@@ -44,12 +51,23 @@ if (!pages.includes('index.html')) {
 
 function firstView(page) {
   const html = readFileSync(join(DIST, page), 'utf8')
-  const referenced = [
-    ...html.matchAll(/<script[^>]+src="\/([^"]+)"/g),
-    ...html.matchAll(/<link[^>]+rel="(?:modulepreload|stylesheet|preload)"[^>]+href="\/([^"]+)"/g),
-  ].map((match) => match[1])
+  const referenced = []
+  const preloads = []
+  function visit(node) {
+    if (node.tagName === 'script' || node.tagName === 'link') {
+      const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]))
+      const rel = (attrs.rel ?? '').toLowerCase().split(/\s+/)
+      const url = node.tagName === 'script' ? attrs.src : attrs.href
+      if (url?.startsWith('/') && !url.startsWith('//')) {
+        if (node.tagName === 'script' || rel.some((r) => ['modulepreload', 'stylesheet', 'preload'].includes(r))) referenced.push(url.slice(1))
+        if (rel.includes('preload') && attrs.as === 'font' && ['', 'anonymous'].includes(attrs.crossorigin)) preloads.push(url.slice(1))
+      }
+    }
+    for (const child of node.childNodes ?? []) visit(child)
+  }
+  visit(parse(html))
   const sizes = [...new Set([page, ...referenced, ...alwaysLoaded])].map((file) => ({ file, gzip: gzipSync(readFileSync(join(DIST, file))).length }))
-  return { page, referenced, sizes, total: sizes.reduce((sum, entry) => sum + entry.gzip, 0) }
+  return { page, preloads, referenced, sizes, total: sizes.reduce((sum, entry) => sum + entry.gzip, 0) }
 }
 
 const views = pages.map(firstView)
@@ -62,9 +80,16 @@ console.log(`First view: ${kb(total)} gzip, ${heaviest.page}, the heaviest of ${
 
 // A built file the first view always needs is announced in every page, so the
 // browser fetches it at once instead of after the CSS that names it (ADR 006).
+const withItalic = views.some((view) => view.referenced.includes(italic))
+// An update on a plain-text site must leave room for an editor to add emphasis.
+const optionalBytes = withItalic ? 0 : gzipSync(readFileSync(join(DIST, italic))).length
+const fullSize = total + optionalBytes
+console.log(`First-view headroom: ${budget.limitBytes - total} bytes. Reading italic on demand: ${optionalBytes} bytes.`)
+const requiredFonts = alwaysLoaded.filter((file) => file.endsWith('.woff2'))
+if (withItalic) requiredFonts.push(italic)
 for (const view of views) {
-  const late = alwaysLoaded.filter((file) => file.startsWith('assets/') && !view.referenced.includes(file))
-  for (const file of late) console.log(`Not preloaded from ${view.page}: ${file}`)
+  const late = requiredFonts.filter((file) => view.preloads.filter((url) => url === file).length !== 1)
+  for (const file of late) console.log(`Missing or duplicate font preload in ${view.page}: ${file}`)
   if (late.length > 0) process.exitCode = 1
 }
 
@@ -100,7 +125,7 @@ if (process.argv.includes('--update')) {
     process.exitCode = 1
   } else {
     // Never above the current limit: the 1% headroom must not let the ratchet climb.
-    const limitBytes = Math.min(budget.limitBytes, Math.ceil(total * 1.01))
+    const limitBytes = Math.min(budget.limitBytes, Math.ceil(fullSize * 1.01))
     const lazyLimitBytes = Math.min(budget.lazyLimitBytes, Math.ceil(lazy * 1.01))
     writeFileSync(BUDGET_PATH, `${JSON.stringify({ ...budget, limitBytes, lazyLimitBytes }, null, 2)}\n`)
     console.log(`Limits set to ${kb(limitBytes)} and ${kb(lazyLimitBytes)}.`)
@@ -108,6 +133,6 @@ if (process.argv.includes('--update')) {
 } else if (total > budget.limitBytes) {
   console.log(`Over budget by ${kb(total - budget.limitBytes)}.`)
   process.exitCode = 1
-} else if (total < budget.limitBytes * 0.94) {
+} else if (fullSize < budget.limitBytes * 0.94) {
   console.log('More than 5% under the limit: run with --update to lock in the gain.')
 }

@@ -24,8 +24,7 @@ import { hasWebGL } from '@/lib/hasWebGL'
 import { useViewportSize } from '@/lib/useViewportSize'
 import { LAYOUT_QUERIES, useLayoutMode } from '@/styles/layoutModes'
 import { cx } from '@/ui/cx'
-import { ArtModeLayer } from './ArtModeLayer'
-import type { ArtWorld } from './ArtModeLayer'
+import { ArtGallery } from './ArtGallery'
 import './intro.css'
 import './shell.css'
 
@@ -115,10 +114,6 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
   useFaceUrl(activeFace, explore, content, ready)
 
   const resolvedSections = useMemo(() => resolveSections(sections, visual), [sections, visual])
-  const artWorlds = useMemo(
-    () => resolvedSections.flatMap((section): ArtWorld[] => (section.worldId ? [{ face: section.id, worldId: section.worldId, accent: section.accent }] : [])),
-    [resolvedSections],
-  )
   const activeSection = resolvedSections.find((section) => section.id === activeFace) ?? null
   const displayedSection = resolvedSections.find((section) => section.id === displayedFace) ?? activeSection
 
@@ -230,7 +225,7 @@ function ExperienceView({ plan, webglAvailable }: { plan: IntroPlan; webglAvaila
         </DetailIntent>
       )}
 
-      <ArtModeLayer active={artMode} worlds={artWorlds} face={activeFace} fullName={content.identity.fullName} copy={copy} onExit={endArtMode} />
+      <ArtGallery active={artMode} sections={resolvedSections} face={activeFace} fullName={content.identity.fullName} copy={copy} onExit={endArtMode} />
 
       {detail.open && dialogDetail && activeSection && (
         <DetailDialog

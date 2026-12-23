@@ -12,7 +12,7 @@
 //   an owner snapshot without replacing earlier evidence.
 //
 // Screenshots go to walkthrough/ (gitignored): they may show private content.
-import { spawn } from 'node:child_process'
+import { previewBuild } from './preview-build.mjs'
 import { mkdirSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, parse } from 'node:path'
@@ -34,7 +34,6 @@ const OUT = process.argv.find(arg => arg.startsWith('--output='))?.slice('--outp
 const outputPath = resolve(OUT)
 if (outputPath === parse(outputPath).root || outputPath === process.cwd() || !/(?:walkthrough|review|revision|capturas)/i.test(outputPath)) throw new Error('Unsafe walkthrough output directory')
 const reviewBuild = process.argv.find(arg => arg.startsWith('--out-dir='))?.slice('--out-dir='.length)
-const buildArgs = reviewBuild ? ['--outDir', reviewBuild] : []
 const FACES = ['agentic', 'products', 'systems', 'security', 'research', 'contact']
 const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1]?.split(',') ?? fallback
 const viewports = option('viewport', ['1440x900', '1366x768', '390x844'])
@@ -44,19 +43,10 @@ const stress = content === 'stress'
 const readJson = (path) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8'))
 const budgets = readJson('../src/kernel/layoutBudgets.json')
 
-const vite = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url))
-const server = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1', ...buildArgs], { stdio: 'ignore' })
+const server = await previewBuild(PORT, reviewBuild)
 const errors = []
 
 try {
-  for (let start = Date.now(); ; ) {
-    try {
-      if ((await fetch(BASE)).ok) break
-    } catch {
-      if (Date.now() - start > 30000) throw new Error(`vite preview did not answer on ${BASE}`)
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300))
-  }
   console.log(`Build photographed: ${reviewBuild ?? 'dist (default build)'}`)
   if (OUT === 'walkthrough') rmSync(OUT, { recursive: true, force: true })
   else if (existsSync(OUT) && readdirSync(OUT).length > 0) throw new Error('Custom review output must be empty; existing evidence is preserved')
@@ -109,7 +99,7 @@ try {
   }
   await browser.close()
 } finally {
-  server.kill()
+  await server.close()
 }
 
 console.log(`Walkthrough written to ${OUT}/.`)
