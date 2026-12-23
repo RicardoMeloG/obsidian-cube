@@ -3,10 +3,10 @@
   "alwaysLoaded": [
     "environments/obsidian-hall.cubeuv.webp",
     "assets/instrument-sans-latin-wght-normal-*.woff2",
-    "assets/instrument-sans-latin-wght-italic-*.woff2",
     "assets/newsreader-latin-wght-normal-*.woff2",
     "assets/newsreader-latin-wght-italic-*.woff2"
   ],
+  "conditionalItalic": "assets/instrument-sans-latin-wght-italic-*.woff2",
   "limitBytes": 605134,
   "lazyLimitBytes": 8042,
   "raises": [

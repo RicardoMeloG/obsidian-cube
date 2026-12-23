@@ -28,6 +28,7 @@ type Phase = 'off' | 'covering' | 'on' | 'leaving' | 'revealing'
 export type ArtWorld = { face: FaceId; worldId: WorldId; accent: string }
 
 type ArtModeLayerProps = {
+  initialFocus?: HTMLElement | null
   active: boolean
   // The faces that have a world, in the cube's order: the gallery.
   worlds: ArtWorld[]
@@ -45,8 +46,8 @@ type ArtModeLayerProps = {
 // dark to enter, to change world and to leave, so two scenes never show
 // half-blended. Esc, another double-click or «Volver» leave; a single click
 // does not.
-export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: ArtModeLayerProps) {
-  const [phase, setPhase] = useState<Phase>('off')
+export function ArtModeLayer({ initialFocus = null, active, worlds, face, fullName, copy, onExit }: ArtModeLayerProps) {
+  const [phase, setPhase] = useState<Phase>(active ? 'covering' : 'off')
   const [viewFace, setViewFace] = useState<FaceId>(face)
   const [pendingFace, setPendingFace] = useState<FaceId | null>(null)
   const [worldReady, setWorldReady] = useState(false)
@@ -54,7 +55,7 @@ export function ArtModeLayer({ active, worlds, face, fullName, copy, onExit }: A
   const [idle, setIdle] = useState(false)
   const [seenActive, setSeenActive] = useState(active)
   const layerRef = useRef<HTMLDivElement>(null)
-  const restoreFocusRef = useRef<HTMLElement | null>(null)
+  const restoreFocusRef = useRef<HTMLElement | null>(initialFocus)
   const veilMs = useVeilMs()
 
   // The store turned the mode on or off (adjusted while rendering, as React

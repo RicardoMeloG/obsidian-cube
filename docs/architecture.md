@@ -178,7 +178,7 @@ does not establish identity or ownership of an email address.
 | Colours only from tokens (no default palette, no literals, no unused token); base type only from type roles | In force | `npm run check:tokens` (H-08b) |
 | Module boundaries, including the ban on locale comparisons and dynamic imports in interface features | In force | `npm run lint`, rules tested by `scripts/checks/boundaries.test.ts` (H-04) |
 | DOM-layer TypeScript and JavaScript files ≤ 250 lines (stylesheets and the admin's HTML page are not measured) | In force | `scripts/checks/fileSize.test.ts` (H-16) |
-| The served fonts are the ones measured (Instrument Sans, Newsreader upright and italic; spec 023) | In force | `font-not-loaded` in `npm run check:layout`, reading the loaded faces (AD-10; `scripts/checks/fonts.test.ts`) |
+| The served fonts are the ones measured (Instrument Sans, Newsreader upright and italic, reading italic preload conditional on emphasis under spec 033) | In force | `font-not-loaded` in `npm run check:layout`, reading the loaded faces (AD-10; `scripts/checks/fonts.test.ts`) |
 | Living docs carry no undated measurements | In force | `npm run check:docs` (H-11) |
 | Architecture doc updated with boundary changes | Unchecked | PR template |
 

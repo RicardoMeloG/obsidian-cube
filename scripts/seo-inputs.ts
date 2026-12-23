@@ -1,0 +1,10 @@
+// Let Vite resolve the same kernel modules and JSON as the application.
+export { parseDetailContent } from '../src/kernel/detailBlocks.ts'
+export { ProfileContentSchema } from '../src/kernel/profileContent.ts'
+export { resolveProofCounts } from '../src/kernel/proofCounts.ts'
+export { LLMS_FILE, PROFILE_PAGES, renderMachineFiles } from '../src/kernel/seo/renderMachine.ts'
+export { ROBOTS_FILE, SITEMAP_FILE } from '../src/kernel/seo/crawlFiles.ts'
+export { countRecords, renderMethodologyBody, renderMethodologyHead } from '../src/kernel/seo/renderMethodology.ts'
+export { renderHeadTags, renderStaticBody } from '../src/kernel/seo/renderSeo.ts'
+export { SiteContentSchema } from '../src/kernel/siteContent.ts'
+export { methodologyPages, readPagePath, sitePages } from '../src/kernel/sitePaths.ts'
