@@ -33,6 +33,13 @@ describe('findings', () => {
     }
   })
 
+  it('refuses the contact as a suffix of another local part', () => {
+    for (const symbol of "!.#$&%'*+-/=?^_`{|}~") {
+      const address = 'ada' + symbol + CONTACT
+      for (const file of PUBLISHED) expect(findings(address, [], file)).toEqual(['e-mail ' + address])
+    }
+  })
+
   it('preserves Unicode checks for names and domains', () => {
     const address = ['josé', 'bücher.dev'].join('@')
     expect(findings(address, [], 'SECURITY.md')).toEqual([`e-mail ${address}`])
@@ -40,6 +47,7 @@ describe('findings', () => {
   })
 
   it('keeps the other allow-lists and the denylist as they were', () => {
+    expect(findings("'git' + '@github.com:owner/PROJECT'", [])).toEqual([])
     expect(findings('Co-Authored-By: Claude <noreply@anthropic.com>', [], 'README.md')).toEqual([])
     expect(findings('ada@example.org, ada@shop.test, 1+ada@users.noreply.github.com', [], 'src/a.ts')).toEqual([])
     expect(findings(PERSONAL, [], 'SECURITY.md')).toEqual([`e-mail ${PERSONAL}`])
@@ -85,14 +93,24 @@ describe('changedLinesByFile', () => {
   const byFile = changedLinesByFile(patch)
 
   it('groups each changed line under its file, headers apart', () => {
-    expect(byFile.get('SECURITY.md')).toEqual([`+Write to ${CONTACT}.`, '+--- a rule, not a header'])
-    expect(byFile.get('README.md')).toEqual([`-old ${CONTACT}`, '--- a removed line that starts with two dashes'])
-    expect(byFile.get('gone.txt')).toEqual(['-bye'])
+    expect(byFile.get('SECURITY.md')).toEqual([`Write to ${CONTACT}.`, '--- a rule, not a header'])
+    expect(byFile.get('README.md')).toEqual([`old ${CONTACT}`, '-- a removed line that starts with two dashes'])
+    expect(byFile.get('gone.txt')).toEqual(['bye'])
   })
 
   it('gives a rename its removed lines under the old path and its added lines under the new one', () => {
-    expect(byFile.get('notes.md')).toEqual([`-draft: ${CONTACT}`])
-    expect(byFile.get('public/.well-known/security.txt')).toEqual([`+Contact: mailto:${CONTACT}`])
+    expect(byFile.get('notes.md')).toEqual([`draft: ${CONTACT}`])
+    expect(byFile.get('public/.well-known/security.txt')).toEqual([`Contact: mailto:${CONTACT}`])
+  })
+
+  it('strips exactly one diff marker before checking addresses at the start of a line', () => {
+    for (const file of PUBLISHED) {
+      const header = ['diff --git a/' + file + ' b/' + file, '--- a/' + file, '+++ b/' + file, '@@ -1,2 +1,2 @@']
+      const changes = ['-' + CONTACT, '--' + CONTACT, '+' + CONTACT, '++' + CONTACT]
+      const lines = changedLinesByFile([...header, ...changes].join('\n')).get(file)
+      expect(lines).toEqual([CONTACT, '-' + CONTACT, CONTACT, '+' + CONTACT])
+      expect(findings((lines ?? []).join('\n'), [], file)).toEqual(['e-mail -' + CONTACT, 'e-mail +' + CONTACT])
+    }
   })
 
   it('so the history allows the contact only where it is published', () => {

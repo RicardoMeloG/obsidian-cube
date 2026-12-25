@@ -3,7 +3,9 @@
 
 // Any letter or digit, not only ASCII: an address with an accent in its name
 // or domain (josé@…, …@bücher.de) is still an address (dt-39).
-export const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu
+// Match the whole dot-atom, so a role address cannot pass as the suffix of another address.
+// A single quote immediately before @ starts a string such as '@host', not a mailbox.
+export const EMAIL = /(?!'@)[\p{L}\p{N}._%+!#$&'*/=?^`{|}~-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu
 // Domains reserved for examples and tests (RFC 2606): example.com, .org and
 // .net with their subdomains, and anything under .test, .example, .invalid or
 // .localhost. Then GitHub's noreply addresses (a user's, and GitHub's own for
@@ -48,7 +50,7 @@ export function findings(text, values, file = null) {
 }
 
 /** The lines a unified diff (with the a/ and b/ prefixes) adds or removes,
- *  grouped by the file each belongs to: a removed line to the old path, an
+ *  without the diff marker. A removed line belongs to the old path, an
  *  added line to the new one (they differ in a rename). A file's header is
  *  only read before its first hunk, so a content line that starts with
  *  "--- " or "+++ " is still content.
@@ -61,7 +63,7 @@ export function changedLinesByFile(patch) {
   const add = (file, line) => {
     const key = file ?? ''
     if (!byFile.has(key)) byFile.set(key, [])
-    byFile.get(key).push(line)
+    byFile.get(key).push(line.slice(1))
   }
   let oldFile = null
   let newFile = null

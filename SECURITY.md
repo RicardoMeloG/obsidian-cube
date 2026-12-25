@@ -52,7 +52,14 @@ English or Spanish. This is a one-person project and there is no bug bounty; eve
 
 ## What still holds when a layer fails
 
-Match log writes are limited per active instance. The IP counter tracks matches rather than individual updates (spec 026). Contact uses separate counters and an expiring proof (spec 027). The monthly budget action can lag actual usage.
+| If this layer fails | What still applies | Cost exposure |
+|---|---|---|
+| The edge IP rule misses a burst | Each warm match log instance accepts 10 new matches per IP in 10 minutes. Existing matches may receive updates (spec 026). | A match may incur several S3 writes. The match count alone gives no daily cost ceiling. |
+| Traffic comes from many addresses | With three stable instances, each allowing five writes per one-second window, the model allows 15 writes per window. | About 6.48 USD per day for S3 PUTs alone at sustained capacity under the assumptions below. |
+| Edge filtering misses unwanted contact messages | The contact receiver checks rate limits, replay and Turnstile before sending mail (spec 027). | Processing requests and sending mail have separate costs outside the match log estimate. |
+| Usage alerts go unread | The monthly budget action disables the distribution when the budget detects 20 USD of spend. | Reporting can lag. This is a trigger, not a spending cap. |
+
+The match log estimate uses the historical model in [spec 016, section 3](specs/016-layered-security/spec.md) as of 2026-11-21. At 0.005 USD per 1,000 PUTs, 15 writes per second for 86,400 seconds cost 6.48 USD. This calculation assumes one PUT per write and excludes storage, function charges and other services.
 
 ## Risks accepted
 
