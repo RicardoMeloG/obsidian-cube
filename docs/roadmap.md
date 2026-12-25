@@ -7,7 +7,7 @@ Loaded on demand. The stages to the first release, what is open after it, and th
 1. **Normalization**: closed 2026-10-13. Spec 010 (P0 to P4): the code brought to the declared architecture, the gates in CI, two independent audits resolved.
 2. **Compositions**: closed 2026-10-18. Spec 011: one template per face edited from the admin, admin forms generated from the schemas, uploaded images, the CONTACT world.
 3. **Content**: closed with the release. The real identity and copy in both languages through the admin, the layer for machines and the clean addresses (ADR 009).
-4. **Security**: partly done. A security review of the site before going public (OWASP Top 10:2025 and a ZAP baseline scan, no failures) and the hardened headers: enforced CSP, HSTS, Permissions-Policy, no `Server` header. Open: the contact form and the CV request behind a captcha.
+4. **Security**: partly done. A security review of the site before going public (OWASP Top 10:2025 and a ZAP baseline scan, no failures) and the hardened headers: enforced CSP, HSTS, Permissions-Policy, no `Server` header. The contact form now uses Turnstile and server-side checks (spec 027). CV requests use the existing contact channels.
 5. **Release**: live on 2026-11-12 at https://ricardomelog.com: CloudFront and private S3 with OAC (`infra/`), an ACM certificate, DNS at Cloudflare, A+ on Mozilla Observatory and SSL Labs. The repository was published with its history rewritten (spec 010, D-5).
 
 ## Done since the release
@@ -19,13 +19,16 @@ Loaded on demand. The stages to the first release, what is open after it, and th
 - The visits view in the local admin (spec 013, in `main` since 2026-11-20), fed since 2026-11-21 by an hourly copy of the web ACL's samples, with the probes the bots try (spec 020).
 - Code deploys from GitHub over an OIDC role, after the owner approves the `production` environment (spec 010, D-6; 2026-11-21).
 
-## Open after the release, in order
+- The [methodology pages](live-use-cases.md) and rich detail dialogs are implemented (specs 022 and 025). The content owner controls which optional blocks appear.
+- The performance checks cover first visits, interaction, idle cost and canvas resolution (spec 019). The 2026-12-25 release addressed shader submission and disposal on face changes.
+- The contact receiver validates the request before delivery (spec 027). Enabling it is a separate infrastructure operation.
 
-1. The contact form and the CV request behind a captcha, with their abuse controls (security stage). Until then (owner, 2026-12-04) the fast way in is a direct e-mail: CONTACT's e-mail channel, which the owner types in the admin, makes the top bar's «Correo» open the visitor's mail app in one click, and its row offers to copy the address. The address is content, never in the repository; it is public by the owner's choice and can draw spam: besides the stage, `llms.txt` and the profile pages (`profile.html`, `profile.es.html`) list it, while the static fallback page and the JSON-LD do not.
-2. The scene's remaining cost (the additive rings of the load audit's C-5), now held by the performance gate (`npm run check:perf`, spec 019, built 2026-12-12): no metric can get worse unnoticed, and a gain is locked in with `--update`.
-3. Layered security shown with evidence (spec 016, analysis): the owner decides its proposals.
-4. The Cognito admin (ADR 004), slices below.
-5. The methodology page (spec 022, live on 2026-11-24; the link from the AGENTIC call to action remains) and world visibility (ADR 002, point 5).
+## Maintenance and future decisions
+
+1. Keep the live journeys and dependency checks current. Repeat the performance suite after changes to the scene or first load.
+2. Check the experience on physical phones and validate new evidence before adding it to the portfolio.
+3. Keep CV delivery manual. Revisit a dedicated flow only if request volume warrants it.
+4. Keep the admin local while a single editor maintains the site. The cloud design below remains an option.
 
 ### The Cognito admin (ADR 004)
 
@@ -62,7 +65,7 @@ It is bound to 127.0.0.1 and is never exposed, which is why it has no login rate
 - [x] Admin requires MFA and never leaves localhost.
 - [x] Logs avoid sensitive content (passwords stored only as bcrypt hashes; no content logged).
 - [x] Deploys without stored keys: an OIDC role only the approved `production` environment can take, unable to write `content/`.
-- [ ] Contact form with abuse controls before it opens.
+- [x] Contact form with abuse controls (spec 027).
 - [ ] Rate limiting on any public API endpoint beyond the web ACL's IP rule (the Cognito admin; spec 016 for the receiver).
 
 ## Spec-driven development

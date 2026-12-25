@@ -27,6 +27,13 @@ In order:
 - `023-visual-direction/`: accepted (2026-11-29), built and live (deployed 2026-12-12, `check:live` 15 of 15). The authored look the owner chose in the style lab (dt-51): the "violeta propio" palette, Instrument Sans with Newsreader for the titles, open panels with rows and hairlines, fine icons without tiles, sentence case, the type scale and contrast an external design audit approved, and spacing that holds on short screens. It raises the first-view budget for the fonts and lets a face have no eyebrow.
 - `026-match-log-brake/`: deployed (2026-12-12). The match-log receiver's per-IP brake counted every send of a match as a log and cut the end of long matches (dt-66); recommended after its first audit: count matches, not sends, and refuse a version that adds nothing, with the flood bounds of spec 016 unchanged. Accepted with (b) on 2026-12-12; built and deployed the same day, the trip test passed; a week of logs is due on 2026-12-19.
 
-- `025-rich-detail-dialogs/`: draft (2026-12-05), revised after audit 1 (`audit-1.md`) and audit 2 (`audit-2.md`, 2026-12-12, aXet with two providers); accepted on 2026-12-12 with every recommendation (D-10 (a): the blocks in their own document). The implementation is under local review. Each face can add figures, bars, a line, a timeline, steps, cases, images and text to its dialog. The admin checks evidence images before publication. The site loads blocks on demand, offers a table for each chart and adds an index for three or more blocks. The build includes the text of the blocks in the profile pages and `llms.txt`.
+- `025-rich-detail-dialogs/`: draft (2026-12-05), revised after audit 1 (`audit-1.md`) and audit 2 (`audit-2.md`, 2026-12-12, aXet with two providers); accepted on 2026-12-12 with every recommendation (D-10 (a): the blocks in their own document). The implementation is in the deployed application. Each face can add figures, bars, a line, a timeline, steps, cases, images and text to its dialog. The admin checks evidence images before publication. The site loads blocks on demand, offers a table for each chart and adds an index for three or more blocks. The build includes the text of the blocks in the profile pages and `llms.txt`.
+
+- [027 — Contact](027-contact-form/spec.md) covers optional delivery and abuse controls.
+- [028 — Codex review](028-codex-review/spec.md) binds an independent review to the code diff.
+- [029 — Task lifecycle](029-panel-lifecycle/spec.md) covers recording, reconciliation and closure.
+- [033 — Font delivery](033-font-delivery/spec.md) loads the reading italic only when needed.
+- [034 — Deployment boundary](034-deploy-boundary/spec.md) protects independently hosted pages.
+- [035 — Release checks](035-release-checks/spec.md) covers font budgets and browser checks.
 
 Specs are lightweight markdown (problem, outcome, non-goals, acceptance, validation). GitHub Spec Kit was tried in June 2026 and not adopted.

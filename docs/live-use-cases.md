@@ -1,6 +1,6 @@
 # Use Cases on the Published Site
 
-**Status:** living document, 2026-11-12; CU-13 and CU-14 added on 2026-11-21, CU-15 on 2026-11-24. Run by `npm run check:live` (`scripts/check-live.mjs`).
+**Last full production check, 2026-12-25.** All 15 cases passed with the updated CU-15. Run the suite with `npm run check:live`. It does not deploy or submit a message.
 
 The layout check proves the build before it ships; these use cases prove the published site, in a real browser, the way each kind of visitor meets it. The console is watched in every case: a reviewer may open the developer tools, so any error, warning, failed request or CSP violation fails the run. The script is read-only.
 
@@ -29,7 +29,7 @@ npm run check:live -- --force                      # skip the five-minute pause
 | CU-12 | Any desktop visitor | Opens all 14 addresses | Every one answers 200 with a clean console |
 | CU-13 | Crawlers and browsers | Read `robots.txt` and `sitemap.xml`; load a page and its assets | `robots.txt` as text, naming the sitemap and allowing the AI crawlers; the sitemap lists the 16 pages; on the live site, hashed assets cached a year and immutable, pages, content and the sitemap revalidated (spec 018) |
 | CU-14 | Desktop visitor, 1600×900 | Double-clicks the world, then presses Esc | The art mode covers the page, signed with the owner's name; Esc brings the stage back (spec 017) |
-| CU-15 | Technical reviewer, small phone (320 px) | Opens `/methodology` and `/es/metodologia` | Both answer 200 as HTML with the security headers, in their language, the text in the raw HTML and no executable script; they link each other, are styled and do not scroll sideways (spec 022) |
+| CU-15 | Technical reviewer, small phone (320 px) | Opens `/methodology` and `/es/metodologia` | Both answer 200 as HTML with the security headers, in their language, the text in the raw HTML and no executable script; each cold visit waits for font preloads with JavaScript disabled before checking links, styling and horizontal overflow (spec 022) |
 
 ## Notes
 
@@ -39,6 +39,7 @@ npm run check:live -- --force                      # skip the five-minute pause
 - **Rate limit (dt-01).** The web ACL limits clients to 300 requests in five minutes. On HTTPS, CU-12 runs last, after a full five-minute window when other cases ran. The aggregate includes both batches. A standalone CU-12 and local previews have no internal pause. The normal cooldown between live runs still applies, and a detected block stops the run with exit code 2.
 - **Cancelled requests.** A request the browser drops because the page moved to another address or face, or because the test closed it, is not counted: the console shows nothing and only the network panel marks it cancelled. One cut short on a page that stayed put still fails the case.
 - **Content still loading.** The page draws the bundled example first and fetches the published content beside it, so on a cold cache (the first run after a deploy) the stage can be idle before the content arrives. Leaving the page then aborted the fetch, and the page reported the aborted load as a console warning, which failed CU-11 once (dt-47). A case now waits for the page's fetches to end, with 300 ms of quiet, before it reads the content or moves to another address, as a visitor reads a page before leaving it; CU-03, CU-11 and CU-12 do. A fetch that really fails still fails the case, by its error, status or console line. CU-11 opens each address in a fresh context: a second page in the same tab makes Chrome warn, 3 s after its load, that the preloaded font went unused (the site's own warning on a reload, recorded as debt), and slow content would keep the page open that long.
+- **Methodology fonts.** CU-15 opens each language in a fresh 320 px context with JavaScript disabled. It waits up to 12 seconds for outstanding requests, including font preloads, before measuring the page. A failed request still fails the case.
 - **Local preview.** `vite preview` answers the home page for any path, so CU-10's unknown and private paths fail on a local run; that case is meaningful on the published site only.
 - **The owner's mark.** Every request of a run ends its user agent with `obsidian-cube-check`, so the web ACL sample collector shows the run as the owner's tests, not as visits (spec 020, D-6).
 - **Published content.** `/content/site.*.json` and `/content/profile.*.json` are the published content the page reads; they are public by design (ADR 004).
