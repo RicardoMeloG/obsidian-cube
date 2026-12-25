@@ -413,7 +413,8 @@ export function PremiumCube({ activeSectionId, animateGlints, sections, shadows 
         <FacePanel key={sections[index].id} {...panel} shown={sections[index].id === activeSectionId} />
       ))}
 
-      <ShineGlints animate={animateGlints} />
+      {/* Diagnostic glints are already disabled outside the development preview. */}
+      {import.meta.env.DEV && <ShineGlints animate={animateGlints} />}
     </group>
   )
 }

@@ -1,3 +1,4 @@
+import { compileScene } from '../compileScene'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useThree } from '@react-three/fiber'
@@ -42,7 +43,7 @@ export function VectorWorldStage({ worldId, face, accent, onSettled }: VectorWor
   )
 }
 
-// Keeps the world hidden until its shaders are compiled. compileAsync compiles
+// Keeps the world hidden until its shaders are compiled. compileScene prepares
 // them off the main thread (KHR_parallel_shader_compile), so the cube keeps
 // moving while a new face's world is prepared instead of the page freezing on
 // the first frame that draws it. Hidden objects are still compiled.
@@ -54,17 +55,11 @@ function CompiledGroup({ children, onCompiled }: { children: ReactNode; onCompil
   useEffect(() => {
     const group = groupRef.current
     if (!group) return
-    let cancelled = false
-    const settle = () => {
-      if (cancelled) return
+    const { gl, scene, camera } = get()
+    return compileScene(gl, group, camera, scene, () => {
       setCompiled(true)
       onCompiled?.()
-    }
-    const { gl, scene, camera } = get()
-    gl.compileAsync(group, camera, scene).then(settle, settle)
-    return () => {
-      cancelled = true
-    }
+    })
   }, [get, onCompiled])
 
   return (

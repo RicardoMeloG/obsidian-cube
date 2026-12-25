@@ -1,3 +1,4 @@
+import { compileScene } from './compileScene'
 import { PerspectiveCamera, Stars } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
@@ -208,7 +209,7 @@ export function CubeScene({
   const getThree = useThree((state) => state.get)
 
   // Ready to draw: the canvas does not render until then (SceneLayer), so the
-  // shaders compile off the main thread (compileAsync) instead of freezing the
+  // shaders compile off the main thread instead of freezing the
   // first frames, which on a first visit swallowed the cube's fall. The scene
   // compiles here, with its reflection already set; the face's world compiles
   // in VectorWorldStage and settles the second half.
@@ -237,15 +238,17 @@ export function CubeScene({
       reportReady()
     }
     const { gl: renderer, scene, camera: view } = getThree()
+    let cancel: (() => void) | undefined
     let environment: Texture | null = null
     void loadReflection().then((texture) => {
       if (cancelled) return
       environment = texture
       scene.environment = texture
-      renderer.compileAsync(scene, view).then(settle, settle)
+      cancel = compileScene(renderer, scene, view, undefined, settle)
     })
     return () => {
       cancelled = true
+      cancel?.()
       if (environment && scene.environment === environment) scene.environment = null
     }
   }, [getThree, reportReady])
