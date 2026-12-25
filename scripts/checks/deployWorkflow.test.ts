@@ -72,6 +72,15 @@ describe('deploy workflow', () => {
     expect(syncCommands.length).toBeGreaterThan(0)
   })
 
+  it('hands the upload job the hidden .well-known folder (security.txt, spec 016 P-4)', () => {
+    // upload-artifact leaves hidden files out unless told otherwise, and the
+    // deploy would still pass while the live security.txt answered 404.
+    expect(job('build')).toContain('test -s dist/.well-known/security.txt')
+    expect(job('build')).toContain('test -z "$unexpected"')
+    const step = (job('build').split('uses: actions/upload-artifact@')[1] ?? '').split('\n      - ')[0]
+    expect(step).toMatch(/\n\s+include-hidden-files: true\n/)
+  })
+
   it('preserves independent pages, content and hashed assets during root sync', () => {
     expect(job('build')).toContain('!dist/lector-de-voz/**')
     const roots = syncCommands.filter((line) => line.includes('aws s3 sync dist/ '))
