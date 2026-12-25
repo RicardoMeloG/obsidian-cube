@@ -96,7 +96,7 @@ const results = []
 const launch = (args) => chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args })
 
 // A page whose console, network and errors are recorded for the use case.
-async function watchedPage(browser, problems, options = {}) {
+async function watchedPage(browser, problems, { waitForFonts = false, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US', ...options })
   const page = await context.newPage()
   const browserAgent = await page.evaluate(() => navigator.userAgent)
@@ -146,7 +146,8 @@ async function watchedPage(browser, problems, options = {}) {
   // fetch that starts when another ends (visual.json, then the example).
   const inFlight = new Set()
   page.on('request', (request) => {
-    if (['fetch', 'xhr'].includes(request.resourceType())) inFlight.add(request)
+    const type = request.resourceType()
+    if (type === 'fetch' || type === 'xhr' || (waitForFonts && type === 'font')) inFlight.add(request)
   })
   page.on('requestfinished', (request) => inFlight.delete(request))
   page.on('requestfailed', (request) => inFlight.delete(request))
@@ -588,7 +589,6 @@ try {
 
   // CU-15: a technical reviewer reads the methodology (spec 022).
   await useCase('CU-15', 'The methodology reads without JavaScript, in both languages, on a small phone', async (problems) => {
-    const { page, close } = await watchedPage(noWebglBrowser, problems, { viewport: { width: 320, height: 640 } })
     for (const [path, lang, other] of [['/methodology', 'en', '/es/metodologia'], ['/es/metodologia', 'es', '/methodology']]) {
       const raw = await fetch(`${BASE}${path}`)
       const html = await raw.text()
@@ -598,13 +598,19 @@ try {
       expect(problems, html.includes(`<html lang="${lang}">`), `${path} is not served in ${lang}`)
       expect(problems, !/<script(?! type="application\/ld\+json")/.test(html), `${path} carries a script`)
       expect(problems, /<main class="method">\s*<h1>/.test(html), `${path} lacks its text in the raw HTML`)
+      // A static page can finish its load event before unused font preloads.
+      // Keep each cold visit open until even those requests have finished.
+      const { page, close, settle } = await watchedPage(noWebglBrowser, problems, {
+        viewport: { width: 320, height: 640 }, javaScriptEnabled: false, waitForFonts: true,
+      })
       await page.goto(`${BASE}${path}`)
+      await settle(12000)
       expect(problems, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} scrolls sideways at 320 px`)
       expect(problems, (await page.locator(`a[href="${other}"]`).count()) > 0, `${path} does not link ${other}`)
       // The sheet is applied: the figure is drawn and the font is the site's.
       expect(problems, await page.evaluate(() => getComputedStyle(document.querySelector('.loop-box')).fill !== 'rgb(0, 0, 0)'), `${path} is not styled`)
+      await close()
     }
-    await close()
   })
 
   // CU-12: every address in both languages opens clean, on a desktop.

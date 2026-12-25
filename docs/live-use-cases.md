@@ -29,7 +29,7 @@ npm run check:live -- --force                      # skip the five-minute pause
 | CU-12 | Any desktop visitor | Opens all 14 addresses | Every one answers 200 with a clean console |
 | CU-13 | Crawlers and browsers | Read `robots.txt` and `sitemap.xml`; load a page and its assets | `robots.txt` as text, naming the sitemap and allowing the AI crawlers; the sitemap lists the 16 pages; on the live site, hashed assets cached a year and immutable, pages, content and the sitemap revalidated (spec 018) |
 | CU-14 | Desktop visitor, 1600×900 | Double-clicks the world, then presses Esc | The art mode covers the page, signed with the owner's name; Esc brings the stage back (spec 017) |
-| CU-15 | Technical reviewer, small phone (320 px) | Opens `/methodology` and `/es/metodologia` | Both answer 200 as HTML with the security headers, in their language, the text in the raw HTML and no executable script; they link each other, are styled and do not scroll sideways (spec 022) |
+| CU-15 | Technical reviewer, small phone (320 px) | Opens `/methodology` and `/es/metodologia` | Both answer 200 as HTML with the security headers, in their language, the text in the raw HTML and no executable script; each cold visit waits for font preloads with JavaScript disabled before checking links, styling and horizontal overflow (spec 022) |
 
 ## Notes
 
