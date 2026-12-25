@@ -1,3 +1,4 @@
+import { compileScene } from './compileScene'
 import { Suspense, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
@@ -62,15 +63,8 @@ function Compiled({ children, onCompiled }: { children: ReactNode; onCompiled: (
   useEffect(() => {
     const group = groupRef.current
     if (!group) return
-    let cancelled = false
-    const settle = () => {
-      if (!cancelled) onCompiled()
-    }
     const { gl, scene, camera } = get()
-    gl.compileAsync(group, camera, scene).then(settle, settle)
-    return () => {
-      cancelled = true
-    }
+    return compileScene(gl, group, camera, scene, onCompiled)
   }, [get, onCompiled])
 
   return <group ref={groupRef}>{children}</group>
