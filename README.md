@@ -1,8 +1,8 @@
 # Obsidian Cube
 
-The portfolio of Ricardo Melo, live at **https://ricardomelog.com**.
+Ricardo Melo’s bilingual 3D portfolio. Each face of the cube opens a different part of the portfolio. The same content is reachable through direct links and keyboard navigation.
 
-The site is the visible part. The repository is the evidence: how a product is built with AI agents under an architecture, gates and decision records that keep it honest.
+[Explore in English](https://ricardomelog.com/) · [Ver en español](https://ricardomelog.com/es) · [Read the engineering method](https://ricardomelog.com/methodology) · [Inspect the live checks](docs/live-use-cases.md)
 
 ## Concept
 
@@ -24,7 +24,7 @@ A single-screen experience built around a persistent obsidian cube.
 - Web Audio API (gesture-driven, no auto-play)
 - NestJS admin API + vanilla admin page (`server/`), Postgres for drafts, versions and admin users
 - AWS CDK (`infra/`): private S3 behind CloudFront with OAC, CloudFront Functions for clean paths and security headers, a match log receiver (Lambda) for Iron Bastion, and a cost kill switch
-- GitHub Actions for CI; deploys run from my machine with AWS SSO and MFA (the OIDC workflow is written, not yet in use)
+- GitHub Actions runs CI on changes. Publishing requires a separate manual workflow, approval of the production environment and an AWS role assumed through OIDC.
 
 ## Architecture
 
@@ -44,7 +44,7 @@ I design the architecture, the rules and the gates; AI agents implement inside t
 - **Decisions before code.** Each change of direction is an ADR (`docs/decisions/`) and each body of work a spec (`specs/`) with its acceptance criteria. `AGENTS.md` is the contract every agent, human or AI, reads first.
 - **Rules are gates, not advice.** A rule counts as in force only when a check fails without it: lint boundaries, type-checked tests, a first-view size ratchet, a privacy scan (files and, before publishing, the whole history), colour and type tokens, a layout check that measures every face on a viewport matrix with real and worst-case content, accessibility and contrast, and the content security policy. Every new gate is proved by breaking it once on purpose.
 - **Independent audits.** Stages close only after an audit by a reviewer with no context from the work (`specs/010-architecture/audit-1.md`, `audit-2.md`); every finding is fixed or recorded as a decision.
-- **Process in proportion to the change** (spec 012). The pre-push hook reads what a push changes: documentation passes with the usual gates, code needs an audit of its exact diff by two local models, and a change to the contract or a gate needs its spec or ADR. It also refuses ignored files, keys and secret values.
+- **Review before pushing.** The pre-push hook checks privacy and requires an audit of the exact code diff. [Spec 028](specs/028-codex-review/spec.md) documents the Codex review path. Changes to a gate or the working agreement also need a spec or ADR.
 - **Stages in order** (ADR 007, ADR 008): normalize the code, compositions, content, security, release.
 - **The published site is tested too.** `npm run check:live` walks fifteen visitor use cases against the live site and fails on any console error or warning (`docs/live-use-cases.md`).
 
@@ -113,9 +113,19 @@ Addresses and language: one page per language and face, English at the root (`/`
 
 Obsidian Interface System: dark, premium, technical, sober. Violet volumetric ambient is the signature; obsidian black is the surface. No `Bloom` in production, no auto-playing audio, no generic SaaS gradients. See `docs/visual-direction.md` for tokens, materials, motion, and layout rules.
 
-## Status (2026-11-21)
+## Release and verification
 
-Published at https://ricardomelog.com on CloudFront and S3 (`infra/`), with an enforced content security policy, an A+ on Mozilla Observatory (2026-11-14) and an A+ on SSL Labs on all twelve edge addresses (2026-11-15). Since the first release (2026-11-12): the art mode and its gallery of worlds (spec 017), a lighter scene on dense and integrated-GPU screens, layered cost ceilings with a tested kill switch (spec 014), the WAF's managed rules blocking, the Iron Bastion match log receiver with a capped concurrency (spec 015), real 404s, the scene at 30 frames a second at rest with cache headers by path (spec 018), the AGENTIC plexus moved to the GPU, and the visits view in the local admin, fed hourly by the web ACL's samples with the probes the bots try (specs 013 and 020). Code deploys run from GitHub since 2026-11-21, after the owner approves them. `npm run check:live` passes its fifteen use cases on the live site (2026-11-24), the methodology page among them (spec 022). Still open (`docs/roadmap.md`): the intro that hides the name for a few seconds, the contact form and the CV request of the security stage, a performance gate (spec 019), and the Cognito admin of ADR 004.
+The [2026-12-25 release](https://github.com/RicardoMeloG/obsidian-cube/pull/9) stabilizes the first visit and mobile face changes. The renderer submits shader batches before the first frame and stops polling disposed materials. The cube keeps its original textures, resolution policy and animation timing.
+
+| Check | Result on 2026-12-25 | Scope |
+| --- | --- | --- |
+| Unit and integration tests | 768 passed | 86 test files |
+| Performance | 33 of 33 passed | Five rounds on the reference machine, using example content |
+| [Live journeys](docs/live-use-cases.md) | 15 of 15 passed | English and Spanish, including mobile and a console check on every face |
+
+The English desktop introduction varied by 94 ms across the five runs, down from 920 ms in the previous series. These are lab measurements. The live journeys are read-only and do not send contact messages.
+
+Contact uses server-side Turnstile validation and Amazon SES. Direct links remain available when the receiver is disabled. The [roadmap](docs/roadmap.md) separates maintenance from optional work.
 
 ## Orientation for Contributors
 

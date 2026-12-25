@@ -16,7 +16,7 @@ A review on 2026-10-09 found the engineering well ahead of the product: the site
 
 **Two layers (2026-10-10).** The code is public; the owner's personal content never enters the repository. Today it reaches the site from the owner's local admin, copied by hand to the bucket's `content/`, and the code deploy reads it from the live site (spec 010, D-6); later the admin moves to AWS behind Cognito (`docs/decisions/004-cognito-admin-on-aws.md`).
 
-Stages (ADR 007, ADR 008): (1) normalization, spec 010 (closed 2026-10-13); (2) compositions, spec 011 (merged 2026-10-18); (3) content; (4) security, of which the contact form and the CV request behind a captcha remain; (5) release, live on 2026-11-12. After the release: methodology page (spec 022), thesis/presentation state, the Cognito admin (ADR 004), evidence items per face, world visibility. `docs/roadmap.md` carries the detail.
+Stages (ADR 007, ADR 008) covered normalization, compositions, content, security and the first release on 2026-11-12. The methodology pages, performance checks, contact form and rich detail dialogs are implemented. CV requests use the existing contact channels. The admin remains local. See `docs/roadmap.md` for maintenance and optional work.
 
 ## Identity
 
