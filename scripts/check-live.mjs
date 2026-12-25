@@ -6,6 +6,7 @@
 //   node scripts/check-live.mjs                       https://ricardomelog.com
 //   node scripts/check-live.mjs --url=http://127.0.0.1:5181   a local preview
 //   node scripts/check-live.mjs --only=CU-03,CU-09
+//   node scripts/check-live.mjs --software            diagnose SwiftShader explicitly
 //   node scripts/check-live.mjs --force               skip the five-minute pause
 //
 // Read-only: it opens pages and reads headers, it never posts anything.
@@ -18,6 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium } from 'playwright'
 
 // Every request of a run ends its user agent with this mark, so the web ACL
@@ -56,6 +58,7 @@ function stopForWaf(when) {
   process.exit(2)
 }
 
+let stamp
 if (LIVE) {
   const last = existsSync(STAMP) ? Number(readFileSync(STAMP, 'utf8')) : 0
   const wait = last + WAF_WINDOW_MS - Date.now()
@@ -69,7 +72,7 @@ if (LIVE) {
   // Stamped again on the way out, however the run ends: the WAF's window
   // slides, so the next run waits five minutes from this run's last request.
   // A failed write only loses the wait, so it never replaces the exit code.
-  const stamp = () => {
+  stamp = () => {
     try {
       writeFileSync(STAMP, String(Date.now()))
     } catch (error) {
@@ -113,7 +116,7 @@ async function watchedPage(browser, problems, options = {}) {
     closing = true
     await context.close()
   }
-  const excused = options.softwareWebgl ? SOFTWARE_ONLY : []
+  const excused = browser === webglBrowser && /SwiftShader/i.test(renderer) ? SOFTWARE_ONLY : []
   page.on('console', (message) => {
     if (!['error', 'warning'].includes(message.type())) return
     const text = message.text()
@@ -166,6 +169,17 @@ let blocked = false
 async function useCase(id, title, run) {
   if (ONLY && !ONLY.includes(id)) return
   if (blocked) return
+  // The 14 cold page visits run last. Preserve earlier failures in results.
+  if (LIVE && id === 'CU-12' && results.length > 0) {
+    stamp()
+    console.log('Waiting five minutes before CU-12 for the WAF window to clear.')
+    await sleep(WAF_WINDOW_MS + 1000)
+    stamp()
+    if (await wafBlocked()) {
+      blocked = true
+      return
+    }
+  }
   const problems = []
   // What a case saw without judging it, printed under its result.
   const notes = []
@@ -198,14 +212,45 @@ const visible = (page, selector) =>
   }, selector)
 const idle = (page, face) => page.waitForSelector(`.stage[data-transition="idle"]${face ? `[data-face="${face}"]` : ''}`, { timeout: 60000 })
 
-const softwareBrowser = await launch(SOFTWARE_WEBGL)
+async function probe(args) {
+  const browser = await launch(args)
+  try {
+    const page = await browser.newPage()
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      const info = gl?.getExtension('WEBGL_debug_renderer_info')
+      return gl && info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null
+    })
+    await page.close()
+    if (!renderer) throw new Error('WebGL2 renderer unavailable')
+    return { browser, renderer }
+  } catch (error) {
+    await browser.close()
+    throw error
+  }
+}
+
+async function openWebGL() {
+  if (process.argv.includes('--software')) return probe(SOFTWARE_WEBGL)
+  try {
+    return await probe(process.platform === 'win32'
+      ? ['--use-angle=d3d11', '--enable-gpu', '--force_low_power_gpu']
+      : ['--enable-gpu'])
+  } catch (error) {
+    console.warn('WebGL probe failed, trying SwiftShader:', error.message)
+    return probe(SOFTWARE_WEBGL)
+  }
+}
+
+const { browser: webglBrowser, renderer } = await openWebGL()
+console.log('WebGL renderer:', renderer)
 const noWebglBrowser = await launch(NO_WEBGL)
 console.log(`Use cases on ${BASE}`)
 
 try {
   // CU-01: a recruiter clicks the link on the CV, on a desktop, browser in English.
   await useCase('CU-01', 'Recruiter from the CV: first visit, intro, name in seconds, picks a face', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, { viewport: { width: 1366, height: 768 }, softwareWebgl: true })
+    const { context, page, close } = await watchedPage(webglBrowser, problems, { viewport: { width: 1366, height: 768 } })
     context.setDefaultTimeout(120000)
     const response = await page.goto(`${BASE}/`)
     expect(problems, response.status() === 200, `home answered ${response.status()}`)
@@ -287,12 +332,13 @@ try {
 
   // CU-04: the same link opened on a phone, from LinkedIn or WhatsApp.
   await useCase('CU-04', 'Phone (390 px): the face reads without sideways scrolling and the dock works', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, {
-      viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'es-CL', softwareWebgl: true,
+    const { context, page, close } = await watchedPage(webglBrowser, problems, {
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'es-CL',
     })
     context.setDefaultTimeout(120000)
     await page.goto(`${BASE}/es/seguridad?intro=0`)
     await idle(page, 'security')
+    await page.locator('.experience-shell[aria-busy="false"] .stage-content').waitFor({ state: 'visible', timeout: 5000 })
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     expect(problems, wide <= 0, `the page scrolls sideways by ${wide} px`)
     expect(problems, await visible(page, '.stage-content'), 'the face content is hidden on the phone')
@@ -325,7 +371,7 @@ try {
 
   // CU-06: a curious visitor plays with the cube and comes back.
   await useCase('CU-06', 'Cube mode: the interface steps aside and Esc brings it back', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, { softwareWebgl: true })
+    const { context, page, close } = await watchedPage(webglBrowser, problems)
     context.setDefaultTimeout(120000)
     await page.goto(`${BASE}/systems?intro=0`)
     await idle(page, 'systems')
@@ -358,7 +404,7 @@ try {
 
   // CU-08: a visitor who asked the system for less motion.
   await useCase('CU-08', 'Reduced motion: no intro, the site opens ready to read', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, { reducedMotion: 'reduce', softwareWebgl: true })
+    const { context, page, close } = await watchedPage(webglBrowser, problems, { reducedMotion: 'reduce' })
     context.setDefaultTimeout(120000)
     await page.goto(`${BASE}/`)
     await idle(page)
@@ -467,23 +513,6 @@ try {
     expect(problems, cookies === 0, 'the site set cookies')
   })
 
-  // CU-12: every address in both languages opens clean, on a desktop.
-  await useCase('CU-12', 'Every page in both languages opens with a clean console', async (problems) => {
-    const { context, page, close, settle } = await watchedPage(softwareBrowser, problems, { softwareWebgl: true })
-    context.setDefaultTimeout(120000)
-    const faces = { en: ['', 'agentic', 'products', 'systems', 'security', 'research', 'contact'], es: ['', 'agentico', 'productos', 'sistemas', 'seguridad', 'investigacion', 'contacto'] }
-    for (const [locale, slugs] of Object.entries(faces)) {
-      for (const slug of slugs) {
-        const path = [locale === 'es' ? '/es' : '', slug ? `/${slug}` : ''].join('') || '/'
-        const response = await page.goto(`${BASE}${path}?intro=0`)
-        expect(problems, response.status() === 200, `${path} answered ${response.status()}`)
-        await idle(page)
-        await settle()
-        await page.waitForTimeout(1200)
-      }
-    }
-    await close()
-  })
   // CU-13: crawlers find the site's map, and browsers cache what can be cached
   // (ADR 009, spec 018 D-6; pending item dt-35).
   await useCase('CU-13', 'Crawlers and caches: robots, sitemap, and Cache-Control by path', async (problems) => {
@@ -515,7 +544,7 @@ try {
 
   // CU-14: a visitor on a desktop contemplates a world and comes back (spec 017).
   await useCase('CU-14', 'Art mode: a double-click on the world shows it alone, signed; Esc comes back', async (problems) => {
-    const { context, page, close } = await watchedPage(softwareBrowser, problems, { viewport: { width: 1600, height: 900 }, softwareWebgl: true })
+    const { context, page, close } = await watchedPage(webglBrowser, problems, { viewport: { width: 1600, height: 900 } })
     context.setDefaultTimeout(120000)
     await page.goto(`${BASE}/agentic?intro=0`)
     await idle(page, 'agentic')
@@ -577,8 +606,26 @@ try {
     }
     await close()
   })
+
+  // CU-12: every address in both languages opens clean, on a desktop.
+  await useCase('CU-12', 'Every page in both languages opens with a clean console', async (problems) => {
+    const { context, page, close, settle } = await watchedPage(webglBrowser, problems)
+    context.setDefaultTimeout(120000)
+    const faces = { en: ['', 'agentic', 'products', 'systems', 'security', 'research', 'contact'], es: ['', 'agentico', 'productos', 'sistemas', 'seguridad', 'investigacion', 'contacto'] }
+    for (const [locale, slugs] of Object.entries(faces)) {
+      for (const slug of slugs) {
+        const path = [locale === 'es' ? '/es' : '', slug ? `/${slug}` : ''].join('') || '/'
+        const response = await page.goto(`${BASE}${path}?intro=0`)
+        expect(problems, response.status() === 200, `${path} answered ${response.status()}`)
+        await idle(page)
+        await settle()
+        await page.waitForTimeout(1200)
+      }
+    }
+    await close()
+  })
 } finally {
-  await softwareBrowser.close()
+  await webglBrowser.close()
   await noWebglBrowser.close()
 }
 
