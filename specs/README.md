@@ -32,6 +32,7 @@ In order:
 - [027 — Contact](027-contact-form/spec.md) covers optional delivery and abuse controls.
 - [028 — Codex review](028-codex-review/spec.md) binds an independent review to the code diff.
 - [029 — Task lifecycle](029-panel-lifecycle/spec.md) covers recording, reconciliation and closure.
+- [032 — Local admin sessions](032-local-session/spec.md) renews sessions after password and MFA verification.
 - [033 — Font delivery](033-font-delivery/spec.md) loads the reading italic only when needed.
 - [034 — Deployment boundary](034-deploy-boundary/spec.md) protects independently hosted pages.
 - [035 — Release checks](035-release-checks/spec.md) covers font budgets and browser checks.
