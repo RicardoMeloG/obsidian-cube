@@ -30,9 +30,9 @@ Loaded on demand. The stages to the first release, what is open after it, and th
 3. Keep CV delivery manual. Revisit a dedicated flow only if request volume warrants it.
 4. Keep the admin local while a single editor maintains the site. The cloud design below remains an option.
 
-### The Cognito admin (ADR 004)
+### Optional remote admin design (ADR 004)
 
-Private content never enters the repository. Today the local admin's published documents are copied to the bucket's `content/` by hand (`docs/deploy-aws.md`); the Cognito admin replaces that step. Until then the local admin keeps its own login (password and TOTP, bound to 127.0.0.1), which never goes to production.
+Private content never enters the repository. Today the local admin's published documents are copied to the bucket's `content/` by hand (`docs/deploy-aws.md`); a remote admin could replace that step if multiple editors need access. No migration is scheduled. The local admin keeps its own login (password and TOTP, bound to 127.0.0.1), which never goes to production.
 
 1. Versioning on the site bucket (the code deploy already never touches `content/`).
 2. Cognito User Pool (TOTP required, no self sign-up) and the static admin page under `/admin/` logging in through managed login.
@@ -47,7 +47,7 @@ Its cost ceilings follow spec 014: the HTTP API throttled, every admin route beh
 
 Password and TOTP MFA (bcrypt, `otpauth`), an httpOnly session cookie and enrollment with a QR code; an editor for `site.en`, `site.es`, `visual` and the profiles, by face or by site-wide block, with validate, save draft, publish, versions and restore; the same Zod schemas as the site, so publish never writes invalid content; Postgres drafts and immutable versions, with a file-only mode when the database is down; the visits view (spec 013).
 
-It is bound to 127.0.0.1 and is never exposed, which is why it has no login rate limiting, no `secure` cookie and in-memory sessions: its cloud form is the Cognito admin above, not a hardened copy of this one.
+It is bound to 127.0.0.1 and is never exposed, which is why it has no login rate limiting, no `secure` cookie and in-memory sessions: remote access would require a separate authentication and deployment design.
 
 ## Known gaps (2026-11-21)
 
