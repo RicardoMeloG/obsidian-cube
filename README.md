@@ -32,7 +32,7 @@ Four parts, one repository (`docs/architecture.md` has the module map, the flows
 
 - **The site** (`src/`): React and React Three Fiber, organised by feature (`app`, `features/{experience,scene,faces,navigation,content,audio,dev}`, `ui`, `styles`, `lib`). The 3D scene and the DOM interface never import each other; they meet in one experience store, a pure reducer with typed events. Styling is Tailwind v4 over the tokens and layout-mode variants of `src/styles/tokens.css`; without WebGL the page shows a poster and keeps working.
 - **The content kernel** (`src/kernel/`): the Zod contract for the content, the publish rules (layout budgets, safe links, one artifact per face) and the static SEO. No DOM and no React, so the site, the Vite build and the admin share it.
-- **The local admin** (`server/`): NestJS on 127.0.0.1, MFA, writes the same content files; it imports only the kernel. Its cloud form (Cognito, Lambda and S3, no database) is planned in ADR 004.
+- **The local admin** (`server/`): NestJS on 127.0.0.1, MFA, writes the same content files; it imports only the kernel. The admin stays local while one editor maintains the site. ADR 004 describes an option for remote editing if that need arises.
 - **The infrastructure** (`infra/`): AWS CDK, private S3 behind CloudFront with the security headers of `infra/security-headers.json`, real 404s, and the CloudFront flat-rate Free plan with its web ACL (a per-IP rate limit and AWS managed rules that block). Spend has layered ceilings: budgets, anomaly alerts and a kill switch that disables the distribution at 20 USD a month (spec 014). For now I deploy from my machine with AWS SSO and MFA, because the private content lives there (spec 010, D-6); the GitHub Actions workflow over OIDC is written but its role is not created yet.
 
 Module boundaries are lint rules, and each rule is proved by a test that feeds it a violating file (`scripts/checks/boundaries.test.ts`).
@@ -50,10 +50,10 @@ I design the architecture, the rules and the gates; AI agents implement inside t
 
 ## Getting Started
 
-Public site:
+Use Node.js 24 to match CI. Run the public site with the committed example content.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -116,6 +116,8 @@ Addresses and language: one page per language and face, English at the root (`/`
 Obsidian Interface System: dark, premium, technical, sober. Violet volumetric ambient is the signature; obsidian black is the surface. No `Bloom` in production, no auto-playing audio, no generic SaaS gradients. See `docs/visual-direction.md` for tokens, materials, motion, and layout rules.
 
 ## Release and verification
+
+The figures below describe the published release. Subsequent changes to the [methodology checks](https://github.com/RicardoMeloG/obsidian-cube/pull/10) and [local admin sessions](https://github.com/RicardoMeloG/obsidian-cube/pull/11) passed CI without redeploying the site.
 
 The [2026-12-25 release](https://github.com/RicardoMeloG/obsidian-cube/pull/9) stabilizes the first visit and mobile face changes. The renderer submits shader batches before the first frame and stops polling disposed materials. The cube keeps its original textures, resolution policy and animation timing.
 
