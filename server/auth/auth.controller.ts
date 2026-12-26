@@ -1,13 +1,8 @@
 import { Body, Controller, Get, Post, Req, UnauthorizedException } from '@nestjs/common'
 import { AuthService } from './auth.service'
 import { BYPASS_USER, bypasses } from './devBypass'
-import type { LocalRequest } from './devBypass'
-import type { SessionUser } from './auth.service'
-
-// The part of an express-session request this controller touches.
-type SessionRequest = LocalRequest & {
-  session?: { user?: SessionUser; destroy?: (callback: () => void) => void }
-}
+import { promoteSession } from './session'
+import type { SessionRequest } from './session'
 
 @Controller('auth')
 export class AuthController {
@@ -27,7 +22,7 @@ export class AuthController {
   @Post('login')
   async login(@Req() req: SessionRequest, @Body() body: { username?: string; password?: string }) {
     const { user, mfaRequired, enrollRequired } = await this.auth.login(body.username ?? '', body.password ?? '')
-    if (req.session) req.session.user = user
+    await promoteSession(req, user)
     return { ok: true, mfaRequired, enrollRequired }
   }
 
@@ -35,7 +30,7 @@ export class AuthController {
   async mfa(@Req() req: SessionRequest, @Body() body: { token?: string }) {
     const user = this.requirePartial(req)
     await this.auth.verifyMfa(user.username, body.token ?? '')
-    if (req.session) req.session.user = { username: user.username, stage: 'full' }
+    await promoteSession(req, { username: user.username, stage: 'full' })
     return { ok: true }
   }
 
@@ -49,7 +44,7 @@ export class AuthController {
   async enrollVerify(@Req() req: SessionRequest, @Body() body: { token?: string }) {
     const user = this.requirePartial(req)
     await this.auth.verifyEnrollment(user.username, body.token ?? '')
-    if (req.session) req.session.user = { username: user.username, stage: 'full' }
+    await promoteSession(req, { username: user.username, stage: 'full' })
     return { ok: true }
   }
 

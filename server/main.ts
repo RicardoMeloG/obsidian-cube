@@ -7,6 +7,7 @@ import { HOST, PORT } from './address'
 import { AppModule } from './app.module'
 import { appEnv, publishRulesBlock } from './appEnv'
 import { adminAuthOff } from './auth/devBypass'
+import { sessionSecret } from './auth/session'
 import { noFraming } from './noFraming'
 
 // Minimal .env loader (no dependency): populate process.env before Nest builds
@@ -32,12 +33,12 @@ async function bootstrap() {
   app.useBodyParser('raw', { type: 'image/webp', limit: '3mb' })
   app.useBodyParser('json', { limit: '1mb' })
 
-  // Signed httpOnly session cookie holds the auth stage (password → full).
+  // Signed httpOnly cookie identifies the server-side session (password → full).
   // In-memory store: a server restart simply requires re-login (fine for a
   // single local admin). secure:false because this runs on localhost http.
   app.use(
     session({
-      secret: process.env.SESSION_SECRET || 'dev-insecure-secret-change-me',
+      secret: sessionSecret(process.env.SESSION_SECRET),
       resave: false,
       saveUninitialized: false,
       cookie: { httpOnly: true, sameSite: 'lax', secure: false, maxAge: 1000 * 60 * 60 * 8 },

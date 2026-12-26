@@ -60,10 +60,12 @@ npm run dev
 Admin (optional, local only):
 
 ```bash
-cp .env.example .env        # set SESSION_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD; APP_ENV and ADMIN_AUTH set the mode
+cp .env.example .env        # set ADMIN_USERNAME and ADMIN_PASSWORD (see session notes below)
 docker compose up -d        # Postgres on 5433
 npm run server              # http://127.0.0.1:5182 — first login enrolls TOTP MFA
 ```
+
+A blank `SESSION_SECRET` or a published example value generates a fresh signing key on startup. Explicit private keys are preserved. The admin issues a new session after each successful password and second factor check. Restarting the local server clears its in-memory sessions.
 
 Without Postgres the admin still starts in file-only mode (publish works, drafts and versions are disabled).
 
