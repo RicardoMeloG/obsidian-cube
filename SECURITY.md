@@ -1,19 +1,21 @@
 # Security Policy
 
-**Status:** living document, 2026-12-25. It covers https://ricardomelog.com and this repository. The analysis behind it, with the decisions and what was rejected, is spec 016 (`specs/016-layered-security/spec.md`). `/.well-known/security.txt` on the site points here.
+**Status:** living document, 2026-12-27. It covers https://ricardomelog.com and this repository. The analysis behind it, with the decisions and what was rejected, is spec 016 (`specs/016-layered-security/spec.md`).
 
 ## Reporting a vulnerability
 
-Please report privately, not in a public issue:
+Please use a private channel to report a vulnerability.
 
 - **GitHub:** [report a vulnerability](https://github.com/RicardoMeloG/obsidian-cube/security/advisories/new) (private vulnerability reporting).
 - **E-mail:** security@ricardomelog.com.
 
-English or Spanish. This is a one-person project and there is no bug bounty; every report is read by the owner, who replies through the same channel.
+Reports are welcome in English or Spanish. Include the affected URL or version, what you observed, the expected behavior and the potential impact. Redact credentials, session tokens and personal information. Please coordinate disclosure with the owner before publishing details.
+
+The owner reviews reports and replies through the same private channel. This project does not offer a bug bounty.
 
 **In scope:** the site (its pages, the published content under `/content/`, `/.well-known/`), the contact receiver at `/api/contact`, the match log receiver behind `/api/iron-bastion/`, and the code and workflows in this repository. The local admin in `server/` only listens on 127.0.0.1; its code is in scope.
 
-**Out of scope:** volumetric denial of service, whose cost is bounded on purpose (below), and the platforms the site runs on (AWS, Cloudflare, GitHub, the mail provider), which take reports of their own.
+**Out of scope:** volumetric denial of service, and the platforms the site runs on (AWS, Cloudflare, GitHub, the mail provider), which take reports of their own.
 
 **When testing:** no volumetric tests, and no automated scanning that approaches the rate limit; do not read, change or delete data that is not yours, and stop and report if you reach any; no social engineering, and no attacks on the owner's accounts or on the providers.
 
@@ -63,7 +65,7 @@ The match log estimate uses the historical model in [spec 016, section 3](specs/
 
 ## Risks accepted
 
-- Match logs are anonymous and unauthenticated: a captcha would burden the game's players, and the data is worth nothing to an attacker.
+- Match logs are anonymous and unauthenticated: a captcha would burden the game's players, and untrusted submissions may distort the statistics.
 - The edge body-size rule only counts. The match log and contact receivers enforce their own request size limits.
 - Error responses (the S3 404, the WAF's 403) go out without the security headers, because CloudFront does not run the viewer-response function on them. Both pages are static with no script, browsers already hold HSTS from successful responses, and `404.html` carries its own policy.
 - The local admin's login has no rate limit: it only listens on 127.0.0.1. The admin in the cloud will use Amazon Cognito (ADR 004).
