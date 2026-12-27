@@ -12,6 +12,7 @@
 //   an owner snapshot without replacing earlier evidence.
 //
 // Screenshots go to walkthrough/ (gitignored): they may show private content.
+import { createRequire } from 'node:module'
 import { previewBuild } from './preview-build.mjs'
 import { mkdirSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -20,14 +21,13 @@ import { chromium } from 'playwright'
 import { buildStressContent } from './checks/stressContent.mjs'
 
 const PORT = 4181
-// The admin's own address, read from its single source rather than copied
-// (dt-05, D-4). server/ is CommonJS for ts-node, so it is read, not imported.
+// Resolve the same loopback host and validated ADMIN_PORT as npm run server.
+// Load the server's CommonJS TypeScript configuration only for --admin.
 function adminBase() {
-  const source = readFileSync(fileURLToPath(new URL('../server/address.ts', import.meta.url)), 'utf8')
-  const host = /HOST = ['"]([^'"]+)['"]/.exec(source)?.[1]
-  const port = /PORT = (\d+)/.exec(source)?.[1]
-  if (!host || !port) throw new Error('server/address.ts no longer declares HOST and PORT as literals: update walkthrough.mjs')
-  return `http://${host}:${port}`
+  const load = createRequire(import.meta.url)
+  load('ts-node').register({ project: fileURLToPath(new URL('../server/tsconfig.json', import.meta.url)) })
+  const { HOST, PORT } = load('../server/address.ts')
+  return `http://${HOST}:${PORT}`
 }
 const BASE = `http://127.0.0.1:${PORT}`
 const OUT = process.argv.find(arg => arg.startsWith('--output='))?.slice('--output='.length) ?? 'walkthrough'
