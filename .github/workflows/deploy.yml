@@ -62,8 +62,16 @@ jobs:
       # hold back a code deploy; the owner's own pages and files still fail it.
       - run: npm run report:objective -- --links=warn
 
+      - name: Allow only the security contact under hidden paths
+        run: |
+          test -s dist/.well-known/security.txt
+          unexpected=$(find dist -path "*/.*" ! -path dist/.well-known ! -path dist/.well-known/security.txt -print -quit)
+          test -z "$unexpected"
+
       # Only the files the upload syncs: dist/content/ never goes to the
-      # bucket, so it does not travel either.
+      # bucket, so it does not travel either. Hidden folders travel:
+      # upload-artifact leaves them out by default, and dist/.well-known/
+      # carries security.txt (spec 016, P-4).
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: site
@@ -71,6 +79,7 @@ jobs:
             dist/
             !dist/content/**
             !dist/lector-de-voz/**
+          include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
 

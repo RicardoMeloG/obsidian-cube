@@ -20,6 +20,7 @@ Every file served from `public/` (except the content documents in `public/conten
 | `og-image.jpg` | Rendered from this site (the cube on the AGENTIC face, interface hidden), 2026-10-12; rendered again with the new reflection environment on 2026-10-13 | Same as the repository |
 | `404.html` | Written for this site: the static page CloudFront serves with status 404 for unknown paths (spec 010, AD-09) | Same as the repository |
 | `seo-fallback.css` | Written for this site: the style of the plain HTML fallback for clients without JavaScript | Same as the repository |
+| `.well-known/security.txt` | Written for this site on 2026-11-26: the security contact in the format of RFC 9116, pointing to `SECURITY.md` (spec 016, P-4) | Same as the repository |
 
 Bundled from npm (not in `public/`, so not in the table the test reads):
 
