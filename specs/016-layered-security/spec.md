@@ -135,7 +135,7 @@ Anywhere else the address is still a finding. The commit that wrote it in this s
 
 ### D-8, decided: a second channel
 
-Private vulnerability reporting is on (P-5). Both files also list it, after the alias that D-4 chose: a reporter keeps a channel that does not depend on the mailbox, and the report stays inside GitHub's advisory workflow. If the owner refuses D-8, the second `Contact:` line and the GitHub line of `SECURITY.md` go, and nothing else changes.
+Private vulnerability reporting is on (P-5). The private form comes first in SECURITY.md and follows the D-4 alias in security.txt. Reporters keep a channel that does not depend on the mailbox, and the report stays inside GitHub's advisory workflow. If the owner refuses D-8, the second `Contact:` line and the GitHub line of `SECURITY.md` go, and nothing else changes.
 
 ### D-9, decided: what the policy promises
 
@@ -144,7 +144,7 @@ The reporting part of `SECURITY.md` is a public commitment that no decision cove
 ### Found while writing this
 
 - `AGENTS.md` (infrastructure rules) said the web ACL's managed rules run "in Count mode". The expected web ACL that `check:waf` compares (`infra/web-acl.expected.json`, 2026-11-21) has the three managed groups blocking and only `SizeRestrictions_BODY` in Count, as section 2, `docs/deploy-aws.md` and the README say. The rule now says so and names the expected file.
-- The methodology page said specs 009 and 016 had no audit on file. This change adds 016's, so the page and its test say 009 only, and the test now requires that every other spec tracked by git has one.
+- The methodology page and its test list specs 009 and 028 as the two without an audit on file. Spec 016 now has one. The test checks the list against the tracked specs.
 
 ### What waits for the owner
 
